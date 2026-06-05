@@ -9,3 +9,7 @@
 ## Project Description
 
 An online study platform where you study in a virtual room with friends. Users can see live tasks and todos from peers in the session, listen to music together, and set a shared pomodoro timer.
+
+## Milestone 1
+
+(link to PDF doc)
