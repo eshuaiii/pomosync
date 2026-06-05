@@ -1,0 +1,11 @@
+# PomoSync
+
+**Team Name**: Team PomoSync (Team 1)
+
+**Project Name**: PomoSync
+
+**Team Members:** Alison Co, Eric Shuai, Helen Zhou, Leo Shang
+
+## Project Description
+
+An online study platform where you study in a virtual room with friends. Users can see live tasks and todos from peers in the session, listen to music together, and set a shared pomodoro timer.
