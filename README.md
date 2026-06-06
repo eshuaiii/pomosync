@@ -12,4 +12,4 @@ An online study platform where you study in a virtual room with friends. Users c
 
 ## Milestone 1
 
-(link to PDF doc)
+Find our Milestone 1 document here: https://github.students.cs.ubc.ca/CPSC455-2026S/team01/blob/Milestone1/doc/Milestone%201.pdf
