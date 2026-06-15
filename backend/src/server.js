@@ -1,26 +1,17 @@
-require('dotenv').config();
-const express = require('express');
-const helmet = require('helmet');
-const cors = require('cors');
-const morgan = require('morgan');
+const mongoose = require('mongoose');
+const { createApp, startServer } = require('./app');
 
-const app = express();
-
-app.use(helmet());
-app.use(cors());
-app.use(morgan('dev'));
-app.use(express.json());
-
-app.get('/', (req, res) => {
-    res.send('Hello World!');
-});
-
-app.use((err, req, res, next) => {
-    console.error(err.stack);
-    res.status(500).send('Something went wrong!');
-});
-
+const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/pomosync';
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-});
+
+mongoose
+  .connect(MONGO_URI)
+  .then(async () => {
+    const { app, sessionMiddleware } = createApp(MONGO_URI);
+    const server = await startServer(app, sessionMiddleware, PORT);
+    console.log(`Server is running on port ${server.address().port}`);
+  })
+  .catch((err) => {
+    console.error('Failed to connect to MongoDB:', err);
+    process.exit(1);
+  });
