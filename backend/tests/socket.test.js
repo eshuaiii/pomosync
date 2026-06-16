@@ -1,6 +1,8 @@
 const request = require('supertest');
 const { io: ioClient } = require('socket.io-client');
 const { createApp, startServer } = require('../src/app');
+const Room = require('../src/models/Room');
+const timerService = require('../src/realtime/timer');
 const { setupTestDB, teardownTestDB, clearCollections } = require('./setup');
 
 let app, sessionMiddleware, server, port;
@@ -27,12 +29,19 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await teardownTestDB();
+  timerService.stopTickLoop();
+  const io = app.get('io');
+  if (io) {
+    await new Promise((resolve) => io.close(resolve));
+  }
   await new Promise((resolve) => server.close(resolve));
+  await teardownTestDB();
 });
 
 afterEach(async () => {
   await clearCollections();
+  await Room.ensureDefault();
+  await timerService.reload();
 });
 
 function forceClose(socket) {

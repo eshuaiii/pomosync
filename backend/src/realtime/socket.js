@@ -6,9 +6,8 @@ const {
   removeConnection,
   getActiveUserIds,
 } = require('./presence');
-
-// TODO: replace with dynamic roomId from client on connection
-const MVP_ROOM_ID = 'mvp-room';
+const timerService = require('./timer');
+const { MVP_ROOM_ID } = require('./room');
 
 function initSocket(server, sessionMiddleware) {
   const io = new Server(server, {
@@ -54,6 +53,7 @@ function initSocket(server, sessionMiddleware) {
       'name username profilePhoto'
     );
     socket.emit('room:participants', { participants: activeUsers });
+    socket.emit('timer:update', timerService.toResponse());
 
     socket.on('disconnect', (reason) => {
       const wentOffline = removeConnection(user._id, socket.id);
@@ -66,4 +66,4 @@ function initSocket(server, sessionMiddleware) {
   return io;
 }
 
-module.exports = { initSocket, MVP_ROOM_ID };
+module.exports = { initSocket };

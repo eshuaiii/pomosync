@@ -2,7 +2,7 @@ const express = require('express');
 const Task = require('../models/Task');
 const User = require('../models/User');
 const { requireAuth } = require('../middleware/auth');
-const { MVP_ROOM_ID } = require('../realtime/socket');
+const { MVP_ROOM_ID } = require('../realtime/room');
 const { getActiveUserIds } = require('../realtime/presence');
 
 const router = express.Router();

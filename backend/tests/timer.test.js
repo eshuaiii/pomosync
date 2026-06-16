@@ -1,6 +1,7 @@
 const request = require('supertest');
 const { io: ioClient } = require('socket.io-client');
 const { createApp, startServer } = require('../src/app');
+const Room = require('../src/models/Room');
 const TimerState = require('../src/models/TimerState');
 const timerService = require('../src/realtime/timer');
 const { MVP_ROOM_ID } = require('../src/realtime/room');
@@ -32,13 +33,18 @@ beforeAll(async () => {
 
 afterAll(async () => {
   timerService.stopTickLoop();
-  await teardownTestDB();
+  const io = app.get('io');
+  if (io) {
+    await new Promise((resolve) => io.close(resolve));
+  }
   await new Promise((resolve) => server.close(resolve));
+  await teardownTestDB();
 });
 
 afterEach(async () => {
   timerService.stopTickLoop();
   await clearCollections();
+  await Room.ensureDefault();
   await timerService.reload();
 });
 
