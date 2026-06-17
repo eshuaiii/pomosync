@@ -12,6 +12,7 @@ const { initSocket } = require('./realtime/socket');
 const authRoutes = require('./routes/auth');
 const taskRoutes = require('./routes/tasks');
 const roomRoutes = require('./routes/rooms');
+const audioRoutes = require('./routes/audio');
 const Room = require('./models/Room');
 const timerService = require('./realtime/timer');
 
@@ -51,6 +52,7 @@ function createApp(mongoUri) {
   app.use('/auth', authRoutes);
   app.use('/tasks', taskRoutes);
   app.use('/rooms', roomRoutes);
+  app.use('/audio', audioRoutes);
 
   app.use((err, req, res, next) => {
     console.error(err.stack);
