@@ -11,6 +11,9 @@ const { initSocket } = require('./realtime/socket');
 
 const authRoutes = require('./routes/auth');
 const taskRoutes = require('./routes/tasks');
+const roomRoutes = require('./routes/rooms');
+const Room = require('./models/Room');
+const timerService = require('./realtime/timer');
 
 function createApp(mongoUri) {
   const app = express();
@@ -47,6 +50,7 @@ function createApp(mongoUri) {
 
   app.use('/auth', authRoutes);
   app.use('/tasks', taskRoutes);
+  app.use('/rooms', roomRoutes);
 
   app.use((err, req, res, next) => {
     console.error(err.stack);
@@ -56,10 +60,14 @@ function createApp(mongoUri) {
   return { app, sessionMiddleware };
 }
 
-function startServer(app, sessionMiddleware, port) {
+async function startServer(app, sessionMiddleware, port) {
   const server = http.createServer(app);
   const io = initSocket(server, sessionMiddleware);
   app.set('io', io);
+
+  await Room.ensureDefault();
+  await timerService.init(io);
+
   return new Promise((resolve) => {
     server.listen(port, () => resolve(server));
   });
