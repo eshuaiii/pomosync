@@ -1,3 +1,6 @@
+### Folder structure:
+https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
