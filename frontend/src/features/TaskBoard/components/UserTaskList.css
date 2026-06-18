@@ -1,0 +1,52 @@
+.userTaskList {
+    width: 300px;
+    min-height: 500px;
+    background: white;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 0.5rem rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+  }
+  
+  .userTaskList__header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-bottom: 1px solid #ddd;
+  }
+  
+  .userTaskList__username {
+    margin-bottom: 0.5rem;
+  }
+
+  .userTaskList__profile-picture {
+    width: 48px;
+    height: 48px;
+    border: 2px solid #b6b6b6;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  
+  .userTaskList__your-board-tag {
+    padding: 2px 0.6rem;
+    border: 1px solid #ccc;
+    border-radius: 0.75rem;
+    font-size: 0.75rem;
+  }
+  
+  .userTaskList__add-task-container {
+    padding: 0.75rem;
+  }
+  
+  .userTaskList__add-task-button {
+    width: 100%;
+    color: #737373;
+    padding: 0.5rem;
+    border: none;
+    background: #ececec;
+    cursor: pointer;
+  }
+  
+  .userTaskList__task-list {
+    padding: 0 1rem 1rem;
+  }
