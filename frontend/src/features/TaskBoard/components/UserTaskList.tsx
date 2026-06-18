@@ -17,32 +17,32 @@ export default function UserTaskList({
   tasks,
 }: userTaskListProps) {
   return (
-    <div className="userTaskList">
-      <div className="userTaskList__header">
+    <div className="user-task-list">
+      <div className="user-task-list__header">
         <img
           src={testProfile}
           alt={userName}
-          className="userTaskList__profile-picture"
+          className="user-task-list__profile-picture"
         />
 
-        <div className="userTaskList__info">
-          <h3 className="userTaskList__username">{userName}</h3>
+        <div className="user-task-list__info">
+          <h3 className="user-task-list__username">{userName}</h3>
 
           {isCurrentUser && (
-            <span className="userTaskList__your-board-tag">You</span>
+            <span className="user-task-list__your-board-tag">You</span>
           )}
         </div>
       </div>
 
       {isCurrentUser && (
-        <div className="userTaskList__add-task-container">
-          <button className="userTaskList__add-task-button">
+        <div className="user-task-list__add-task-container">
+          <button className="user-task-list__add-task-button">
             + Add Task
           </button>
         </div>
       )}
 
-      <div className="userTaskList__task-list">
+      <div className="user-task-list__task-list">
         {tasks.map((task) => (
           <Task
             key={task.taskId}
