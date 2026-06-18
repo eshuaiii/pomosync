@@ -4,7 +4,7 @@ import "./TaskBoard.css"
 
 export default function TaskBoard() {
     return (
-        <div className="taskBoard">
+        <div className="task-board">
             {mockUsers.map((user) => (
                 <UserTaskList
                     key={user.id}

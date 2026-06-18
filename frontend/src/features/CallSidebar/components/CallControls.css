@@ -1,0 +1,36 @@
+.call-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0.5rem;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 2rem;
+  box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.08);
+}
+
+.call-controls__button {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  color: #333333;
+}
+
+.call-controls__button:hover {
+  background: #dddddf;
+}
+
+.call-controls__button:active {
+  transform: scale(0.95);
+}
+
+.call-controls__leave-call {
+  color: #ef4444;
+}

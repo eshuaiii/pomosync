@@ -1,0 +1,26 @@
+.call-avatar {
+    position: relative;
+    width: 50px;
+    height: 50px;
+  }
+  
+  .call-avatar__image {
+    border-radius: 50%;
+    border: 1px solid #c2c2c2;;
+    width: 50px;
+    height: 50px;
+  }
+  
+  .call-avatar__status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 1.125rem;
+    height: 1.125rem;
+    background: #ffffff;
+    border-radius: 50%;
+    font-size: 0.875rem;
+  }
