@@ -1,6 +1,6 @@
 import { type UserProfile } from "@/types/Userprofile";
 
-const API_URL = "http://localhost:3000/auth"; // TODO: change to environment variable once beyond MVP
+const API_URL = "http://127.0.0.1:3000/auth"; // TODO: change to environment variable once beyond MVP
 
 export async function signup(
   name: string,

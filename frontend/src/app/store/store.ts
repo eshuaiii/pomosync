@@ -4,12 +4,14 @@ import taskReducer from "@/features/TaskBoard/services/TaskBoardSlice";
 import audioReducer from "@/features/CallSidebar/services/audioSlice";
 
 // import exampleReducer from "@/features/example/exampleSlice";
+import studyRoomReducer from "@/features/studyRoom/stores/studyRoomSlice";
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
     tasks: taskReducer,
-    audio: audioReducer
+    audio: audioReducer,
+    studyRoom: studyRoomReducer,
   },
 });
 
