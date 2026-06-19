@@ -15,7 +15,7 @@ export const CallAvatar: React.FC<ParticipantAvatarProps> = ({
 }) => {
   return (
     <Tooltip title={participant.name}>
-      <div className="call-avatar">
+      <div className={`call-avatar ${participant.isSpeaking ? 'call-avatar--speaking' : ''}`}>
         <img
           src={testAvatar}
           alt={participant.name}

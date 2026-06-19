@@ -8,6 +8,7 @@ interface TaskProps {
 export default function Task({ task }: TaskProps) {
   return (
     <div className="task">
+      {/* TODO: Mark task as completed */}
       <input
         type="checkbox"
         checked={task.status === "completed"}
