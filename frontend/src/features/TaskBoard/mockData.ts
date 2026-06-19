@@ -1,5 +1,5 @@
 import { type Task } from "@/types/Task";
-import { type UserProfile } from "@/types/Userprofile";
+import { type UserProfile } from "@/types/UserProfile";
 import testProfile from "../../assets/test.png";
 
 export const mockUsers: UserProfile[] = [
@@ -9,10 +9,10 @@ export const mockUsers: UserProfile[] = [
         name: "Tester 1",
         email: "tester1@example.com",
         profilePhoto: testProfile,
-        points: 1800,
-        roomsJoined: 7,
-        hoursStudied: 62,
-        tasksCompleted: 95
+        // points: 1800,
+        // roomsJoined: 7,
+        // hoursStudied: 62,
+        // tasksCompleted: 95
     },
     {
         id: "user-2",
@@ -20,10 +20,10 @@ export const mockUsers: UserProfile[] = [
         name: "Alison Co",
         email: "alison@example.com",
         profilePhoto: testProfile,
-        points: 2500,
-        roomsJoined: 12,
-        hoursStudied: 110,
-        tasksCompleted: 170
+        // points: 2500,
+        // roomsJoined: 12,
+        // hoursStudied: 110,
+        // tasksCompleted: 170
     },
     {
         id: "user-3",
@@ -31,10 +31,10 @@ export const mockUsers: UserProfile[] = [
         name: "Eric Shuai",
         email: "eric@example.com",
         profilePhoto: testProfile,
-        points: 2000,
-        roomsJoined: 9,
-        hoursStudied: 80,
-        tasksCompleted: 120
+        // points: 2000,
+        // roomsJoined: 9,
+        // hoursStudied: 80,
+        // tasksCompleted: 120
     },
     {
         id: "user-4",
@@ -42,10 +42,10 @@ export const mockUsers: UserProfile[] = [
         name: "Helen Zhou",
         email: "helen@example.com",
         profilePhoto: testProfile,
-        points: 2200,
-        roomsJoined: 10,
-        hoursStudied: 85,
-        tasksCompleted: 140
+        // points: 2200,
+        // roomsJoined: 10,
+        // hoursStudied: 85,
+        // tasksCompleted: 140
     }
 ];
 

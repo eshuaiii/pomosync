@@ -3,7 +3,7 @@ import { useState } from "react";
 import LoginCard from "./components/LoginCard";
 import RegisterCard from "./components/RegisterCard";
 
-import "./AuthPage.css";
+import "./Auth.css";
 
 type Mode = "login" | "register";
 
@@ -12,6 +12,7 @@ export default function AuthPage() {
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
   return (
@@ -28,9 +29,11 @@ export default function AuthPage() {
         <RegisterCard
           name={name}
           email={email}
+          username={username}
           password={password}
           setName={setName}
           setEmail={setEmail}
+          setUsername={setUsername}
           setPassword={setPassword}
           switchToLogin={() => setMode("login")}
         />

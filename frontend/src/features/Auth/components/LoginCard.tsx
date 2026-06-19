@@ -1,4 +1,6 @@
-import "./auth.css";
+import { loginUser } from "../services/AuthSlice";
+import { useAppDispatch } from "@/app/store/hooks";
+import "../Auth.css";
 
 type Props = {
   email: string;
@@ -15,6 +17,18 @@ export default function LoginCard({
   setPassword,
   switchToRegister,
 }: Props) {
+  const dispatch = useAppDispatch();
+  /* TODO: add error handling:
+  const error = useAppSelector(state => state.books.error);
+
+return (
+    <div>
+        {error && <p className="error">{error}</p>}
+        <button onClick={() => dispatch(fetchBooks())}>Load Books</button>
+    </div>
+);
+  */
+
   return (
     <div className="auth-card">
       <h2>Login</h2>
@@ -32,7 +46,10 @@ export default function LoginCard({
         onChange={(e) => setPassword(e.target.value)}
       />
 
-      <button>Login</button>
+      {/* no callback is needed, App.tsx will handle state if user gets added into Redux */}
+      <button onClick={() => dispatch(loginUser({ email, password }))}>
+        Login
+      </button>
 
       <p className="link" onClick={switchToRegister}>
         No account? Register

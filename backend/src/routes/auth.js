@@ -85,7 +85,7 @@ router.post('/logout', requireAuth, (req, res) => {
 // GET /auth/me
 // returns the currently authenticated user, 401 if no session
 router.get('/me', requireAuth, (req, res) => {
-  res.json(req.user);
+  res.json(req.user); // TODO: match return style above?
 });
 
 module.exports = router;
