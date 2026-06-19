@@ -13,4 +13,4 @@ An online study platform where you study in a virtual room with friends. Users c
 ## Instructions
 
 1. From root directory, run: `docker compose up --build`
-2. Navigate to http://localhost:5173/
+2. Navigate to http://127.0.0.1:5173
