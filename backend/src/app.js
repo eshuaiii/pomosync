@@ -13,8 +13,10 @@ const authRoutes = require('./routes/auth');
 const taskRoutes = require('./routes/tasks');
 const roomRoutes = require('./routes/rooms');
 const audioRoutes = require('./routes/audio');
+const spotifyRoutes = require('./routes/spotify');
 const Room = require('./models/Room');
 const timerService = require('./realtime/timer');
+const musicService = require('./realtime/music');
 
 function createApp(mongoUri) {
   const app = express();
@@ -53,6 +55,7 @@ function createApp(mongoUri) {
   app.use('/tasks', taskRoutes);
   app.use('/rooms', roomRoutes);
   app.use('/audio', audioRoutes);
+  app.use('/spotify', spotifyRoutes);
 
   app.use((err, req, res, next) => {
     console.error(err.stack);
@@ -69,6 +72,7 @@ async function startServer(app, sessionMiddleware, port) {
 
   await Room.ensureDefault();
   await timerService.init(io);
+  await musicService.init(io);
 
   return new Promise((resolve) => {
     server.listen(port, () => resolve(server));
