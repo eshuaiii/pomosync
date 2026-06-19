@@ -6,7 +6,7 @@ import {
   type PayloadAction,
 } from "@reduxjs/toolkit";
 import { type UserProfile } from "@/types/UserProfile";
-import { getMe, login, logout, signup } from "./authApi";
+import { getMe, login, logout, signup } from "./AuthApi";
 
 interface AuthState {
   userProfile: UserProfile | null;

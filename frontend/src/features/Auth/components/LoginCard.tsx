@@ -1,4 +1,4 @@
-import { loginUser } from "../services/authSlice";
+import { loginUser } from "../services/AuthSlice";
 import { useAppDispatch } from "@/app/store/hooks";
 import "../Auth.css";
 

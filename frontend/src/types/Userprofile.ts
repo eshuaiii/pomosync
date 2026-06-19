@@ -1,7 +1,7 @@
 // TODO: rename this to User to match model?
 
 export type UserProfile = {
-    id: string;
+    _id: string; // TODO: clarify with backend whether we can change this from _id to id or userId for consistency
     username: string;
     name: string;
     email: string;

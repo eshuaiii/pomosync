@@ -1,6 +1,6 @@
 import { useAppDispatch } from "@/app/store/hooks";
 import "../Auth.css";
-import { signupUser } from "../services/authSlice";
+import { signupUser } from "../services/AuthSlice";
 
 type Props = {
   name: string;
