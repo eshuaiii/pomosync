@@ -1,0 +1,75 @@
+.pomo {
+    width: 600px;
+    margin: 0 auto;
+    padding: 2rem 3rem;
+    background: #fff;
+    border-radius: 1rem;
+    border: 1px solid black;
+    text-align: center;
+}
+
+.pomo__actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.pomo__button{
+    color: #333;
+}
+/* TODO: introduce global reusable buttons */
+.pomo__pause-button {
+    padding: 0.75rem 1.5rem;
+    font-size: 1.25rem;
+    border: 1px solid #666;
+    border-radius: 6px;
+    color: #333;
+    background: none;
+    cursor: pointer;
+}
+
+.pomo__reset-button {
+    border: none;
+    background: transparent;
+    font-size: 2rem;
+    cursor: pointer;
+}
+
+.pomo__time {
+    color: #333;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 7rem;
+    font-weight: bold;
+    line-height: 1;
+    margin-bottom: 3rem;
+}
+
+.pomo__time-colon {
+    position: relative;
+    top: -0.75rem;
+}
+
+.pomo__modes {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    color: #333;
+}
+
+.pomo__mode {
+    border: none;
+    background: transparent;
+    color:#333;
+    padding-bottom: 0.5rem;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+
+.pomo__modes button.active {
+    border-bottom: 2px solid #7e7e7e;
+}
