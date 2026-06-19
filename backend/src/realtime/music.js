@@ -31,6 +31,7 @@ function toTrackObject(t) {
     addedAt: t.addedAt instanceof Date ? t.addedAt.toISOString() : t.addedAt,
   };
 }
+
 function toResponse() {
   const current =
     state.currentIndex >= 0 && state.currentIndex < state.tracks.length

@@ -24,3 +24,8 @@
     border-radius: 50%;
     font-size: 0.875rem;
   }
+
+  .call-avatar--speaking {
+    outline: 2px solid #3b82f6;
+    border-radius: 50%;
+  }

@@ -5,8 +5,8 @@ import {
   createSlice,
   type PayloadAction,
 } from "@reduxjs/toolkit";
-import { type UserProfile } from "@/types/UserProfile";
-import { getMe, login, logout, signup } from "./AuthApi";
+import { type UserProfile } from "@/types/Userprofile";
+import { getMe, login, logout, signup } from "./authApi";
 
 interface AuthState {
   userProfile: UserProfile | null;
