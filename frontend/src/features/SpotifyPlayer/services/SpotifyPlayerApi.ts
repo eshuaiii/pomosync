@@ -1,4 +1,6 @@
-const API_URL = "http://127.0.0.1:3000/spotify";
+import { BASE_API_URL } from "@/shared/utils/apiUtils";
+
+const API_URL = BASE_API_URL + "/spotify";
 
 export interface SpotifyTokenResponse {
   accessToken: string;
