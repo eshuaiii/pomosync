@@ -13,7 +13,7 @@ An online study platform where you study in a virtual room with friends. Users c
 ## Instructions
 
 1. Inside of `backend`, make a copy of `.env.example` and rename it to `.env`
-2. Replace the API keys with the ones provided to you.
+2. Replace the API keys with the ones provided to you on Canvas.
 3. From root directory, run: `docker compose up --build`
 4. Navigate to http://127.0.0.1:5173
 
@@ -27,9 +27,11 @@ At its current MVP stage, users are able to log in and signup, and enter a share
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Real-time sync: participants, timer, tasks | Working (backend + frontend) | Socket.IO sync for basic timer and tasks functionality is working.|
-| Real-time sync: text chat, advanced timer/task functionality | Not started| |
-| Live audio chat | Partial | LiveKit join/mute/leave works. Missing webhook-based server sync not enabled and additional presence functionality. |
+| Real-time sync: participants | Working (backend + frontend) | Participants show up as new task boards when joining and disappear when leaving through Socket.IO.|
+| Real-time sync: timer, tasks | Working (backend + frontend) | Basic timer functionality (start/stop, focus/break) sync across users using Socket.IO.|
+| Real-time sync: tasks | Working (backend + frontend) | Basic task functionality (add task, complete task) sync across users using Socket.IO.|
+| Real-time sync: text chat, advanced timer/task functionality | Not started | |
+| Live audio chat | Partial | LiveKit join/mute/leave works. Audio can be heard across joined users. Missing webhook-based server sync and additional presence functionality (like deafen). |
 | Music synchronization | Partial | Spotify API connections complete, shared queue in progress. Frontend music player only displays current music playback and controls. |
 | Concurrent room architecture | Not started | Currently using a single default room for MVP. |
 
@@ -39,9 +41,9 @@ At its current MVP stage, users are able to log in and signup, and enter a share
 |---------|--------|-------|
 | Login and sign up | Working (backend + frontend) | |
 | Session management | Partial | Session restore works; logout UI missing. |
-| Study room dashboard | Partial | Basic cards for Timer + task view/create + voice call working. Layouts and designs for next milestones. |
+| Study room dashboard | Partial | Basic cards for Timer + task view/create + voice call working. Layouts and designs to do for next milestones. |
 | Profile editing | Not started | |
-| Room sharing (create/join/rejoin) | Not started | |
+| Room sharing (create/join/sharing link) | Not started | |
 | Points and leaderboard | Not started | |
 
 ### Test Plan
