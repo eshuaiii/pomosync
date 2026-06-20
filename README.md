@@ -30,7 +30,7 @@ At its current MVP stage, users are able to **log in** and **signup**, stay logg
 | Real-time sync: participants | Working (backend + frontend) | Participants show up as new task boards when joining and disappear when leaving through Socket.IO.|
 | Real-time sync: timer, tasks | Working (backend + frontend) | Basic timer functionality (start/stop, focus/break) sync across users using Socket.IO.|
 | Real-time sync: tasks | Working (backend + frontend) | Basic task functionality (add task, complete task) sync across users using Socket.IO.|
-| Real-time sync: text chat, advanced timer/task functionality | Not started | |
+| Real-time sync: text chat, advanced timer/task functionality | Partial | |
 | Live audio chat | Partial | LiveKit join/mute/leave works. Audio can be heard across joined users. Missing webhook-based server sync and additional presence functionality (like deafen). |
 | Music synchronization | Partial | Spotify API connections complete, shared queue in progress. Frontend music player only displays current music playback and controls. |
 | Concurrent room architecture | Not started | Currently using a single default room for MVP. |
