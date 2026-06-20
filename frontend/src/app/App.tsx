@@ -6,6 +6,7 @@ import { fetchMe } from "@/features/Auth/services/AuthSlice";
 
 import AuthPage from "@/features/Auth/AuthPage";
 import RoomPage from "@/features/studyRoom/RoomPage";
+import ErrorBanner from "@/shared/components/ErrorBanner";
 
 
 function App() {
@@ -32,8 +33,13 @@ function App() {
       socket.disconnect();
     }
   }, [user]);
-  
-  return user ? <RoomPage /> : <AuthPage />;
+
+  return (
+    <>
+      <ErrorBanner />
+      {user ? <RoomPage /> : <AuthPage />}
+    </>
+  );
 }
 
 export default App;

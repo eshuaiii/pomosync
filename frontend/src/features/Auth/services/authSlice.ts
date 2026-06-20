@@ -19,37 +19,55 @@ const initialState: AuthState = {
 // Thunks
 export const loginUser = createAsyncThunk(
   "auth/loginUser",
-  async (credentials: { email: string; password: string }) => {
-    const user = await login(credentials.email, credentials.password);
-    return user; // => becomes action.payload once fulfilled
-  },
+  async (
+    credentials: { email: string; password: string },
+    { rejectWithValue }
+  ) => {
+    try {
+      return await login(credentials.email, credentials.password);
+    } catch (err: any) {
+      return rejectWithValue(err.message);
+    }
+  }
 );
 
 export const signupUser = createAsyncThunk(
   "auth/signupUser",
-  async (credentials: {
-    name: string;
-    email: string;
-    username: string;
-    password: string;
-  }) => {
-    const user = await signup(
-      credentials.name,
-      credentials.email,
-      credentials.username,
-      credentials.password,
-    );
-    return user; // => becomes action.payload once fulfilled
-  },
+  async (
+    credentials: {
+      name: string;
+      email: string;
+      username: string;
+      password: string;
+    },
+    { rejectWithValue }
+  ) => {
+    try {
+      return await signup(
+        credentials.name,
+        credentials.email,
+        credentials.username,
+        credentials.password
+      );
+    } catch (err: any) {
+      return rejectWithValue(err.message);
+    }
+  }
 );
 
-export const logoutUser = createAsyncThunk("auth/logoutUser", async () => {
-  await logout();
-});
+export const logoutUser = createAsyncThunk(
+  "auth/logoutUser",
+  async (_, { rejectWithValue }) => {
+    try {
+      await logout();
+    } catch (err: any) {
+      return rejectWithValue(err.message);
+    }
+  }
+);
 
 export const fetchMe = createAsyncThunk("auth/fetchMe", async () => {
-  const user = await getMe();
-  return user;
+  return await getMe();
 });
 
 // Slice
@@ -65,46 +83,19 @@ const authSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    builder.addCase(
-      loginUser.fulfilled,
-      (state, action: PayloadAction<UserProfile>) => {
-        state.userProfile = action.payload;
-      },
-    );
-    builder.addCase(
-      signupUser.fulfilled,
-      (state, action: PayloadAction<UserProfile>) => {
-        state.userProfile = action.payload;
-      },
-    );
-    builder.addCase(logoutUser.fulfilled, (state) => {
-      state.userProfile = null;
-    });
-    builder.addCase(
-      fetchMe.fulfilled,
-      (state, action: PayloadAction<UserProfile>) => {
-        console.log("fetchMe fulfilled, payload:", action.payload); // TODO: remove
-        state.userProfile = action.payload;
-      },
-    );
-    /*
-        TODO: add error handling:
-        extraReducers: (builder) => {
     builder
-        .addCase(fetchBooks.pending, (state) => {
-            state.status = "loading";
-            state.error = null;        // clear old errors on new attempt
-        })
-        .addCase(fetchBooks.fulfilled, (state, action) => {
-            state.status = "idle";
-            state.books = action.payload;
-        })
-        .addCase(fetchBooks.rejected, (state, action) => {
-            state.status = "error";
-            state.error = action.error.message ?? "Something went wrong";
-        });
-}
-        */
+      .addCase(loginUser.fulfilled, (state, action) => {
+        state.userProfile = action.payload;
+      })
+      .addCase(signupUser.fulfilled, (state, action) => {
+        state.userProfile = action.payload;
+      })
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.userProfile = null;
+      })
+      .addCase(fetchMe.fulfilled, (state, action) => {
+        state.userProfile = action.payload;
+      });
   },
 });
 
