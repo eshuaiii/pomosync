@@ -26,16 +26,6 @@ export default function RegisterCard({
   switchToLogin,
 }: Props) {
   const dispatch = useAppDispatch();
-  /* TODO: add error handling:
-  const error = useAppSelector(state => state.books.error);
-
-return (
-    <div>
-        {error && <p className="error">{error}</p>}
-        <button onClick={() => dispatch(fetchBooks())}>Load Books</button>
-    </div>
-);
-  */
 
   return (
     <div className="auth-card">

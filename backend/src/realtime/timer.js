@@ -110,7 +110,7 @@ async function start(mode) {
     throw err;
   }
 
-  if (mode) {
+  if (mode && mode !== state.mode) {
     state.mode = mode;
     state.remainingSeconds = TimerState.getDurationForMode(mode);
   }
