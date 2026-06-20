@@ -21,7 +21,7 @@ An online study platform where you study in a virtual room with friends. Users c
 
 For M2, we prioritized a single-room collaborative study experience (auth, timer, tasks, voice) to demonstrate what the core experience would look like once completed.
 
-At its current MVP stage, users are able to **log in** and **signup**, stay logged in with a **login session**, and enter a **shared default study room** as standard features. They are also able to add and complete tasks on their own task board and view synced tasks that others have added to their boards, one of our non trivial features. Another non trivial feature is that users can start and stop a **synced** Pomodoro timer, and switch between Study/Focus modes. Scaffolding for music and audio chat exist but are not yet fully implemented. Text chat, multi-room support, dashboard, profile, and leaderboard are deferred to next milestones.
+At its current MVP stage, users are able to log in and signup, stay logged in with a login session, and enter a shared default study room as standard features. They are also able to add and complete tasks on their own task board and view synced tasks that others have added to their boards, one of our non trivial features. Another non trivial feature is that users can start and stop a synced Pomodoro timer, and switch between Study/Focus modes. Scaffolding for music and audio chat exist but are not yet fully implemented. Text chat, multi-room support, dashboard, profile, and leaderboard are deferred to next milestones.
 
 ## Milestone 2 Functionality
 
