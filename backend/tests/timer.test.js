@@ -5,7 +5,7 @@ const Room = require('../src/models/Room');
 const TimerState = require('../src/models/TimerState');
 const timerService = require('../src/realtime/timer');
 const { MVP_ROOM_ID } = require('../src/realtime/room');
-const { FOCUS_DURATION_SECONDS } = TimerState;
+const { FOCUS_DURATION_SECONDS, BREAK_DURATION_SECONDS } = TimerState;
 const { setupTestDB, teardownTestDB, clearCollections } = require('./setup');
 
 let app, sessionMiddleware, server, port;
@@ -173,6 +173,28 @@ describe('PATCH /rooms/:roomId/timer', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('ALREADY_RUNNING');
   });
+
+  it('starts the timer in break mode', async () => {
+    const agent = await signupAgent(userA);
+    const res = await agent
+      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .send({ action: 'start', mode: 'break' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.mode).toBe('break');
+    expect(res.body.remainingSeconds).toBe(BREAK_DURATION_SECONDS);
+    expect(res.body.isRunning).toBe(true);
+  });
+
+  it('rejects invalid timer modes', async () => {
+    const agent = await signupAgent(userA);
+    const res = await agent
+      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .send({ action: 'start', mode: 'lunch' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_MODE');
+  });
 });
 
 describe('Timer WebSocket broadcasts', () => {
@@ -250,5 +272,51 @@ describe('Timer WebSocket broadcasts', () => {
     expect(getRes.body.isRunning).toBe(false);
 
     forceClose(socketA);
+  });
+
+  it('broadcasts timer:paused when a user pauses the timer', async () => {
+    const { socket: socketA } = await connectAuthenticatedSocket(userA);
+    const { socket: socketB, agent: agentB } =
+      await connectAuthenticatedSocket(userB);
+
+    await agentB
+      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    const pausedPromise = new Promise((resolve) => {
+      socketA.on('timer:paused', resolve);
+    });
+
+    await agentB.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({ action: 'pause' });
+
+    const event = await pausedPromise;
+    expect(event.isRunning).toBe(false);
+
+    forceClose(socketA);
+    forceClose(socketB);
+  });
+
+  it('broadcasts timer:reset when a user resets the timer', async () => {
+    const { socket: socketA } = await connectAuthenticatedSocket(userA);
+    const { socket: socketB, agent: agentB } =
+      await connectAuthenticatedSocket(userB);
+
+    await agentB
+      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+    await agentB.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({ action: 'pause' });
+
+    const resetPromise = new Promise((resolve) => {
+      socketA.on('timer:reset', resolve);
+    });
+
+    await agentB.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({ action: 'reset' });
+
+    const event = await resetPromise;
+    expect(event.isRunning).toBe(false);
+    expect(event.remainingSeconds).toBe(FOCUS_DURATION_SECONDS);
+
+    forceClose(socketA);
+    forceClose(socketB);
   });
 });
