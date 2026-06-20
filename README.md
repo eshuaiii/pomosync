@@ -42,7 +42,7 @@ At its current MVP stage, users are able to **log in** and **signup**, stay logg
 | Feature | Status | Notes | How to use it|
 |---------|--------|-------|--------------|
 | Login and sign up | Completed (backend + frontend) | The data persistency and authentication through login meets our needs for M2  | Register a new account on the signup page. Open a second browser or incognito window to log in with a separate account. |
-| Session management | Partial | Session restore works; logout UI missing. The successful restoration of sessions is enough to satisfy M2's goals | Login once and refresh page to see that it keeps session active |
+| Session management | Completed | Session restore and logout works. The successful restoration of sessions is enough to satisfy M2's goals, alongside the ability to logout | Login once and refresh page to see that it keeps session active |
 | Study room dashboard | Partial | Basic cards for Timer + task view/create + voice call completed. Layouts and designs to do for next milestones. However, the foundational work done for the dashboard meets the goals of M2. | Follow instructions mentioned in the non trivial features for the various features of the study room dashboard |
 | Profile editing | Not started | | |
 | Room sharing (create/join/sharing link) | Not started | | |
