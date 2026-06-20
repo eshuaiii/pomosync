@@ -13,7 +13,6 @@ export interface CurrentTrack {
 }
 
 const SDK_SCRIPT_URL = "https://sdk.scdn.co/spotify-player.js";
-const SDK_POLL_INTERVAL_MS = 100;
 const SDK_LOAD_TIMEOUT_MS = 10000;
 
 let sdkLoadPromise: Promise<typeof Spotify> | null = null;
@@ -30,55 +29,31 @@ function waitForSpotify(): Promise<typeof Spotify> {
   }
 
   sdkLoadPromise = new Promise((resolve, reject) => {
-    let settled = false;
-    const finish = (result: typeof Spotify) => {
-      if (settled) return;
-      settled = true;
-      window.clearInterval(intervalId);
-      resolve(result);
-    };
-
-    const fail = (error: Error) => {
-      if (settled) return;
-      settled = true;
-      window.clearInterval(intervalId);
+    const timeoutId = window.setTimeout(() => {
       sdkLoadPromise = null;
-      reject(error);
-    };
+      reject(new Error("Spotify Web Playback SDK failed to load"));
+    }, SDK_LOAD_TIMEOUT_MS);
 
     const priorReady = window.onSpotifyWebPlaybackSDKReady;
     window.onSpotifyWebPlaybackSDKReady = () => {
       priorReady?.();
       if (window.Spotify) {
-        finish(window.Spotify);
+        window.clearTimeout(timeoutId);
+        resolve(window.Spotify);
       }
     };
 
-    const existingScript = document.querySelector<HTMLScriptElement>(
-      `script[src="${SDK_SCRIPT_URL}"]`
-    );
-
-    if (!existingScript) {
+    if (!document.querySelector(`script[src="${SDK_SCRIPT_URL}"]`)) {
       const script = document.createElement("script");
       script.src = SDK_SCRIPT_URL;
       script.async = true;
       script.onerror = () => {
-        fail(new Error("Failed to load Spotify Web Playback SDK script"));
+        window.clearTimeout(timeoutId);
+        sdkLoadPromise = null;
+        reject(new Error("Failed to load Spotify Web Playback SDK script"));
       };
       document.body.appendChild(script);
     }
-
-    const startedAt = Date.now();
-    const intervalId = window.setInterval(() => {
-      if (window.Spotify) {
-        finish(window.Spotify);
-        return;
-      }
-
-      if (Date.now() - startedAt > SDK_LOAD_TIMEOUT_MS) {
-        fail(new Error("Spotify Web Playback SDK failed to load"));
-      }
-    }, SDK_POLL_INTERVAL_MS);
   });
 
   return sdkLoadPromise;
@@ -120,7 +95,6 @@ export function useSpotifyPlayer() {
   const [isCheckingLink, setIsCheckingLink] = useState(true);
 
   const playerRef = useRef<Spotify.Player | null>(null);
-  const initStartedRef = useRef(false);
 
   const handleOAuthCallback = useCallback(() => {
     const params = new URLSearchParams(window.location.search);
@@ -147,13 +121,6 @@ export function useSpotifyPlayer() {
   }, []);
 
   const initializePlayer = useCallback(async () => {
-    if (playerRef.current || initStartedRef.current) {
-      if (sharedPlayer && !playerRef.current) {
-        playerRef.current = sharedPlayer;
-      }
-      return;
-    }
-
     if (sharedPlayer) {
       playerRef.current = sharedPlayer;
       return;
@@ -164,101 +131,81 @@ export function useSpotifyPlayer() {
       return;
     }
 
-    initStartedRef.current = true;
     setIsConnecting(true);
     setError(null);
 
     sharedPlayerInitPromise = (async () => {
-      try {
-        const SpotifySDK = await waitForSpotify();
-        const player = new SpotifySDK.Player({
-          name: "Study Room Player",
-          getOAuthToken: (cb) => {
-            refreshSpotifyToken()
-              .then(({ accessToken }) => cb(accessToken))
-              .catch(() => {
-                setError("Failed to refresh Spotify token");
-              });
-          },
-          volume: 0.5,
-        });
+      const SpotifySDK = await waitForSpotify();
+      const player = new SpotifySDK.Player({
+        name: "Study Room Player",
+        getOAuthToken: (cb) => {
+          refreshSpotifyToken()
+            .then(({ accessToken }) => cb(accessToken))
+            .catch(() => {
+              setError("Failed to refresh Spotify token");
+            });
+        },
+        volume: 0.5,
+      });
 
-        player.addListener("ready", async ({ device_id }) => {
-          setIsReady(true);
-          setIsConnecting(false);
+      player.addListener("ready", async ({ device_id }) => {
+        setIsReady(true);
+        setIsConnecting(false);
 
-          try {
-            const { accessToken } = await refreshSpotifyToken();
-            await transferPlayback(device_id, accessToken);
-          } catch {
-            // Non-fatal: user can select this device in Spotify Connect manually.
-          }
-        });
+        try {
+          const { accessToken } = await refreshSpotifyToken();
+          await transferPlayback(device_id, accessToken);
+        } catch {
+          // Non-fatal: user can select this device in Spotify Connect manually.
+        }
+      });
 
-        player.addListener("not_ready", () => {
-          setIsReady(false);
-        });
+      player.addListener("not_ready", () => {
+        setIsReady(false);
+      });
 
-        player.addListener("player_state_changed", (state) => {
-          if (!state) {
-            setCurrentTrack(null);
-            setIsPaused(true);
-            return;
-          }
-
-          setIsPaused(state.paused);
-          setCurrentTrack(trackFromState(state.track_window.current_track));
-        });
-
-        player.addListener("initialization_error", ({ message }) => {
-          setError(`Player initialization failed: ${message}`);
-          setIsConnecting(false);
-          initStartedRef.current = false;
-        });
-
-        player.addListener("authentication_error", ({ message }) => {
-          setError(
-            `Player authentication failed: ${message}. If requests to apresolve.spotify.com are blocked, allow Spotify domains in your browser or disable ad blockers for this site.`
-          );
-          setIsConnecting(false);
-          initStartedRef.current = false;
-        });
-
-        player.addListener("account_error", ({ message }) => {
-          setError(`Spotify Premium is required. ${message}`);
-          setIsConnecting(false);
-          initStartedRef.current = false;
-        });
-
-        playerRef.current = player;
-        sharedPlayer = player;
-
-        const connected = await player.connect();
-        if (!connected) {
-          setError(
-            "Could not connect the Spotify player. Allow apresolve.spotify.com and *.spotify.com in your browser or ad blocker, then refresh the page."
-          );
-          setIsConnecting(false);
-          initStartedRef.current = false;
+      player.addListener("player_state_changed", (state) => {
+        if (!state) {
+          setCurrentTrack(null);
+          setIsPaused(true);
+          return;
         }
 
-        return player;
-      } catch (err) {
-        sharedPlayer = null;
-        sharedPlayerInitPromise = null;
-        initStartedRef.current = false;
+        setIsPaused(state.paused);
+        setCurrentTrack(trackFromState(state.track_window.current_track));
+      });
+
+      const onPlayerError = ({ message }: { message: string }) => {
+        setError(message);
+        setIsConnecting(false);
+      };
+
+      player.addListener("initialization_error", onPlayerError);
+      player.addListener("authentication_error", onPlayerError);
+      player.addListener("account_error", onPlayerError);
+
+      sharedPlayer = player;
+
+      const connected = await player.connect();
+      if (!connected) {
         setError(
-          err instanceof Error ? err.message : "Failed to initialize player"
+          "Could not connect the Spotify player. Try disabling ad blockers and refresh."
         );
         setIsConnecting(false);
-        throw err;
       }
+
+      return player;
     })();
 
     try {
       playerRef.current = await sharedPlayerInitPromise;
-    } catch {
-      // Error state already set inside sharedPlayerInitPromise.
+    } catch (err) {
+      sharedPlayer = null;
+      sharedPlayerInitPromise = null;
+      setError(
+        err instanceof Error ? err.message : "Failed to initialize player"
+      );
+      setIsConnecting(false);
     }
   }, []);
 
@@ -334,7 +281,6 @@ export function useSpotifyPlayer() {
     return () => {
       cancelled = true;
       playerRef.current = null;
-      initStartedRef.current = false;
     };
   }, [initializePlayer]);
 
