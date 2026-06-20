@@ -25,26 +25,26 @@ At its current MVP stage, users are able to **log in** and **signup**, stay logg
 
 ### Non-trivial features
 
-| Feature | Status | Notes |
-|---------|--------|-------|
-| Real-time sync: participants | Working (backend + frontend) | Participants show up as new task boards when joining and disappear when leaving through Socket.IO.|
-| Real-time sync: timer, tasks | Working (backend + frontend) | Basic timer functionality (start/stop, focus/break) sync across users using Socket.IO.|
-| Real-time sync: tasks | Working (backend + frontend) | Basic task functionality (add task, complete task) sync across users using Socket.IO.|
-| Real-time sync: text chat, advanced timer/task functionality | Partial | |
-| Live audio chat | Partial | LiveKit join/mute/leave works. Audio can be heard across joined users. Missing webhook-based server sync and additional presence functionality (like deafen). |
-| Music synchronization | Partial | Spotify API connections complete, shared queue in progress. Frontend music player only displays current music playback and controls. |
-| Concurrent room architecture | Not started | Currently using a single default room for MVP. |
+| Feature | Status | Notes | How to use it|
+|---------|--------|-------|--------------|
+| Real-time sync: participants | Completed (backend + frontend) | Participants show up as new task boards when joining and disappear when leaving through Socket.IO.| After creating two new accounts using two seperate types of browsers and logging in, the todo lists for the respective users will appear.|
+| Real-time sync: timer, tasks | Completed (backend + frontend) | Basic timer functionality (start/stop, focus/break) sync across users using Socket.IO.| Click Start/Stop in timer widget and it syncs across all users|
+| Real-time sync: tasks | Completed (backend + frontend) | Basic task functionality (add task, complete task) sync across users using Socket.IO.| Add/complete tasks and its updates reflect across all users|
+| Real-time sync: text chat | Partial | | |
+| Live audio chat | Partial | LiveKit join/mute/leave works. Audio can be heard across joined users. Missing webhook-based server sync and additional presence functionality (like deafen). |  Join room and enable mic to speak with others. When speaking, avatars should light up |
+| Music synchronization | Partial | Spotify API connections complete, shared queue in progress. Frontend music player only displays current music playback and controls. | |
+| Concurrent room architecture | Not started | Currently using a single default room for MVP. | |
 
 ### Standard features
 
-| Feature | Status | Notes |
-|---------|--------|-------|
-| Login and sign up | Working (backend + frontend) | |
-| Session management | Partial | Session restore works; logout UI missing. |
-| Study room dashboard | Partial | Basic cards for Timer + task view/create + voice call working. Layouts and designs to do for next milestones. |
-| Profile editing | Not started | |
-| Room sharing (create/join/sharing link) | Not started | |
-| Points and leaderboard | Not started | |
+| Feature | Status | Notes | How to use it|
+|---------|--------|-------|--------------|
+| Login and sign up | Completed (backend + frontend) | | Upon reaching site, register for an account. Login in on a private browser to see that the account was registered. |
+| Session management | Partial | Session restore works; logout UI missing. | Login once and refresh page to see that it keeps session active |
+| Study room dashboard | Partial | Basic cards for Timer + task view/create + voice call completed. Layouts and designs to do for next milestones. | Follow instructions mentioned in the non trivial features for the various features of the study room dashboard |
+| Profile editing | Not started | | |
+| Room sharing (create/join/sharing link) | Not started | | |
+| Points and leaderboard | Not started | | |
 
 ### Test Plan
 
