@@ -25,7 +25,7 @@ export default function PomoTimer() {
     if (timer.isRunning) {
       dispatch(pauseTimer(roomId));
     } else {
-      dispatch(startTimer({ roomId, mode: timer.mode }));
+      dispatch(startTimer({ roomId }));
     }
   };
 
