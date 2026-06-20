@@ -69,9 +69,9 @@ Current manual tests focus on happy path testing, i.e., minimal tests checking e
 | User A finishes task | On User A's screen, complete any task | Task disappears on both User A and User B's screen under User A's column |
 | User A cannot complete User B's task | On User A's screen, complete any task on User B's screen | Task stays, and button does not react |
 
-## 6 Manual Tests — Voice, Music, Standard Features
+## Voice Features
 
-| ID | Steps | Expected |
+| Title | Steps | Expected |
 |----|-------|----------|
 | Join call | User A joins call | After some time, a microphone prompt appears. Then, the user sees the audio call UI. |
 | Join call | User B joins call | After some time, a microphone prompt appears. Then, both users see the audio call UI with both users present. |
@@ -79,18 +79,16 @@ Current manual tests focus on happy path testing, i.e., minimal tests checking e
 | User A speaks with mic on | Make noise in the microphone | User A should have a speaking highlight around their profile picture. No echo is heard (as User B is mute) |
 | User A leaves call | User A leaves the call with leave button | Join Call returns on User A's screen. User A disappears from User B's screen in the call |
 | User B leaves call | User B leaves the call with leave button | Join Call returns on User B's screen. |
-| MAN-MUSIC-API-01 | GET /spotify/login | redirectUrl |
-| MAN-MUSIC-API-02 | Complete OAuth | /?spotify=linked |
-| MAN-MUSIC-API-03 | GET /spotify/search?q= | Track results |
-| MAN-MUSIC-API-04 | POST music/queue | Track added 201 |
-| MAN-MUSIC-API-05 | PATCH reorder | Queue reordered |
-| MAN-MUSIC-API-06 | DELETE track | Track removed |
-| MAN-MUSIC-API-07 | PATCH play | Music plays |
-| MAN-MUSIC-API-08 | PATCH pause | Paused |
-| MAN-MUSIC-API-09 | PATCH skip | Next track |
-| MAN-MUSIC-API-10 | Play without Spotify | 401 |
-| MAN-MUSIC-API-11 | Play without Premium | 403 |
-| MAN-MUSIC-API-12 | Play with no device | 404 |
-| MAN-MUSIC-UI-STUB-01..04 | TBD when Music UI ships | N/A |
-- `GET /spotify/callback` — full OAuth browser redirect flow
-- Live Spotify device playback (music playback tests use mocked Spotify API)
+
+## Spotify Features
+
+Note: Spotify Development APIs may not work if user is not added in the Spotify developer group. Moreover, user must have Spotify Premium to utilise features. If issues arise, please let the group know and we can troubleshoot.
+
+| Title | Steps | Expected |
+|----|-------|----------|
+| Connect Spotify | User selects Connect Spotify button | User authenticates with Spotify and is redirected back successfully. |
+| Play Spotify | User presses play on UI | User is able to play currently playing song using UI, and music can be heard through the app |
+| Pause Spotify | User presses pause on UI | User is able to pause currently playing song using UI |
+| Play next track | User presses next track button on UI | User is able to skip to the next track using UI |
+| Play previous track | User presses previous track button on UI | User is able to skip to the previous track using UI |
+| Pause Spotify | User presses pause on UI | User is able to pause currently playing song using UI |
