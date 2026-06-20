@@ -49,7 +49,8 @@ async function getActiveParticipants() {
   }));
 }
 
-// GET /rooms — list the active study room (MVP: always one room)
+// GET /rooms
+// list the active study room (single MVP room)
 router.get('/', async (req, res, next) => {
   try {
     const room = await Room.ensureDefault();
@@ -70,7 +71,8 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// GET /rooms/:roomId — room details, online participants, and timer state
+// GET /rooms/:roomId
+// room details, online participants, and timer state
 router.get('/:roomId', loadRoom, async (req, res, next) => {
   try {
     const participants = await getActiveParticipants();
@@ -151,10 +153,6 @@ router.patch('/:roomId/timer', loadRoom, async (req, res, next) => {
   }
 });
 
-// ---------------------------------------------------------------------------
-// Music queue routes — all under /:roomId/music/
-// ---------------------------------------------------------------------------
-
 // GET /rooms/:roomId/music/queue
 router.get('/:roomId/music/queue', loadRoom, (req, res) => {
   res.json(musicService.toResponse());
@@ -174,16 +172,13 @@ router.post('/:roomId/music/queue', loadRoom, async (req, res, next) => {
       });
     }
 
-    // Fetch track metadata from Spotify to populate title/artist.
     let trackMeta = { trackId, uri, title: '', artist: '', albumImage: null };
     try {
       const accessToken = await spotify.getValidAccessToken(req.user);
       const results = await spotify.searchTracks(accessToken, trackId);
       const found = results.find((t) => t.trackId === trackId);
       if (found) trackMeta = found;
-    } catch (_) {
-      // If Spotify lookup fails, store with minimal metadata.
-    }
+    } catch (_) {}
 
     const queue = await musicService.addTrack(trackMeta, req.user._id);
 
@@ -197,41 +192,53 @@ router.post('/:roomId/music/queue', loadRoom, async (req, res, next) => {
 });
 
 // DELETE /rooms/:roomId/music/queue/:trackId
-router.delete('/:roomId/music/queue/:trackId', loadRoom, async (req, res, next) => {
-  try {
-    const queue = await musicService.removeTrack(req.params.trackId);
-    res.json(queue);
-  } catch (err) {
-    if (err.code === 'TRACK_NOT_FOUND') {
-      return res.status(404).json({ error: { code: err.code, message: err.message } });
+router.delete(
+  '/:roomId/music/queue/:trackId',
+  loadRoom,
+  async (req, res, next) => {
+    try {
+      const queue = await musicService.removeTrack(req.params.trackId);
+      res.json(queue);
+    } catch (err) {
+      if (err.code === 'TRACK_NOT_FOUND') {
+        return res
+          .status(404)
+          .json({ error: { code: err.code, message: err.message } });
+      }
+      next(err);
     }
-    next(err);
   }
-});
+);
 
 // PATCH /rooms/:roomId/music/queue/reorder
-router.patch('/:roomId/music/queue/reorder', loadRoom, async (req, res, next) => {
-  try {
-    const { orderedTrackIds } = req.body;
+router.patch(
+  '/:roomId/music/queue/reorder',
+  loadRoom,
+  async (req, res, next) => {
+    try {
+      const { orderedTrackIds } = req.body;
 
-    if (!Array.isArray(orderedTrackIds) || orderedTrackIds.length === 0) {
-      return res.status(400).json({
-        error: {
-          code: 'INVALID_TRACK_ID',
-          message: 'orderedTrackIds must be a non-empty array',
-        },
-      });
-    }
+      if (!Array.isArray(orderedTrackIds) || orderedTrackIds.length === 0) {
+        return res.status(400).json({
+          error: {
+            code: 'INVALID_TRACK_ID',
+            message: 'orderedTrackIds must be a non-empty array',
+          },
+        });
+      }
 
-    const queue = await musicService.reorder(orderedTrackIds);
-    res.json({ message: 'Queue reordered', queue: queue.queue });
-  } catch (err) {
-    if (err.code === 'INVALID_TRACK_ID') {
-      return res.status(400).json({ error: { code: err.code, message: err.message } });
+      const queue = await musicService.reorder(orderedTrackIds);
+      res.json({ message: 'Queue reordered', queue: queue.queue });
+    } catch (err) {
+      if (err.code === 'INVALID_TRACK_ID') {
+        return res
+          .status(400)
+          .json({ error: { code: err.code, message: err.message } });
+      }
+      next(err);
     }
-    next(err);
   }
-});
+);
 
 // PATCH /rooms/:roomId/music/playback
 router.patch('/:roomId/music/playback', loadRoom, async (req, res, next) => {
@@ -287,10 +294,14 @@ router.patch('/:roomId/music/playback', loadRoom, async (req, res, next) => {
     });
   } catch (err) {
     if (err.code === 'SPOTIFY_PREMIUM_REQUIRED') {
-      return res.status(403).json({ error: { code: err.code, message: err.message } });
+      return res
+        .status(403)
+        .json({ error: { code: err.code, message: err.message } });
     }
     if (err.code === 'SPOTIFY_NO_DEVICE') {
-      return res.status(404).json({ error: { code: err.code, message: err.message } });
+      return res
+        .status(404)
+        .json({ error: { code: err.code, message: err.message } });
     }
     next(err);
   }

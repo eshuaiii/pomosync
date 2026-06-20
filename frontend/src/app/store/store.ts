@@ -1,9 +1,7 @@
 import { configureStore, isRejectedWithValue } from "@reduxjs/toolkit";
-import authReducer from "@/features/Auth/services/AuthSlice";
+import authReducer from "@/features/Auth/services/authSlice";
 import taskReducer from "@/features/TaskBoard/services/TaskBoardSlice";
 import audioReducer from "@/features/CallSidebar/services/audioSlice";
-
-// import exampleReducer from "@/features/example/exampleSlice";
 import studyRoomReducer from "@/features/studyRoom/stores/studyRoomSlice";
 import errorReducer, { setError } from "@/app/store/errorSlice";
 
@@ -12,7 +10,7 @@ const errorMiddleware = (store: any) => (next: any) => (action: any) => {
     store.dispatch(setError(action.payload as string));
   }
   return next(action);
-}
+};
 
 export const store = configureStore({
   reducer: {
@@ -22,7 +20,8 @@ export const store = configureStore({
     studyRoom: studyRoomReducer,
     error: errorReducer,
   },
-  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(errorMiddleware),
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware().concat(errorMiddleware),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

@@ -6,11 +6,7 @@ import {
 
 import type { Participant } from "@/types/Room";
 import type { TimerMode, TimerState } from "@/types/Timer";
-import {
-  getRoom,
-  listRooms,
-  updateTimer,
-} from "../services/studyRoomApi";
+import { getRoom, listRooms, updateTimer } from "../services/studyRoomApi";
 
 type StudyRoomState = {
   roomId: string | null;
@@ -34,28 +30,28 @@ export const loadStudyRoom = createAsyncThunk(
     const rooms = await listRooms();
     const room = await getRoom(rooms[0].roomId);
     return room;
-  },
+  }
 );
 
 export const startTimer = createAsyncThunk(
   "studyRoom/startTimer",
   async (args: { roomId: string; mode?: TimerMode }) => {
     return await updateTimer(args.roomId, "start", args.mode);
-  },
+  }
 );
 
 export const pauseTimer = createAsyncThunk(
   "studyRoom/pauseTimer",
   async (roomId: string) => {
     return await updateTimer(roomId, "pause");
-  },
+  }
 );
 
 export const resetTimer = createAsyncThunk(
   "studyRoom/resetTimer",
   async (roomId: string) => {
     return await updateTimer(roomId, "reset");
-  },
+  }
 );
 
 export const switchTimerMode = createAsyncThunk(
@@ -63,7 +59,7 @@ export const switchTimerMode = createAsyncThunk(
   async (args: { roomId: string; mode: TimerMode }) => {
     await updateTimer(args.roomId, "start", args.mode);
     return await updateTimer(args.roomId, "pause");
-  },
+  }
 );
 
 function normalizeParticipant(p: Participant & { _id?: string }): Participant {
@@ -91,14 +87,20 @@ const studyRoomSlice = createSlice({
     },
     socketParticipants(
       state,
-      action: PayloadAction<{ participants: (Participant & { _id?: string })[] }>,
+      action: PayloadAction<{
+        participants: (Participant & { _id?: string })[];
+      }>
     ) {
-      state.participants = action.payload.participants.map(normalizeParticipant);
+      state.participants =
+        action.payload.participants.map(normalizeParticipant);
     },
-    socketUserJoined(state, action: PayloadAction<Participant & { _id?: string }>) {
+    socketUserJoined(
+      state,
+      action: PayloadAction<Participant & { _id?: string }>
+    ) {
       const participant = normalizeParticipant(action.payload);
       const exists = state.participants.some(
-        (p) => p.userId === participant.userId,
+        (p) => p.userId === participant.userId
       );
       if (!exists) {
         state.participants.push(participant);
@@ -106,7 +108,7 @@ const studyRoomSlice = createSlice({
     },
     socketUserLeft(state, action: PayloadAction<{ userId: string }>) {
       state.participants = state.participants.filter(
-        (p) => p.userId !== action.payload.userId,
+        (p) => p.userId !== action.payload.userId
       );
     },
   },

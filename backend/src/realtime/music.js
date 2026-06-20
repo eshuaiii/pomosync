@@ -135,7 +135,9 @@ async function reorder(orderedTrackIds) {
     }
   }
   if (incoming.size !== existing.size) {
-    const err = new Error('orderedTrackIds must include every track exactly once');
+    const err = new Error(
+      'orderedTrackIds must include every track exactly once'
+    );
     err.code = 'INVALID_TRACK_ID';
     throw err;
   }
@@ -147,7 +149,9 @@ async function reorder(orderedTrackIds) {
   state.tracks = orderedTrackIds.map((id) => trackMap.get(id));
 
   if (currentTrackId) {
-    state.currentIndex = state.tracks.findIndex((t) => t.trackId === currentTrackId);
+    state.currentIndex = state.tracks.findIndex(
+      (t) => t.trackId === currentTrackId
+    );
   }
 
   await persist();

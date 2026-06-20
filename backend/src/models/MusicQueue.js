@@ -8,7 +8,11 @@ const trackSchema = new mongoose.Schema(
     artist: { type: String, required: true },
     albumImage: { type: String, default: null },
     uri: { type: String, required: true },
-    addedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    addedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
     addedAt: { type: Date, default: Date.now },
   },
   { _id: false }
