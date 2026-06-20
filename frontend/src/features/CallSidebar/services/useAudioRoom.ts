@@ -21,11 +21,11 @@ import {
 } from "@/features/CallSidebar/services/audioSlice";
 
 function getMutedState(participant: Participant): boolean {
-    const pub = Array.from(
-        participant.trackPublications.values()
-    ).find((p) => p.track?.kind === Track.Kind.Audio);
+  const pub = Array.from(participant.trackPublications.values()).find(
+    (p) => p.track?.kind === Track.Kind.Audio
+  );
 
-    return pub?.isMuted ?? false;
+  return pub?.isMuted ?? false;
 }
 
 function participantToState(
@@ -43,9 +43,7 @@ function participantToState(
 
 export function useAudioRoom() {
   const dispatch = useAppDispatch();
-  const { isInCall, isMuted } = useAppSelector(
-    (state) => state.audio
-  );
+  const { isInCall, isMuted } = useAppSelector((state) => state.audio);
   const roomRef = useRef<Room | null>(null);
 
   const syncAllParticipants = useCallback(
@@ -90,6 +88,20 @@ export function useAudioRoom() {
         dispatch(removeParticipant(participant.identity));
       }
     );
+
+    room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
+      if (track.kind === Track.Kind.Audio) {
+        const audioEl = track.attach();
+        audioEl.setAttribute("data-participant", participant.identity);
+        document.body.appendChild(audioEl);
+      }
+    });
+
+    room.on(RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
+      if (track.kind === Track.Kind.Audio) {
+        track.detach().forEach((el) => el.remove());
+      }
+    });
 
     room.on(RoomEvent.TrackMuted, (publication, participant) => {
       if (publication.kind === Track.Kind.Audio) {
@@ -147,6 +159,11 @@ export function useAudioRoom() {
 
   const leaveCall = useCallback(async () => {
     if (roomRef.current) {
+      roomRef.current.remoteParticipants.forEach((participant) => {
+        participant.audioTrackPublications.forEach((publication) => {
+          publication.track?.detach().forEach((el) => el.remove());
+        });
+      });
       await roomRef.current.disconnect();
       roomRef.current = null;
     }
