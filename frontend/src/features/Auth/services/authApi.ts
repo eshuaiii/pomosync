@@ -1,4 +1,5 @@
 import { type UserProfile } from "@/types/Userprofile";
+import { handleResponse } from "@/shared/utils/apiUtils";
 
 const API_URL = "http://127.0.0.1:3000/auth"; // TODO: change to environment variable once beyond MVP
 
@@ -17,13 +18,8 @@ export async function signup(
     body: JSON.stringify({ name, email, username, password }),
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Failed to sign up: ${errorText}`);
-  }
-
-  const data = await response.json();
-  return data.user as UserProfile;
+  const data = await handleResponse<{ user: UserProfile }>(response);
+  return data.user;
 }
 
 export async function login(
@@ -39,13 +35,8 @@ export async function login(
     body: JSON.stringify({ email, password }),
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Failed to log in: ${errorText}`);
-  }
-
-  const data = await response.json();
-  return data.user as UserProfile;
+  const data = await handleResponse<{ user: UserProfile }>(response);
+  return data.user;
 }
 
 export async function logout(): Promise<void> {
@@ -57,10 +48,7 @@ export async function logout(): Promise<void> {
     credentials: "include",
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Failed to log out: ${errorText}`);
-  }
+  await handleResponse<void>(response);
 }
 
 export async function getMe(): Promise<UserProfile> {
@@ -72,12 +60,5 @@ export async function getMe(): Promise<UserProfile> {
     credentials: "include",
   });
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Not logged in: ${errorText}`);
-  }
-
-  const data = await response.json();
-  console.log("Fetched user profile:", data); // TODO: remove
-  return data as UserProfile;
+  return handleResponse<UserProfile>(response);
 }
