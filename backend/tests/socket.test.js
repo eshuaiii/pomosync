@@ -48,10 +48,6 @@ function forceClose(socket) {
   socket.io.engine.close();
 }
 
-/**
- * Helper: signs up a user via Supertest, extracts the session cookie,
- * and connects a socket.io-client using that cookie.
- */
 async function connectAuthenticatedSocket(userPayload) {
   const agent = request.agent(app);
   const signupRes = await agent.post('/auth/signup').send(userPayload);
@@ -206,7 +202,7 @@ describe('GET /tasks with active presence', () => {
       await connectAuthenticatedSocket(userB);
 
     await agentA.post('/tasks').send({ title: 'Finish backend' });
-    // userB creates no tasks - should still appear with empty tasks array
+    // userB creates no tasks, should still appear with empty tasks array
 
     const res = await agentA.get('/tasks');
 

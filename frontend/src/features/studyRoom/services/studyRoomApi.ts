@@ -58,7 +58,7 @@ export async function getTimer(roomId: string): Promise<TimerState> {
 export async function updateTimer(
   roomId: string,
   action: TimerAction,
-  mode?: TimerMode,
+  mode?: TimerMode
 ): Promise<TimerState> {
   const body: { action: TimerAction; mode?: TimerMode } = { action };
   if (mode) body.mode = mode;

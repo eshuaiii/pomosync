@@ -105,7 +105,7 @@ export const {
   addParticipant,
   removeParticipant,
   resetAudio,
-  setIsConnecting
+  setIsConnecting,
 } = audioSlice.actions;
 
 export default audioSlice.reducer;

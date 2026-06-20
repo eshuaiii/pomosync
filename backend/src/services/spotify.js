@@ -3,11 +3,9 @@ const crypto = require('crypto');
 const SPOTIFY_API = 'https://api.spotify.com/v1';
 const SPOTIFY_ACCOUNTS = 'https://accounts.spotify.com';
 
-// ---------------------------------------------------------------------------
 // Token encryption (AES-256-GCM)
 // Stored as "iv:authTag:ciphertext" — all hex-encoded.
 // Key comes from SPOTIFY_TOKEN_KEY env var (64 hex chars = 32 bytes).
-// ---------------------------------------------------------------------------
 
 function getEncryptionKey() {
   const hex = process.env.SPOTIFY_TOKEN_KEY;
@@ -39,10 +37,6 @@ function decrypt(stored) {
   ]);
   return decrypted.toString('utf8');
 }
-
-// ---------------------------------------------------------------------------
-// Spotify OAuth helpers
-// ---------------------------------------------------------------------------
 
 function buildAuthUrl() {
   const params = new URLSearchParams({
@@ -159,10 +153,6 @@ async function getValidAccessToken(user) {
 
   return accessToken;
 }
-
-// ---------------------------------------------------------------------------
-// Spotify API calls
-// ---------------------------------------------------------------------------
 
 async function searchTracks(accessToken, query) {
   const params = new URLSearchParams({ q: query, type: 'track', limit: 10 });
