@@ -1,3 +1,4 @@
+import SpotifyPlayer from "../SpotifyPlayer/SpotifyPlayer";
 import { useAppDispatch } from "@/app/store/hooks";
 import { CallSidebar } from "../CallSidebar/CallSidebar";
 import PomoTimer from "../PomoTimer/PomoTimer";
@@ -26,6 +27,7 @@ export default function RoomPage() {
       </div>
       <CallSidebar />
       <PomoTimer />
+      <SpotifyPlayer />
       <TaskBoard />
     </>
   );

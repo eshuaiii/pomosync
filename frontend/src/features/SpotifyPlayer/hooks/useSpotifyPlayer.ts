@@ -1,0 +1,302 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import {
+  checkSpotifyLinked,
+  getSpotifyLoginUrl,
+  refreshSpotifyToken,
+} from "../services/SpotifyPlayerApi";
+
+export interface CurrentTrack {
+  title: string;
+  artist: string;
+  albumImage: string | null;
+}
+
+const SDK_SCRIPT_URL = "https://sdk.scdn.co/spotify-player.js";
+const SDK_LOAD_TIMEOUT_MS = 10000;
+
+let sdkLoadPromise: Promise<typeof Spotify> | null = null;
+let sharedPlayer: Spotify.Player | null = null;
+let sharedPlayerInitPromise: Promise<Spotify.Player> | null = null;
+
+function waitForSpotify(): Promise<typeof Spotify> {
+  if (window.Spotify) {
+    return Promise.resolve(window.Spotify);
+  }
+
+  if (sdkLoadPromise) {
+    return sdkLoadPromise;
+  }
+
+  sdkLoadPromise = new Promise((resolve, reject) => {
+    const timeoutId = window.setTimeout(() => {
+      sdkLoadPromise = null;
+      reject(new Error("Spotify Web Playback SDK failed to load"));
+    }, SDK_LOAD_TIMEOUT_MS);
+
+    const priorReady = window.onSpotifyWebPlaybackSDKReady;
+    window.onSpotifyWebPlaybackSDKReady = () => {
+      priorReady?.();
+      if (window.Spotify) {
+        window.clearTimeout(timeoutId);
+        resolve(window.Spotify);
+      }
+    };
+
+    if (!document.querySelector(`script[src="${SDK_SCRIPT_URL}"]`)) {
+      const script = document.createElement("script");
+      script.src = SDK_SCRIPT_URL;
+      script.async = true;
+      script.onerror = () => {
+        window.clearTimeout(timeoutId);
+        sdkLoadPromise = null;
+        reject(new Error("Failed to load Spotify Web Playback SDK script"));
+      };
+      document.body.appendChild(script);
+    }
+  });
+
+  return sdkLoadPromise;
+}
+
+function trackFromState(
+  track: Spotify.WebPlaybackTrack | null
+): CurrentTrack | null {
+  if (!track) {
+    return null;
+  }
+
+  return {
+    title: track.name,
+    artist: track.artists.map((artist) => artist.name).join(", "),
+    albumImage: track.album.images[0]?.url ?? null,
+  };
+}
+
+async function transferPlayback(deviceId: string, accessToken: string) {
+  await fetch("https://api.spotify.com/v1/me/player", {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ device_ids: [deviceId], play: false }),
+  });
+}
+
+export function useSpotifyPlayer() {
+  const [isLinked, setIsLinked] = useState(false);
+  const [isReady, setIsReady] = useState(false);
+  const [isPaused, setIsPaused] = useState(true);
+  const [currentTrack, setCurrentTrack] = useState<CurrentTrack | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [oauthMessage, setOauthMessage] = useState<string | null>(null);
+  const [isCheckingLink, setIsCheckingLink] = useState(true);
+
+  const playerRef = useRef<Spotify.Player | null>(null);
+
+  const handleOAuthCallback = useCallback(() => {
+    const params = new URLSearchParams(window.location.search);
+    const spotifyStatus = params.get("spotify");
+
+    if (!spotifyStatus) {
+      return;
+    }
+
+    const reason = params.get("reason");
+    window.history.replaceState({}, "", window.location.pathname);
+
+    if (spotifyStatus === "linked") {
+      setOauthMessage("Spotify account linked successfully.");
+      setIsLinked(true);
+      setError(null);
+      return;
+    }
+
+    if (spotifyStatus === "error") {
+      setError(`Spotify linking failed: ${reason ?? "unknown error"}`);
+      setIsLinked(false);
+    }
+  }, []);
+
+  const initializePlayer = useCallback(async () => {
+    if (sharedPlayer) {
+      playerRef.current = sharedPlayer;
+      return;
+    }
+
+    if (sharedPlayerInitPromise) {
+      playerRef.current = await sharedPlayerInitPromise;
+      return;
+    }
+
+    setIsConnecting(true);
+    setError(null);
+
+    sharedPlayerInitPromise = (async () => {
+      const SpotifySDK = await waitForSpotify();
+      const player = new SpotifySDK.Player({
+        name: "Study Room Player",
+        getOAuthToken: (cb) => {
+          refreshSpotifyToken()
+            .then(({ accessToken }) => cb(accessToken))
+            .catch(() => {
+              setError("Failed to refresh Spotify token");
+            });
+        },
+        volume: 0.5,
+      });
+
+      player.addListener("ready", async ({ device_id }) => {
+        setIsReady(true);
+        setIsConnecting(false);
+
+        try {
+          const { accessToken } = await refreshSpotifyToken();
+          await transferPlayback(device_id, accessToken);
+        } catch {
+          // Non-fatal: user can select this device in Spotify Connect manually.
+        }
+      });
+
+      player.addListener("not_ready", () => {
+        setIsReady(false);
+      });
+
+      player.addListener("player_state_changed", (state) => {
+        if (!state) {
+          setCurrentTrack(null);
+          setIsPaused(true);
+          return;
+        }
+
+        setIsPaused(state.paused);
+        setCurrentTrack(trackFromState(state.track_window.current_track));
+      });
+
+      const onPlayerError = ({ message }: { message: string }) => {
+        setError(message);
+        setIsConnecting(false);
+      };
+
+      player.addListener("initialization_error", onPlayerError);
+      player.addListener("authentication_error", onPlayerError);
+      player.addListener("account_error", onPlayerError);
+
+      sharedPlayer = player;
+
+      const connected = await player.connect();
+      if (!connected) {
+        setError(
+          "Could not connect the Spotify player. Try disabling ad blockers and refresh."
+        );
+        setIsConnecting(false);
+      }
+
+      return player;
+    })();
+
+    try {
+      playerRef.current = await sharedPlayerInitPromise;
+    } catch (err) {
+      sharedPlayer = null;
+      sharedPlayerInitPromise = null;
+      setError(
+        err instanceof Error ? err.message : "Failed to initialize player"
+      );
+      setIsConnecting(false);
+    }
+  }, []);
+
+  const connectSpotify = useCallback(async () => {
+    setIsConnecting(true);
+    setError(null);
+
+    try {
+      const url = await getSpotifyLoginUrl();
+      window.location.href = url;
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to start Spotify login"
+      );
+      setIsConnecting(false);
+    }
+  }, []);
+
+  const togglePlay = useCallback(async () => {
+    await playerRef.current?.togglePlay();
+  }, []);
+
+  const nextTrack = useCallback(async () => {
+    await playerRef.current?.nextTrack();
+  }, []);
+
+  const previousTrack = useCallback(async () => {
+    await playerRef.current?.previousTrack();
+  }, []);
+
+  const dismissOauthMessage = useCallback(() => {
+    setOauthMessage(null);
+  }, []);
+
+  useEffect(() => {
+    handleOAuthCallback();
+  }, [handleOAuthCallback]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function bootstrap() {
+      setIsCheckingLink(true);
+
+      try {
+        const linked = await checkSpotifyLinked();
+        if (cancelled) {
+          return;
+        }
+
+        setIsLinked(linked);
+
+        if (linked) {
+          await initializePlayer();
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to check Spotify link status"
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsCheckingLink(false);
+        }
+      }
+    }
+
+    bootstrap();
+
+    return () => {
+      cancelled = true;
+      playerRef.current = null;
+    };
+  }, [initializePlayer]);
+
+  return {
+    isLinked,
+    isReady,
+    isPaused,
+    currentTrack,
+    error,
+    isConnecting,
+    isCheckingLink,
+    oauthMessage,
+    connectSpotify,
+    togglePlay,
+    nextTrack,
+    previousTrack,
+    dismissOauthMessage,
+  };
+}
