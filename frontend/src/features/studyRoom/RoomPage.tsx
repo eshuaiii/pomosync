@@ -1,3 +1,4 @@
+import SpotifyPlayer from "../SpotifyPlayer/SpotifyPlayer";
 import { CallSidebar } from "../CallSidebar/CallSidebar";
 import PomoTimer from "../PomoTimer/PomoTimer";
 import TaskBoard from "../TaskBoard/TaskBoard";
@@ -9,6 +10,7 @@ export default function RoomPage() {
     <>
       <CallSidebar />
       <PomoTimer />
+      <SpotifyPlayer />
       <TaskBoard />
     </>
   );
