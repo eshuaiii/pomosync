@@ -86,6 +86,16 @@ describe('GET /rooms', () => {
     const res = await request(app).get('/rooms');
     expect(res.status).toBe(401);
   });
+
+  it('reflects the number of connected participants', async () => {
+    const { socket, agent } = await connectAuthenticatedSocket(userA);
+    const res = await agent.get('/rooms');
+
+    expect(res.status).toBe(200);
+    expect(res.body.rooms[0].participantCount).toBe(1);
+
+    forceClose(socket);
+  });
 });
 
 describe('GET /rooms/:roomId', () => {
