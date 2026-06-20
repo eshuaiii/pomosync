@@ -1,5 +1,6 @@
 import { type AudioTokenResponse } from "@/types/AudioParticipant";
-const API_URL = "http://127.0.0.1:3000/audio"; // TODO: change to environment variable once beyond MVP
+import { BASE_API_URL } from "@/shared/utils/apiUtils";
+const API_URL = BASE_API_URL + "/audio";
 
 export async function fetchAudioToken(): Promise<AudioTokenResponse> {
   const response = await fetch(`${API_URL}/token`, {

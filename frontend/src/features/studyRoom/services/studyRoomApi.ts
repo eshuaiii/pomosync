@@ -1,7 +1,8 @@
 import type { RoomDetails, RoomSummary } from "@/types/Room";
 import type { TimerAction, TimerMode, TimerState } from "@/types/Timer";
+import { BASE_API_URL } from "@/shared/utils/apiUtils";
 
-const API_URL = "http://127.0.0.1:3000/rooms"; // TODO: change to environment variable once beyond MVP
+const API_URL = BASE_API_URL + "/rooms";
 
 async function parseError(response: Response): Promise<string> {
   const data = await response.json().catch(() => ({}));

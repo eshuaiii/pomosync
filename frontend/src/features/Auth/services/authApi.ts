@@ -1,7 +1,8 @@
 import { type UserProfile } from "@/types/UserProfile";
 import { handleResponse } from "@/shared/utils/apiUtils";
+import { BASE_API_URL } from "@/shared/utils/apiUtils";
 
-const API_URL = "http://127.0.0.1:3000/auth"; // TODO: change to environment variable once beyond MVP
+const API_URL = BASE_API_URL + "/auth";
 
 export async function signup(
   name: string,

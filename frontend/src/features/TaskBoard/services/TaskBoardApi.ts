@@ -1,5 +1,6 @@
 import { type UserTask, type Task } from "@/types/Task";
-const API_URL = "http://127.0.0.1:3000/tasks"; // TODO: change to environment variable once beyond MVP
+import { BASE_API_URL } from "@/shared/utils/apiUtils";
+const API_URL = BASE_API_URL + "/tasks";
 
 export async function getTasks(): Promise<UserTask[]> {
   const response = await fetch(API_URL, {
