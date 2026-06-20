@@ -73,10 +73,13 @@ export default function UserTaskList({
       )}
 
       <div className="user-task-list__task-list">
-        {tasks.map((task) => (
+        {tasks
+          .filter((task) => task.status !== "completed")
+          .map((task) => (
           <Task
             key={task.taskId}
             task={task}
+            canComplete={isCurrentUser}
           />
         ))}
       </div>

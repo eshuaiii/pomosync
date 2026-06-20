@@ -3,7 +3,7 @@ export type Task = {
     userId: string,
     title: string;
     // description: string;
-    // status: "todo" | "in_progress" | "completed";
+    status: "todo" | "in_progress" | "completed";
     isCurrent: boolean;
     // priority: "low" | "medium" | "high";
     // createdAt: string;
