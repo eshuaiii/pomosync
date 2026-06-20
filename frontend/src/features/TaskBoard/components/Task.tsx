@@ -13,7 +13,9 @@ export default function Task({ task, canComplete = false }: TaskProps) {
 
   const handleComplete = () => {
     if (!canComplete || task.status === "completed") return;
-    dispatch(editTask({ taskId: task.taskId, updates: { status: "completed" } }));
+    dispatch(
+      editTask({ taskId: task.taskId, updates: { status: "completed" } })
+    );
   };
 
   return (
@@ -26,9 +28,7 @@ export default function Task({ task, canComplete = false }: TaskProps) {
         // TODO: add aria label for accessibility
       />
 
-      <span className="task__title">
-        {task.title}
-      </span>
+      <span className="task__title">{task.title}</span>
     </div>
   );
 }

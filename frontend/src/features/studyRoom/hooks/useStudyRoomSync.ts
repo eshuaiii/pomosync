@@ -14,10 +14,7 @@ import {
 import type { TimerState } from "@/types/Timer";
 import type { Participant } from "@/types/Room";
 
-/**
- * Loads initial room + timer state and subscribes to timer/presence socket events.
- * Call once from the study room page (e.g. RoomPage).
- */
+// Loads initial room + timer state and subscribes to timer/presence socket events.
 export function useStudyRoomSync() {
   const dispatch = useAppDispatch();
 
@@ -31,8 +28,7 @@ export function useStudyRoomSync() {
       dispatch(socketParticipants(data));
     const onJoined = (participant: Participant) =>
       dispatch(socketUserJoined(participant));
-    const onLeft = (data: { userId: string }) =>
-      dispatch(socketUserLeft(data));
+    const onLeft = (data: { userId: string }) => dispatch(socketUserLeft(data));
 
     socket.on("timer:update", onTimer);
     socket.on("timer:started", onTimer);

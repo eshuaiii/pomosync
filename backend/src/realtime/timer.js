@@ -36,7 +36,9 @@ function computeLiveRemaining() {
   if (!state.isRunning || !state.startedAt) {
     return state.remainingSeconds;
   }
-  const elapsedSeconds = Math.floor((Date.now() - state.startedAt.getTime()) / 1000);
+  const elapsedSeconds = Math.floor(
+    (Date.now() - state.startedAt.getTime()) / 1000
+  );
   return Math.max(0, state.remainingSeconds - elapsedSeconds);
 }
 
@@ -147,4 +149,12 @@ async function reset() {
   return toResponse();
 }
 
-module.exports = { init, reload, toResponse, start, pause, reset, stopTickLoop };
+module.exports = {
+  init,
+  reload,
+  toResponse,
+  start,
+  pause,
+  reset,
+  stopTickLoop,
+};

@@ -20,7 +20,6 @@ export default function UserTaskList({
   isCurrentUser = false,
   tasks,
 }: userTaskListProps) {
-
   const dispatch = useAppDispatch();
   const [isAdding, setIsAdding] = useState(false);
   const [newTitle, setNewTitle] = useState("");
@@ -62,10 +61,20 @@ export default function UserTaskList({
                 autoFocus
               />
               <button onClick={handleAddTask}>Add</button>
-              <button onClick={() => { setIsAdding(false); setNewTitle(""); }}>Cancel</button>
+              <button
+                onClick={() => {
+                  setIsAdding(false);
+                  setNewTitle("");
+                }}
+              >
+                Cancel
+              </button>
             </>
           ) : (
-            <button className="user-task-list__add-task-button" onClick={() => setIsAdding(true)}>
+            <button
+              className="user-task-list__add-task-button"
+              onClick={() => setIsAdding(true)}
+            >
               + Add Task
             </button>
           )}
@@ -76,12 +85,8 @@ export default function UserTaskList({
         {tasks
           .filter((task) => task.status !== "completed")
           .map((task) => (
-          <Task
-            key={task.taskId}
-            task={task}
-            canComplete={isCurrentUser}
-          />
-        ))}
+            <Task key={task.taskId} task={task} canComplete={isCurrentUser} />
+          ))}
       </div>
     </div>
   );

@@ -36,7 +36,9 @@ router.get('/callback', async (req, res, next) => {
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
 
     if (error) {
-      return res.redirect(`${frontendUrl}/?spotify=error&reason=${encodeURIComponent(error)}`);
+      return res.redirect(
+        `${frontendUrl}/?spotify=error&reason=${encodeURIComponent(error)}`
+      );
     }
 
     if (!code) {
@@ -108,10 +110,14 @@ router.get('/search', async (req, res, next) => {
     res.json({ query: q.trim(), results });
   } catch (err) {
     if (err.code === 'SPOTIFY_NOT_LINKED') {
-      return res.status(401).json({ error: { code: err.code, message: err.message } });
+      return res
+        .status(401)
+        .json({ error: { code: err.code, message: err.message } });
     }
     if (err.code === 'SPOTIFY_TOKEN_EXPIRED') {
-      return res.status(401).json({ error: { code: err.code, message: err.message } });
+      return res
+        .status(401)
+        .json({ error: { code: err.code, message: err.message } });
     }
     next(err);
   }

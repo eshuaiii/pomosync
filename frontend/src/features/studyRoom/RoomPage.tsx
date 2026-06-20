@@ -3,7 +3,7 @@ import { CallSidebar } from "../CallSidebar/CallSidebar";
 import PomoTimer from "../PomoTimer/PomoTimer";
 import TaskBoard from "../TaskBoard/TaskBoard";
 import { useStudyRoomSync } from "./hooks/useStudyRoomSync";
-import { logoutUser } from "../Auth/services/AuthSlice";
+import { logoutUser } from "../Auth/services/authSlice";
 
 export default function RoomPage() {
   useStudyRoomSync();
