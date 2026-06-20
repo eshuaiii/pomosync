@@ -48,7 +48,7 @@ export async function updateTask(taskId: string, updates: Partial<{ title: strin
         throw new Error(`Failed to update task: ${errorText}`);
     }
     const data = await response.json();
-    return data as Task;
+    return data.task as Task;
 }
 
 export async function deleteTask(taskId: string): Promise<String> {
