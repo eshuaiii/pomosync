@@ -84,6 +84,8 @@ describe('GET /rooms/:roomId/timer', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       mode: 'focus',
+      focusDurationSeconds: FOCUS_DURATION_SECONDS,
+      breakDurationSeconds: BREAK_DURATION_SECONDS,
       remainingSeconds: FOCUS_DURATION_SECONDS,
       isRunning: false,
       startedAt: null,
@@ -194,6 +196,78 @@ describe('PATCH /rooms/:roomId/timer', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('INVALID_MODE');
+  });
+
+  it('configures custom focus and break durations', async () => {
+    const agent = await signupAgent(userA);
+    const focusDurationSeconds = 20 * 60;
+    const breakDurationSeconds = 10 * 60;
+
+    const res = await agent
+      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .send({
+        action: 'configure',
+        focusDurationSeconds,
+        breakDurationSeconds,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.focusDurationSeconds).toBe(focusDurationSeconds);
+    expect(res.body.breakDurationSeconds).toBe(breakDurationSeconds);
+    expect(res.body.remainingSeconds).toBe(focusDurationSeconds);
+    expect(res.body.isRunning).toBe(false);
+  });
+
+  it('uses configured durations when starting and resetting', async () => {
+    const agent = await signupAgent(userA);
+    const focusDurationSeconds = 20 * 60;
+    const breakDurationSeconds = 10 * 60;
+
+    await agent.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({
+      action: 'configure',
+      focusDurationSeconds,
+      breakDurationSeconds,
+    });
+
+    const startRes = await agent
+      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .send({ action: 'start', mode: 'break' });
+
+    expect(startRes.body.remainingSeconds).toBe(breakDurationSeconds);
+
+    await agent.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({ action: 'pause' });
+
+    const resetRes = await agent
+      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .send({ action: 'reset' });
+
+    expect(resetRes.body.remainingSeconds).toBe(breakDurationSeconds);
+  });
+
+  it('rejects configuring durations while the timer is running', async () => {
+    const agent = await signupAgent(userA);
+    await agent
+      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    const res = await agent.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({
+      action: 'configure',
+      focusDurationSeconds: 20 * 60,
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('TIMER_RUNNING');
+  });
+
+  it('rejects invalid duration values', async () => {
+    const agent = await signupAgent(userA);
+    const res = await agent.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({
+      action: 'configure',
+      focusDurationSeconds: 30,
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_DURATION');
   });
 });
 
@@ -315,6 +389,30 @@ describe('Timer WebSocket broadcasts', () => {
     const event = await resetPromise;
     expect(event.isRunning).toBe(false);
     expect(event.remainingSeconds).toBe(FOCUS_DURATION_SECONDS);
+
+    forceClose(socketA);
+    forceClose(socketB);
+  });
+
+  it('broadcasts timer:configured when durations change', async () => {
+    const { socket: socketA } = await connectAuthenticatedSocket(userA);
+    const { socket: socketB, agent: agentB } =
+      await connectAuthenticatedSocket(userB);
+
+    const configuredPromise = new Promise((resolve) => {
+      socketA.on('timer:configured', resolve);
+    });
+
+    await agentB.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({
+      action: 'configure',
+      focusDurationSeconds: 20 * 60,
+      breakDurationSeconds: 10 * 60,
+    });
+
+    const event = await configuredPromise;
+    expect(event.focusDurationSeconds).toBe(20 * 60);
+    expect(event.breakDurationSeconds).toBe(10 * 60);
+    expect(event.remainingSeconds).toBe(20 * 60);
 
     forceClose(socketA);
     forceClose(socketB);
