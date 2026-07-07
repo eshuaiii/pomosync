@@ -45,4 +45,19 @@ describe('TimerState.getDurationForMode', () => {
     expect(TimerState.getDurationForMode('focus')).toBe(25 * 60);
     expect(TimerState.getDurationForMode('break')).toBe(5 * 60);
   });
+
+  it('returns custom durations when provided', () => {
+    expect(
+      TimerState.getDurationForMode('focus', {
+        focusDurationSeconds: 1200,
+        breakDurationSeconds: 600,
+      })
+    ).toBe(1200);
+    expect(
+      TimerState.getDurationForMode('break', {
+        focusDurationSeconds: 1200,
+        breakDurationSeconds: 600,
+      })
+    ).toBe(600);
+  });
 });
