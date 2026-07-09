@@ -22,6 +22,10 @@ function App() {
     } else {
       socket.disconnect();
     }
+
+    return () => {
+      socket.disconnect();
+    };
   }, [user]);
 
   return (
