@@ -492,3 +492,91 @@ describe('Timer WebSocket broadcasts', () => {
     forceClose(socketA);
   });
 });
+
+describe('hostControlsTimer room setting', () => {
+  it('allows any member to control the timer when hostControlsTimer is false', async () => {
+    const {
+      socket: socketA,
+      agent: agentA,
+      roomId,
+      roomCode,
+    } = await createRoomAndConnect(userA);
+    const { socket: socketB, agent: agentB } = await joinRoomAndConnect(
+      userB,
+      roomCode,
+      roomId
+    );
+
+    // hostControlsTimer defaults to false — member should be able to start
+    const res = await agentB
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.isRunning).toBe(true);
+
+    forceClose(socketA);
+    forceClose(socketB);
+  });
+
+  it('blocks non-host from controlling the timer when hostControlsTimer is true', async () => {
+    const {
+      agent: agentA,
+      roomId,
+      roomCode,
+    } = await createRoomAndConnect(userA);
+
+    // Enable hostControlsTimer
+    await agentA
+      .patch(`/rooms/${roomId}`)
+      .send({ settings: { hostControlsTimer: true } });
+
+    const { agent: agentB } = await joinRoomAndConnect(userB, roomCode, roomId);
+
+    const res = await agentB
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('HOST_CONTROLS_TIMER');
+  });
+
+  it('allows host to control the timer when hostControlsTimer is true', async () => {
+    const { socket, agent: agentA, roomId } = await createRoomAndConnect(userA);
+
+    await agentA
+      .patch(`/rooms/${roomId}`)
+      .send({ settings: { hostControlsTimer: true } });
+
+    const res = await agentA
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.isRunning).toBe(true);
+
+    forceClose(socket);
+  });
+
+  it('applies to all actions including configure', async () => {
+    const {
+      agent: agentA,
+      roomId,
+      roomCode,
+    } = await createRoomAndConnect(userA);
+
+    await agentA
+      .patch(`/rooms/${roomId}`)
+      .send({ settings: { hostControlsTimer: true } });
+
+    const { agent: agentB } = await joinRoomAndConnect(userB, roomCode, roomId);
+
+    const res = await agentB.patch(`/rooms/${roomId}/timer`).send({
+      action: 'configure',
+      focusDurationSeconds: 20 * 60,
+    });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('HOST_CONTROLS_TIMER');
+  });
+});
