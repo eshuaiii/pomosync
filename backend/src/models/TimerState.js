@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const { MVP_ROOM_ID } = require('../realtime/room');
 
 const FOCUS_DURATION_SECONDS = 25 * 60;
 const BREAK_DURATION_SECONDS = 5 * 60;
@@ -8,7 +7,12 @@ const MAX_DURATION_SECONDS = 180 * 60;
 
 const timerStateSchema = new mongoose.Schema(
   {
-    roomId: { type: String, required: true, unique: true },
+    roomId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Room',
+      required: true,
+      unique: true,
+    },
     mode: {
       type: String,
       enum: ['focus', 'break'],
@@ -28,6 +32,7 @@ const timerStateSchema = new mongoose.Schema(
     },
     remainingSeconds: {
       type: Number,
+      default: FOCUS_DURATION_SECONDS,
       required: true,
       min: 0,
     },
@@ -38,29 +43,22 @@ const timerStateSchema = new mongoose.Schema(
 );
 
 timerStateSchema.statics.getDurationForMode = function (mode, durations = {}) {
-  const focus =
-    durations.focusDurationSeconds ?? FOCUS_DURATION_SECONDS;
+  const focus = durations.focusDurationSeconds ?? FOCUS_DURATION_SECONDS;
   const breakDuration =
     durations.breakDurationSeconds ?? BREAK_DURATION_SECONDS;
   return mode === 'break' ? breakDuration : focus;
 };
 
-timerStateSchema.statics.ensureDefault = async function (roomId = MVP_ROOM_ID) {
-  return this.findOneAndUpdate(
-    { roomId },
-    {
-      $setOnInsert: {
-        roomId,
-        mode: 'focus',
-        focusDurationSeconds: FOCUS_DURATION_SECONDS,
-        breakDurationSeconds: BREAK_DURATION_SECONDS,
-        remainingSeconds: FOCUS_DURATION_SECONDS,
-        isRunning: false,
-        startedAt: null,
-      },
-    },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
-  );
+timerStateSchema.statics.createForRoom = async function (roomId) {
+  return this.create({
+    roomId,
+    mode: 'focus',
+    focusDurationSeconds: FOCUS_DURATION_SECONDS,
+    breakDurationSeconds: BREAK_DURATION_SECONDS,
+    remainingSeconds: FOCUS_DURATION_SECONDS,
+    isRunning: false,
+    startedAt: null,
+  });
 };
 
 const TimerState = mongoose.model('TimerState', timerStateSchema);

@@ -1,0 +1,84 @@
+const express = require('express');
+const { requireAuth } = require('../middleware/auth');
+const { requireRoomMember } = require('../middleware/room');
+const timerService = require('../realtime/timer');
+
+const router = express.Router({ mergeParams: true }); // mergeParams to access :roomId
+
+router.use(requireAuth);
+router.use(requireRoomMember);
+
+// GET /rooms/:roomId/timer
+// Initial sync on reconnect — not for polling
+router.get('/', async (req, res, next) => {
+  try {
+    const state = await timerService.getState(req.params.roomId);
+    res.json(state);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /rooms/:roomId/timer
+// TODO: add host-only restriction for actions based on room settings
+router.patch('/', async (req, res, next) => {
+    try {
+      const { action, mode, focusDurationSeconds, breakDurationSeconds } = req.body;
+  
+      if (!action || !['start', 'pause', 'reset', 'configure'].includes(action)) {
+        return res.status(400).json({
+          error: { code: 'INVALID_ACTION', message: 'Action must be start, pause, reset, or configure' }
+        });
+      }
+  
+      if (action === 'start') {
+        if (mode && !['focus', 'break'].includes(mode)) {
+          return res.status(400).json({
+            error: { code: 'INVALID_MODE', message: 'Mode must be focus or break' }
+          });
+        }
+        try {
+          const state = await timerService.start(req.params.roomId, mode);
+          return res.json(state);
+        } catch (err) {
+          if (err.code === 'ALREADY_RUNNING') {
+            return res.status(400).json({
+              error: { code: 'ALREADY_RUNNING', message: 'Timer is already running' }
+            });
+          }
+          throw err;
+        }
+      }
+  
+      if (action === 'pause') {
+        const state = await timerService.pause(req.params.roomId);
+        return res.json(state);
+      }
+  
+      if (action === 'reset') {
+        const state = await timerService.reset(req.params.roomId);
+        return res.json(state);
+      }
+  
+      if (action === 'configure') {
+        try {
+          const state = await timerService.configure(req.params.roomId, {
+            focusDurationSeconds,
+            breakDurationSeconds,
+          });
+          return res.json(state);
+        } catch (err) {
+          if (err.code === 'TIMER_RUNNING' || err.code === 'INVALID_DURATION') {
+            return res.status(400).json({
+              error: { code: err.code, message: err.message }
+            });
+          }
+          throw err;
+        }
+      }
+    } catch (err) {
+      next(err);
+    }
+  });
+
+module.exports = router;

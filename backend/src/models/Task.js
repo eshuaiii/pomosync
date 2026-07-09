@@ -2,6 +2,11 @@ const mongoose = require('mongoose');
 
 const taskSchema = new mongoose.Schema(
   {
+    roomId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Room',
+      required: true,
+    },
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -20,9 +25,10 @@ const taskSchema = new mongoose.Schema(
       enum: ['low', 'medium', 'high'],
       default: 'medium',
     },
-    // TODO: add roomId for multi-rooms
   },
   { timestamps: true }
 );
+
+taskSchema.index({ roomId: 1, userId: 1 });
 
 module.exports = mongoose.model('Task', taskSchema);

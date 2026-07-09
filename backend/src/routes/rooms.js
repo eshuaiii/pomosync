@@ -1,22 +1,68 @@
 const express = require('express');
-const User = require('../models/User');
 const Room = require('../models/Room');
 const { requireAuth } = require('../middleware/auth');
-const timerService = require('../realtime/timer');
-const musicService = require('../realtime/music');
-const spotify = require('../services/spotify');
-const { getActiveUserIds } = require('../realtime/presence');
+const { requireRoomMember, requireRoomHost } = require('../middleware/room');
+const RoomMember = require('../models/RoomMember');
+const TimerState = require('../models/TimerState');
+const MusicQueue = require('../models/MusicQueue');
+const Task = require('../models/Task');
+const timerRoutes = require('./timer');
+const musicRoutes = require('./music');
+const taskRoutes = require('./tasks');
+const audioRoutes = require('./audio');
 
 const router = express.Router();
 
 router.use(requireAuth);
 
-async function loadRoom(req, res, next) {
+router.use('/:roomId/timer', timerRoutes);
+router.use('/:roomId/music', musicRoutes);
+router.use('/:roomId/tasks', taskRoutes);
+router.use('/:roomId/audio', audioRoutes);
+
+// POST /rooms
+// creates a new room, creator becomes host and first member
+router.post('/', async (req, res, next) => {
   try {
-    const room = await Room.findOne({
-      roomId: req.params.roomId,
-      isActive: true,
+    const { name } = req.body;
+
+    const room = await Room.createWithCode({
+      name: name?.trim() || Room.DEFAULT_ROOM_NAME,
+      hostId: req.user._id,
     });
+
+    await Promise.all([
+      RoomMember.create({
+        roomId: room._id,
+        userId: req.user._id,
+        role: 'host',
+      }),
+      TimerState.createForRoom(room._id),
+      MusicQueue.createForRoom(room._id),
+    ]);
+
+    res.status(201).json({ room });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /rooms/join
+// join room via code. If already a member, just returns the room
+router.post('/join', async (req, res, next) => {
+  try {
+    const { code } = req.body;
+
+    if (!code?.trim()) {
+      return res.status(400).json({
+        error: {
+          code: 'MISSING_CODE',
+          message: 'Room code is required',
+        },
+      });
+    }
+
+    const room = await Room.findOne({ code: code.trim().toUpperCase() });
 
     if (!room) {
       return res.status(404).json({
@@ -27,45 +73,178 @@ async function loadRoom(req, res, next) {
       });
     }
 
-    req.room = room;
-    return next();
+    await RoomMember.findOneAndUpdate(
+      { roomId: room._id, userId: req.user._id },
+      {
+        $setOnInsert: {
+          roomId: room._id,
+          userId: req.user._id,
+          role: 'participant',
+        },
+      },
+      { upsert: true, new: true }
+    );
+
+    res.json({ room });
   } catch (err) {
-    return next(err);
+    next(err);
   }
-}
+});
 
-async function getActiveParticipants() {
-  const activeIds = getActiveUserIds();
-  const users = await User.find(
-    { _id: { $in: activeIds } },
-    'name username profilePhoto'
-  );
+// PATCH /rooms/:roomId
+// Update room settings (host only)
+router.patch('/:roomId', requireRoomHost, async (req, res, next) => {
+  try {
+    const { name, settings } = req.body;
+    const update = {};
+    if (name) update.name = name.trim();
+    if (settings) update.settings = { ...settings };
 
-  return users.map((user) => ({
-    userId: user._id,
-    name: user.name,
-    username: user.username,
-    profilePhoto: user.profilePhoto,
-  }));
-}
+    const room = await Room.findOneAndUpdate(
+      { _id: req.params.roomId },
+      { $set: update },
+      { new: true }
+    );
+
+    res.json({ room });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /rooms/:roomId/leave
+// Leave room (host can leave, but must transfer host or close room)
+// If last member, room becomes inactive
+router.post('/:roomId/leave', requireRoomMember, async (req, res, next) => {
+  try {
+    const isHost = req.membership.role === 'host';
+
+    if (isHost) {
+      const otherMember = await RoomMember.findOne({
+        roomId: req.params.roomId,
+        userId: { $ne: req.user._id },
+      });
+
+      if (otherMember) {
+        return res.status(400).json({
+          error: {
+            code: 'TRANSFER_HOST_FIRST',
+            message:
+              'Host cannot leave the room without transferring host or closing the room',
+          },
+        });
+      }
+      await Promise.all([
+        req.membership.deleteOne(),
+        Room.findByIdAndUpdate(req.params.roomId, { isActive: false }),
+      ]);
+
+      return res.json({ message: 'Room closed successfully' });
+    }
+
+    await req.membership.deleteOne();
+    res.json({ message: 'Left room successfully' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /rooms/:roomId
+// Permanently delete a room (host only)
+router.delete('/:roomId', requireRoomHost, async (req, res, next) => {
+  try {
+    await Promise.all([
+      Room.findByIdAndDelete(req.params.roomId),
+      RoomMember.deleteMany({ roomId: req.params.roomId }),
+      TimerState.deleteMany({ roomId: req.params.roomId }),
+      MusicQueue.deleteMany({ roomId: req.params.roomId }),
+      Task.deleteMany({ roomId: req.params.roomId }),
+    ]);
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(req.params.roomId).emit('room:deleted', {
+        roomId: req.params.roomId,
+      });
+    }
+
+    res.json({ message: 'Room deleted successfully' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /rooms/:roomId/host
+// Transfer host to another member (host only)
+router.patch('/:roomId/host', requireRoomHost, async (req, res, next) => {
+  try {
+    const { newHostId } = req.body;
+
+    if (!newHostId) {
+      return res.status(400).json({
+        error: {
+          code: 'MISSING_NEW_HOST_ID',
+          message: 'newHostId is required',
+        },
+      });
+    }
+
+    const newHostMembership = await RoomMember.findOne({
+      roomId: req.params.roomId,
+      userId: newHostId,
+    });
+
+    if (!newHostMembership) {
+      return res.status(404).json({
+        error: {
+          code: 'NEW_HOST_NOT_FOUND',
+          message: 'The specified new host is not a member of this room',
+        },
+      });
+    }
+
+    await Promise.all([
+      RoomMember.findByIdAndUpdate(req.membership._id, {
+        role: 'participant',
+      }),
+      RoomMember.findByIdAndUpdate(newHostMembership._id, { role: 'host' }),
+      Room.findByIdAndUpdate(req.params.roomId, { hostId: newHostId }),
+    ]);
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(req.params.roomId).emit('room:host_transferred', {
+        newHostId,
+        previousHostId: req.user._id,
+      });
+    }
+
+    res.json({ message: 'Host transferred successfully' });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // GET /rooms
-// list the active study room (single MVP room)
+// returns all rooms the user is a member of
 router.get('/', async (req, res, next) => {
   try {
-    const room = await Room.ensureDefault();
-    const participantCount = getActiveUserIds().length;
+    const memberships = await RoomMember.find({ userId: req.user._id })
+      .populate({
+        path: 'roomId',
+        populate: { path: 'hostId', select: 'name username' },
+      })
+      .sort({ updatedAt: -1 });
 
-    res.json({
-      rooms: [
-        {
-          roomId: room.roomId,
-          name: room.name,
-          isActive: room.isActive,
-          participantCount,
-        },
-      ],
-    });
+    const rooms = memberships
+      .filter((m) => m.roomId)
+      .map((m) => ({
+        ...m.roomId.toJSON(),
+        role: m.role,
+        joinedAt: m.createdAt,
+      }));
+
+    res.json({ rooms });
   } catch (err) {
     next(err);
   }
@@ -73,236 +252,37 @@ router.get('/', async (req, res, next) => {
 
 // GET /rooms/:roomId
 // room details, online participants, and timer state
-router.get('/:roomId', loadRoom, async (req, res, next) => {
+router.get('/:roomId', requireRoomMember, async (req, res, next) => {
   try {
-    const participants = await getActiveParticipants();
+    const room = await Room.findById(req.params.roomId).populate(
+      'hostId',
+      'name username'
+    );
+
+    if (!room) {
+      return res.status(404).json({
+        error: {
+          code: 'ROOM_NOT_FOUND',
+          message: 'Room not found',
+        },
+      });
+    }
+
+    const members = await RoomMember.find({ roomId: room._id }).populate(
+      'userId',
+      'name username profilePhoto'
+    );
 
     res.json({
-      roomId: req.room.roomId,
-      name: req.room.name,
-      isActive: req.room.isActive,
-      participants,
-      timerState: timerService.toResponse(),
+      room,
+      members: members.map((m) => ({
+        ...m.userId.toJSON(),
+        role: m.role,
+        joinedAt: m.createdAt,
+      })),
+      role: req.membership.role,
     });
   } catch (err) {
-    next(err);
-  }
-});
-
-// GET /rooms/:roomId/timer
-router.get('/:roomId/timer', loadRoom, (req, res) => {
-  res.json(timerService.toResponse());
-});
-
-// PATCH /rooms/:roomId/timer
-router.patch('/:roomId/timer', loadRoom, async (req, res, next) => {
-  try {
-    const { action, mode } = req.body;
-
-    if (!action || !['start', 'pause', 'reset'].includes(action)) {
-      return res.status(400).json({
-        error: {
-          code: 'INVALID_ACTION',
-          message: 'Action must be start, pause, or reset',
-        },
-      });
-    }
-
-    if (mode && !['focus', 'break'].includes(mode)) {
-      return res.status(400).json({
-        error: {
-          code: 'INVALID_MODE',
-          message: 'Mode must be focus or break',
-        },
-      });
-    }
-
-    if (action === 'start' && !mode && req.body.hasOwnProperty('mode')) {
-      return res.status(400).json({
-        error: {
-          code: 'INVALID_MODE',
-          message: 'Mode must be focus or break',
-        },
-      });
-    }
-
-    let state;
-    if (action === 'start') {
-      try {
-        state = await timerService.start(mode);
-      } catch (err) {
-        if (err.code === 'ALREADY_RUNNING') {
-          return res.status(400).json({
-            error: {
-              code: 'ALREADY_RUNNING',
-              message: 'Timer is already running',
-            },
-          });
-        }
-        throw err;
-      }
-    } else if (action === 'pause') {
-      state = await timerService.pause();
-    } else {
-      state = await timerService.reset();
-    }
-
-    res.json(state);
-  } catch (err) {
-    next(err);
-  }
-});
-
-// GET /rooms/:roomId/music/queue
-router.get('/:roomId/music/queue', loadRoom, (req, res) => {
-  res.json(musicService.toResponse());
-});
-
-// POST /rooms/:roomId/music/queue
-router.post('/:roomId/music/queue', loadRoom, async (req, res, next) => {
-  try {
-    const { trackId, uri } = req.body;
-
-    if (!trackId || !uri) {
-      return res.status(400).json({
-        error: {
-          code: 'MISSING_FIELDS',
-          message: 'trackId and uri are required',
-        },
-      });
-    }
-
-    let trackMeta = { trackId, uri, title: '', artist: '', albumImage: null };
-    try {
-      const accessToken = await spotify.getValidAccessToken(req.user);
-      const results = await spotify.searchTracks(accessToken, trackId);
-      const found = results.find((t) => t.trackId === trackId);
-      if (found) trackMeta = found;
-    } catch (_) {}
-
-    const queue = await musicService.addTrack(trackMeta, req.user._id);
-
-    res.status(201).json({
-      message: 'Track added to queue',
-      queue: queue.queue,
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
-// DELETE /rooms/:roomId/music/queue/:trackId
-router.delete(
-  '/:roomId/music/queue/:trackId',
-  loadRoom,
-  async (req, res, next) => {
-    try {
-      const queue = await musicService.removeTrack(req.params.trackId);
-      res.json(queue);
-    } catch (err) {
-      if (err.code === 'TRACK_NOT_FOUND') {
-        return res
-          .status(404)
-          .json({ error: { code: err.code, message: err.message } });
-      }
-      next(err);
-    }
-  }
-);
-
-// PATCH /rooms/:roomId/music/queue/reorder
-router.patch(
-  '/:roomId/music/queue/reorder',
-  loadRoom,
-  async (req, res, next) => {
-    try {
-      const { orderedTrackIds } = req.body;
-
-      if (!Array.isArray(orderedTrackIds) || orderedTrackIds.length === 0) {
-        return res.status(400).json({
-          error: {
-            code: 'INVALID_TRACK_ID',
-            message: 'orderedTrackIds must be a non-empty array',
-          },
-        });
-      }
-
-      const queue = await musicService.reorder(orderedTrackIds);
-      res.json({ message: 'Queue reordered', queue: queue.queue });
-    } catch (err) {
-      if (err.code === 'INVALID_TRACK_ID') {
-        return res
-          .status(400)
-          .json({ error: { code: err.code, message: err.message } });
-      }
-      next(err);
-    }
-  }
-);
-
-// PATCH /rooms/:roomId/music/playback
-router.patch('/:roomId/music/playback', loadRoom, async (req, res, next) => {
-  try {
-    const { action } = req.body;
-
-    if (!action || !['play', 'pause', 'skip'].includes(action)) {
-      return res.status(400).json({
-        error: {
-          code: 'INVALID_ACTION',
-          message: 'Action must be play, pause, or skip',
-        },
-      });
-    }
-
-    let accessToken;
-    try {
-      accessToken = await spotify.getValidAccessToken(req.user);
-    } catch (err) {
-      return res.status(401).json({
-        error: { code: err.code || 'SPOTIFY_NOT_LINKED', message: err.message },
-      });
-    }
-
-    if (action === 'play') {
-      const current = musicService.getCurrentTrack();
-      if (!current) {
-        return res.status(400).json({
-          error: {
-            code: 'QUEUE_EMPTY',
-            message: 'No tracks in the queue to play',
-          },
-        });
-      }
-      await spotify.play(accessToken, [current.uri]);
-      await musicService.setPlayback(true);
-    } else if (action === 'pause') {
-      await spotify.pause(accessToken);
-      await musicService.setPlayback(false);
-    } else {
-      const queue = await musicService.skipToNext();
-      if (queue.currentTrack && queue.isPlaying) {
-        await spotify.play(accessToken, [queue.currentTrack.uri]);
-      } else {
-        await spotify.pause(accessToken);
-      }
-    }
-
-    const queue = musicService.toResponse();
-    res.json({
-      isPlaying: queue.isPlaying,
-      currentTrack: queue.currentTrack,
-    });
-  } catch (err) {
-    if (err.code === 'SPOTIFY_PREMIUM_REQUIRED') {
-      return res
-        .status(403)
-        .json({ error: { code: err.code, message: err.message } });
-    }
-    if (err.code === 'SPOTIFY_NO_DEVICE') {
-      return res
-        .status(404)
-        .json({ error: { code: err.code, message: err.message } });
-    }
     next(err);
   }
 });

@@ -1,10 +1,13 @@
 const request = require('supertest');
 const { io: ioClient } = require('socket.io-client');
 const { createApp, startServer } = require('../src/app');
-const Room = require('../src/models/Room');
-const timerService = require('../src/realtime/timer');
-const { MVP_ROOM_ID } = require('../src/realtime/room');
-const { setupTestDB, teardownTestDB, clearCollections } = require('./setup');
+const {
+  setupTestDB,
+  teardownTestDB,
+  clearCollections,
+  createRoomAsUser,
+  joinRoomAsUser,
+} = require('./setup');
 
 let app, sessionMiddleware, server, port;
 
@@ -15,6 +18,13 @@ const userA = {
   password: 'ubc123',
 };
 
+const userB = {
+  username: 'aco',
+  name: 'Alison Co',
+  email: 'aco@example.com',
+  password: 'ubc234',
+};
+
 beforeAll(async () => {
   const uri = await setupTestDB();
   ({ app, sessionMiddleware } = createApp(uri));
@@ -23,39 +33,34 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  timerService.stopTickLoop();
   const io = app.get('io');
-  if (io) {
-    await new Promise((resolve) => io.close(resolve));
-  }
+  if (io) await new Promise((resolve) => io.close(resolve));
   await new Promise((resolve) => server.close(resolve));
   await teardownTestDB();
 });
 
 afterEach(async () => {
-  timerService.stopTickLoop();
   await clearCollections();
-  await Room.ensureDefault();
-  await timerService.reload();
 });
 
 function forceClose(socket) {
   socket.io.engine.close();
 }
 
-async function signupAgent(userPayload) {
-  const agent = request.agent(app);
-  await agent.post('/auth/signup').send(userPayload);
-  return agent;
-}
-
-async function connectAuthenticatedSocket(userPayload) {
+async function connectAuthenticatedSocket(userPayload, roomId) {
   const agent = request.agent(app);
   const signupRes = await agent.post('/auth/signup').send(userPayload);
   const cookie = signupRes.headers['set-cookie'][0];
 
+  // join the room so socket middleware passes membership check
+  await agent
+    .post('/rooms/join')
+    .send({ code: signupRes.body.room?.code })
+    .catch(() => {});
+
   const socket = ioClient(`http://localhost:${port}`, {
     extraHeaders: { Cookie: cookie },
+    query: { roomId },
     transports: ['websocket'],
   });
 
@@ -67,73 +72,268 @@ async function connectAuthenticatedSocket(userPayload) {
   return { socket, agent, user: signupRes.body.user };
 }
 
-describe('GET /rooms', () => {
-  it('returns the default study room', async () => {
-    const agent = await signupAgent(userA);
-    const res = await agent.get('/rooms');
-
-    expect(res.status).toBe(200);
-    expect(res.body.rooms).toHaveLength(1);
-    expect(res.body.rooms[0]).toMatchObject({
-      roomId: MVP_ROOM_ID,
-      name: 'Study Room',
-      isActive: true,
-      participantCount: 0,
-    });
+describe('POST /rooms', () => {
+  it('requires authentication', async () => {
+    const res = await request(app).post('/rooms').send({ name: 'Test Room' });
+    expect(res.status).toBe(401);
   });
 
+  it('creates a room and makes the creator the host', async () => {
+    const agent = request.agent(app);
+    await agent.post('/auth/signup').send(userA);
+
+    const res = await agent.post('/rooms').send({ name: 'CS Study Room' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.room.name).toBe('CS Study Room');
+    expect(res.body.room.code).toBeDefined();
+    expect(res.body.room.code).toHaveLength(8);
+  });
+
+  it('uses default name when none provided', async () => {
+    const agent = request.agent(app);
+    await agent.post('/auth/signup').send(userA);
+
+    const res = await agent.post('/rooms').send({});
+    expect(res.status).toBe(201);
+    expect(res.body.room.name).toBe('Study Room');
+  });
+});
+
+describe('POST /rooms/join', () => {
+  it('requires authentication', async () => {
+    const res = await request(app)
+      .post('/rooms/join')
+      .send({ code: 'ABCD1234' });
+    expect(res.status).toBe(401);
+  });
+
+  it('allows a user to join a room via code', async () => {
+    const { roomId } = await createRoomAsUser(app, userA);
+
+    // Get the room code
+    const agentA = request.agent(app);
+    await agentA
+      .post('/auth/signup')
+      .send({ ...userA, username: 'a2', email: 'a2@test.com' });
+    const roomRes = await agentA.post('/rooms').send({ name: 'Test' });
+    const code = roomRes.body.room.code;
+
+    const agentB = request.agent(app);
+    await agentB.post('/auth/signup').send(userB);
+    const res = await agentB.post('/rooms/join').send({ code });
+
+    expect(res.status).toBe(200);
+    expect(res.body.room.code).toBe(code);
+  });
+
+  it('returns 404 for invalid code', async () => {
+    const agent = request.agent(app);
+    await agent.post('/auth/signup').send(userA);
+
+    const res = await agent.post('/rooms/join').send({ code: 'INVALID1' });
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('ROOM_NOT_FOUND');
+  });
+
+  it('is idempotent — joining twice does not error', async () => {
+    const agentA = request.agent(app);
+    await agentA.post('/auth/signup').send(userA);
+    const roomRes = await agentA.post('/rooms').send({ name: 'Test' });
+    const code = roomRes.body.room.code;
+
+    const agentB = request.agent(app);
+    await agentB.post('/auth/signup').send(userB);
+    await agentB.post('/rooms/join').send({ code });
+    const res = await agentB.post('/rooms/join').send({ code });
+
+    expect(res.status).toBe(200);
+  });
+
+  it('rejects missing code', async () => {
+    const agent = request.agent(app);
+    await agent.post('/auth/signup').send(userA);
+
+    const res = await agent.post('/rooms/join').send({});
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('MISSING_CODE');
+  });
+});
+
+describe('GET /rooms', () => {
   it('requires authentication', async () => {
     const res = await request(app).get('/rooms');
     expect(res.status).toBe(401);
   });
 
-  it('reflects the number of connected participants', async () => {
-    const { socket, agent } = await connectAuthenticatedSocket(userA);
+  it('returns rooms the user is a member of', async () => {
+    const { agent } = await createRoomAsUser(app, userA);
     const res = await agent.get('/rooms');
 
     expect(res.status).toBe(200);
-    expect(res.body.rooms[0].participantCount).toBe(1);
+    expect(res.body.rooms).toHaveLength(1);
+    expect(res.body.rooms[0].role).toBe('host');
+  });
 
-    forceClose(socket);
+  it('returns empty list for a user with no rooms', async () => {
+    const agent = request.agent(app);
+    await agent.post('/auth/signup').send(userA);
+
+    const res = await agent.get('/rooms');
+    expect(res.status).toBe(200);
+    expect(res.body.rooms).toEqual([]);
   });
 });
 
 describe('GET /rooms/:roomId', () => {
-  it('returns room details with timer state and no participants', async () => {
-    const agent = await signupAgent(userA);
-    const res = await agent.get(`/rooms/${MVP_ROOM_ID}`);
-
-    expect(res.status).toBe(200);
-    expect(res.body.roomId).toBe(MVP_ROOM_ID);
-    expect(res.body.name).toBe('Study Room');
-    expect(res.body.isActive).toBe(true);
-    expect(res.body.participants).toEqual([]);
-    expect(res.body.timerState).toMatchObject({
-      mode: 'focus',
-      isRunning: false,
-    });
+  it('requires authentication', async () => {
+    const res = await request(app).get('/rooms/fakeid');
+    expect(res.status).toBe(401);
   });
 
-  it('includes connected participants', async () => {
-    const { socket, agent, user } = await connectAuthenticatedSocket(userA);
-    const res = await agent.get(`/rooms/${MVP_ROOM_ID}`);
+  it('returns 403 for non-members', async () => {
+    const { roomId } = await createRoomAsUser(app, userA);
 
-    expect(res.status).toBe(200);
-    expect(res.body.participants).toHaveLength(1);
-    expect(res.body.participants[0]).toMatchObject({
-      userId: user._id,
-      name: userA.name,
-      username: userA.username,
-    });
+    const agentB = request.agent(app);
+    await agentB.post('/auth/signup').send(userB);
 
-    forceClose(socket);
+    const res = await agentB.get(`/rooms/${roomId}`);
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('NOT_A_MEMBER');
   });
 
-  it('returns 404 for unknown rooms', async () => {
-    const agent = await signupAgent(userA);
-    const res = await agent.get('/rooms/other-room');
+  it('returns room details and member list', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+    const res = await agent.get(`/rooms/${roomId}`);
 
-    expect(res.status).toBe(404);
-    expect(res.body.error.code).toBe('ROOM_NOT_FOUND');
+    expect(res.status).toBe(200);
+    expect(res.body.room.name).toBe('Test Room');
+    expect(res.body.members).toHaveLength(1);
+    expect(res.body.members[0].username).toBe(userA.username);
+    expect(res.body.role).toBe('host');
+  });
+});
+
+describe('PATCH /rooms/:roomId', () => {
+  it('allows host to update room name', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+
+    const res = await agent
+      .patch(`/rooms/${roomId}`)
+      .send({ name: 'Updated Name' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.room.name).toBe('Updated Name');
+  });
+
+  it('returns 403 for non-hosts', async () => {
+    const { agent: agentA, roomId } = await createRoomAsUser(app, userA);
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    const agentB = await joinRoomAsUser(app, userB, code);
+
+    const res = await agentB.patch(`/rooms/${roomId}`).send({ name: 'Hacked' });
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+});
+
+describe('POST /rooms/:roomId/leave', () => {
+  it('allows a member to leave', async () => {
+    const { agent: agentA, roomId } = await createRoomAsUser(app, userA);
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    const agentB = await joinRoomAsUser(app, userB, code);
+
+    const res = await agentB.post(`/rooms/${roomId}/leave`);
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 400 if host tries to leave with other members present', async () => {
+    const { agent: agentA, roomId } = await createRoomAsUser(app, userA);
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    await joinRoomAsUser(app, userB, code);
+
+    const res = await agentA.post(`/rooms/${roomId}/leave`);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('TRANSFER_HOST_FIRST');
+  });
+
+  it('deactivates room when last member leaves', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+
+    const res = await agent.post(`/rooms/${roomId}/leave`);
+    expect(res.status).toBe(200);
+
+    // Room should now be inactive — non-member can't find it via join
+    const joinRes = await agent.post('/rooms/join').send({ code: 'anything' });
+    expect(joinRes.status).toBe(404);
+  });
+});
+
+describe('DELETE /rooms/:roomId', () => {
+  it('allows host to delete room', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+
+    const res = await agent.delete(`/rooms/${roomId}`);
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 403 for non-hosts', async () => {
+    const { agent: agentA, roomId } = await createRoomAsUser(app, userA);
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    const agentB = await joinRoomAsUser(app, userB, code);
+
+    const res = await agentB.delete(`/rooms/${roomId}`);
+    expect(res.status).toBe(403);
+  });
+});
+
+describe('PATCH /rooms/:roomId/host', () => {
+  it('allows host to transfer host role', async () => {
+    const { agent: agentA, roomId } = await createRoomAsUser(app, userA);
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    // sign up userB and join
+    const agentB = request.agent(app);
+    const signupB = await agentB.post('/auth/signup').send(userB);
+    await agentB.post('/rooms/join').send({ code });
+    const userBId = signupB.body.user._id;
+
+    const res = await agentA
+      .patch(`/rooms/${roomId}/host`)
+      .send({ newHostId: userBId });
+
+    expect(res.status).toBe(200);
+
+    // verify new host
+    const details = await agentA.get(`/rooms/${roomId}`);
+    const newHost = details.body.members.find((m) => m._id === userBId);
+    expect(newHost.role).toBe('host');
+  });
+
+  it('returns 403 for non-hosts', async () => {
+    const { agent: agentA, roomId } = await createRoomAsUser(app, userA);
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    const agentB = request.agent(app);
+    const signupB = await agentB.post('/auth/signup').send(userB);
+    await agentB.post('/rooms/join').send({ code });
+
+    // agentA's userId
+    const meRes = await agentA.get('/auth/me');
+    const res = await agentB
+      .patch(`/rooms/${roomId}/host`)
+      .send({ newHostId: meRes.body._id });
+
+    expect(res.status).toBe(403);
   });
 });

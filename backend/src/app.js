@@ -10,13 +10,8 @@ const passport = require('./config/passport');
 const { initSocket } = require('./realtime/socket');
 
 const authRoutes = require('./routes/auth');
-const taskRoutes = require('./routes/tasks');
 const roomRoutes = require('./routes/rooms');
-const audioRoutes = require('./routes/audio');
 const spotifyRoutes = require('./routes/spotify');
-const Room = require('./models/Room');
-const timerService = require('./realtime/timer');
-const musicService = require('./realtime/music');
 
 function createApp(mongoUri) {
   const app = express();
@@ -52,9 +47,7 @@ function createApp(mongoUri) {
   });
 
   app.use('/auth', authRoutes);
-  app.use('/tasks', taskRoutes);
   app.use('/rooms', roomRoutes);
-  app.use('/audio', audioRoutes);
   app.use('/spotify', spotifyRoutes);
 
   app.use((err, req, res, next) => {
@@ -69,10 +62,6 @@ async function startServer(app, sessionMiddleware, port) {
   const server = http.createServer(app);
   const io = initSocket(server, sessionMiddleware);
   app.set('io', io);
-
-  await Room.ensureDefault();
-  await timerService.init(io);
-  await musicService.init(io);
 
   return new Promise((resolve) => {
     server.listen(port, () => resolve(server));

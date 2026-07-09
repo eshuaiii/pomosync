@@ -1,13 +1,14 @@
 const { Server } = require('socket.io');
 const passport = require('../config/passport');
 const User = require('../models/User');
+const RoomMember = require('../models/RoomMember');
 const {
   addConnection,
   removeConnection,
   getActiveUserIds,
 } = require('./presence');
 const timerService = require('./timer');
-const { MVP_ROOM_ID } = require('./room');
+const musicService = require('./music');
 
 function initSocket(server, sessionMiddleware) {
   const io = new Server(server, {
@@ -16,6 +17,9 @@ function initSocket(server, sessionMiddleware) {
       credentials: true,
     },
   });
+
+  timerService.setIo(io);
+  musicService.setIo(io);
 
   const wrap = (middleware) => (socket, next) =>
     middleware(socket.request, {}, next);
@@ -32,14 +36,39 @@ function initSocket(server, sessionMiddleware) {
     return next(new Error('UNAUTHENTICATED'));
   });
 
-  io.on('connection', async (socket) => {
-    const user = socket.user;
-    socket.join(MVP_ROOM_ID);
+  io.use(async (socket, next) => {
+    try {
+      const roomId = socket.handshake.query.roomId;
+      if (!roomId) return next(new Error('ROOM_REQUIRED'));
 
-    const justCameOnline = addConnection(user._id, socket.id);
+      const membership = await RoomMember.findOne({
+        roomId,
+        userId: socket.user._id,
+      });
+
+      if (!membership) return next(new Error('NOT_A_MEMBER'));
+
+      socket.roomId = roomId;
+      socket.role = membership.role;
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  io.on('connection', async (socket) => {
+    const { user, roomId } = socket;
+    socket.join(roomId);
+
+    await Promise.all([
+      timerService.ensureLoaded(roomId),
+      musicService.ensureLoaded(roomId),
+    ]);
+
+    const justCameOnline = addConnection(roomId, user._id, socket.id);
 
     if (justCameOnline) {
-      socket.to(MVP_ROOM_ID).emit('user:joined', {
+      socket.to(roomId).emit('user:joined', {
         userId: user._id,
         name: user.name,
         username: user.username,
@@ -47,18 +76,24 @@ function initSocket(server, sessionMiddleware) {
       });
     }
 
-    const activeIds = getActiveUserIds();
+    const activeIds = getActiveUserIds(roomId);
     const activeUsers = await User.find(
       { _id: { $in: activeIds } },
       'name username profilePhoto'
     );
     socket.emit('room:participants', { participants: activeUsers });
-    socket.emit('timer:update', timerService.toResponse());
+    socket.emit('timer:update', timerService.toResponse(roomId));
 
     socket.on('disconnect', (reason) => {
-      const wentOffline = removeConnection(user._id, socket.id);
+      const wentOffline = removeConnection(roomId, user._id, socket.id);
       if (wentOffline) {
-        io.to(MVP_ROOM_ID).emit('user:left', { userId: user._id });
+        io.to(roomId).emit('user:left', { userId: user._id });
+
+        const remaining = getActiveUserIds(roomId);
+        if (remaining.length === 0) {
+          timerService.unload(roomId);
+          musicService.unload(roomId);
+        }
       }
     });
   });

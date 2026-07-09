@@ -1,5 +1,4 @@
 const TimerState = require('../models/TimerState');
-const { MVP_ROOM_ID } = require('./room');
 
 const {
   FOCUS_DURATION_SECONDS,
@@ -8,13 +7,17 @@ const {
   MAX_DURATION_SECONDS,
 } = TimerState;
 
-// In-memory timer state for the single MVP room.
 let io = null;
-let tickInterval = null;
-let state = null;
 
-function getDurationForMode(mode) {
-  return TimerState.getDurationForMode(mode, state);
+// per-room in-memory state
+// Map<roomId, { mode, focusDurationSeconds, breakDurationSeconds, remainingSeconds, isRunning, startedAt }>
+const roomStates = new Map();
+
+// Map<roomId, intervalId>
+const tickIntervals = new Map();
+
+function setIo(ioInstance) {
+  io = ioInstance;
 }
 
 function normalizeDuration(value) {
@@ -33,37 +36,11 @@ function normalizeDuration(value) {
   return seconds;
 }
 
-async function init(ioInstance) {
-  io = ioInstance;
-  await reload();
+function getDurationForMode(state, mode) {
+  return TimerState.getDurationForMode(mode, state);
 }
 
-async function reload() {
-  stopTickLoop();
-  const doc = await TimerState.ensureDefault(MVP_ROOM_ID);
-  state = {
-    roomId: doc.roomId,
-    mode: doc.mode,
-    focusDurationSeconds:
-      doc.focusDurationSeconds ?? FOCUS_DURATION_SECONDS,
-    breakDurationSeconds:
-      doc.breakDurationSeconds ?? BREAK_DURATION_SECONDS,
-    remainingSeconds: doc.remainingSeconds,
-    isRunning: doc.isRunning,
-    startedAt: doc.startedAt,
-  };
-
-  if (state.isRunning) {
-    const remaining = computeLiveRemaining();
-    if (remaining <= 0) {
-      await expire();
-    } else {
-      startTickLoop();
-    }
-  }
-}
-
-function computeLiveRemaining() {
+function computeLiveRemaining(state) {
   if (!state.isRunning || !state.startedAt) {
     return state.remainingSeconds;
   }
@@ -73,20 +50,24 @@ function computeLiveRemaining() {
   return Math.max(0, state.remainingSeconds - elapsedSeconds);
 }
 
-function toResponse() {
+function toResponse(roomId) {
+  const state = roomStates.get(roomId);
+  if (!state) return null;
   return {
     mode: state.mode,
     focusDurationSeconds: state.focusDurationSeconds,
     breakDurationSeconds: state.breakDurationSeconds,
-    remainingSeconds: computeLiveRemaining(),
+    remainingSeconds: computeLiveRemaining(state),
     isRunning: state.isRunning,
     startedAt: state.startedAt ? state.startedAt.toISOString() : null,
   };
 }
 
-async function persist() {
+async function persist(roomId) {
+  const state = roomStates.get(roomId);
+  if (!state) return;
   await TimerState.findOneAndUpdate(
-    { roomId: MVP_ROOM_ID },
+    { roomId },
     {
       mode: state.mode,
       focusDurationSeconds: state.focusDurationSeconds,
@@ -98,49 +79,99 @@ async function persist() {
   );
 }
 
-function broadcast(event) {
+function broadcast(roomId, event) {
   if (io) {
-    io.to(MVP_ROOM_ID).emit(event, toResponse());
+    io.to(roomId).emit(event, toResponse(roomId));
   }
 }
 
-function startTickLoop() {
-  if (tickInterval) return;
-  tickInterval = setInterval(() => {
-    onTick().catch((err) => console.error('Timer tick error:', err));
+function startTickLoop(roomId) {
+  if (tickIntervals.has(roomId)) {
+    return; // already running
+  }
+  const interval = setInterval(() => {
+    onTick(roomId).catch((err) =>
+      console.error(`Timer tick error for room ${roomId}:`, err)
+    );
   }, 1000);
+  tickIntervals.set(roomId, interval);
 }
 
-function stopTickLoop() {
-  if (tickInterval) {
-    clearInterval(tickInterval);
-    tickInterval = null;
+function stopTickLoop(roomId) {
+  const interval = tickIntervals.get(roomId);
+  if (interval) {
+    clearInterval(interval);
+    tickIntervals.delete(roomId);
   }
 }
 
-async function onTick() {
-  if (!state.isRunning) {
-    stopTickLoop();
+async function onTick(roomId) {
+  const state = roomStates.get(roomId);
+  if (!state?.isRunning) {
+    stopTickLoop(roomId);
     return;
   }
 
-  broadcast('timer:update');
+  broadcast(roomId, 'timer:update');
 
-  if (computeLiveRemaining() <= 0) {
-    await expire();
+  if (computeLiveRemaining(state) <= 0) {
+    await expire(roomId);
   }
 }
 
-async function expire() {
+async function expire(roomId) {
+  const state = roomStates.get(roomId);
+  if (!state) return;
   state.remainingSeconds = 0;
   state.isRunning = false;
   state.startedAt = null;
-  stopTickLoop();
-  await persist();
-  broadcast('timer:expired');
+  stopTickLoop(roomId);
+  await persist(roomId);
+  broadcast(roomId, 'timer:expired');
 }
 
-async function start(mode) {
+async function ensureLoaded(roomId) {
+  if (roomStates.has(roomId)) return;
+
+  const doc = await TimerState.findOne({ roomId });
+  if (!doc) return;
+
+  const state = {
+    mode: doc.mode,
+    focusDurationSeconds: doc.focusDurationSeconds ?? FOCUS_DURATION_SECONDS,
+    breakDurationSeconds: doc.breakDurationSeconds ?? BREAK_DURATION_SECONDS,
+    remainingSeconds: doc.remainingSeconds,
+    isRunning: doc.isRunning,
+    startedAt: doc.startedAt,
+  };
+
+  roomStates.set(roomId, state);
+
+  if (state.isRunning) {
+    const remaining = computeLiveRemaining(state);
+    if (remaining <= 0) {
+      await expire(roomId);
+    } else {
+      startTickLoop(roomId);
+    }
+  }
+}
+
+function unload(roomId) {
+  stopTickLoop(roomId);
+  roomStates.delete(roomId);
+}
+
+async function getState(roomId) {
+  await ensureLoaded(roomId);
+  return toResponse(roomId);
+}
+
+async function start(roomId, mode) {
+  await ensureLoaded(roomId);
+  const state = roomStates.get(roomId);
+  if (!state) throw new Error('Timer state not found for room ' + roomId);
+
   if (state.isRunning) {
     const err = new Error('Timer is already running');
     err.code = 'ALREADY_RUNNING';
@@ -149,42 +180,55 @@ async function start(mode) {
 
   if (mode && mode !== state.mode) {
     state.mode = mode;
-    state.remainingSeconds = getDurationForMode(mode);
+    state.remainingSeconds = getDurationForMode(state, mode);
   }
 
   state.isRunning = true;
   state.startedAt = new Date();
-  await persist();
-  startTickLoop();
-  broadcast('timer:started');
-  return toResponse();
+  await persist(roomId);
+  startTickLoop(roomId);
+  broadcast(roomId, 'timer:started');
+  return toResponse(roomId);
 }
 
-async function pause() {
-  if (!state.isRunning) {
-    return toResponse();
+async function pause(roomId) {
+  await ensureLoaded(roomId);
+  const state = roomStates.get(roomId);
+  if (!state || !state.isRunning) {
+    return toResponse(roomId);
   }
 
-  state.remainingSeconds = computeLiveRemaining();
+  state.remainingSeconds = computeLiveRemaining(state);
   state.isRunning = false;
   state.startedAt = null;
-  stopTickLoop();
-  await persist();
-  broadcast('timer:paused');
-  return toResponse();
+  stopTickLoop(roomId);
+  await persist(roomId);
+  broadcast(roomId, 'timer:paused');
+  return toResponse(roomId);
 }
 
-async function reset() {
-  state.remainingSeconds = getDurationForMode(state.mode);
+async function reset(roomId) {
+  await ensureLoaded(roomId);
+  const state = roomStates.get(roomId);
+  if (!state) return null;
+
+  state.remainingSeconds = getDurationForMode(state, state.mode);
   state.isRunning = false;
   state.startedAt = null;
-  stopTickLoop();
-  await persist();
-  broadcast('timer:reset');
-  return toResponse();
+  stopTickLoop(roomId);
+  await persist(roomId);
+  broadcast(roomId, 'timer:reset');
+  return toResponse(roomId);
 }
 
-async function configure({ focusDurationSeconds, breakDurationSeconds }) {
+async function configure(
+  roomId,
+  { focusDurationSeconds, breakDurationSeconds }
+) {
+  await ensureLoaded(roomId);
+  const state = roomStates.get(roomId);
+  if (!state) throw new Error('Timer state not found for room ' + roomId);
+
   if (state.isRunning) {
     const err = new Error('Cannot change durations while the timer is running');
     err.code = 'TIMER_RUNNING';
@@ -216,18 +260,20 @@ async function configure({ focusDurationSeconds, breakDurationSeconds }) {
     }
   }
 
-  await persist();
-  broadcast('timer:configured');
-  return toResponse();
+  await persist(roomId);
+  broadcast(roomId, 'timer:configured');
+  return toResponse(roomId);
 }
 
 module.exports = {
-  init,
-  reload,
-  toResponse,
+  setIo,
+  getState,
   start,
   pause,
   reset,
   configure,
+  ensureLoaded,
+  unload,
+  toResponse,
   stopTickLoop,
 };
