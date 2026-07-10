@@ -1,0 +1,33 @@
+.button--primary {
+    background-color: var(--color-primary);
+}
+
+.button--primary:hover {
+    background-color: var(--color-primary-hover);
+    transition: var( --transition-colors);
+}
+
+.button--secondary {
+    color: var(--color-text-secondary);
+    background-color: var(--color-secondary);
+}
+
+.button--secondary:hover {
+    background-color: var(--color-secondary-hover);
+    transition: var( --transition-colors);
+}
+
+.button--secondary {
+    background-color: var(--color-secondary);
+}
+
+.button--secondary:hover {
+    background-color: var(--color-secondary-hover);
+    transition: var( --transition-colors);
+}
+
+.button--tertiary {
+    border: 1.5px solid var(--color-text-secondary);
+    background-color: transparent;
+    color: var(--color-text-secondary);
+}

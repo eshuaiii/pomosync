@@ -5,7 +5,7 @@ import PomoTimer from "../PomoTimer/PomoTimer";
 import TaskBoard from "../TaskBoard/TaskBoard";
 import { useStudyRoomSync } from "./hooks/useStudyRoomSync";
 import { logoutUser } from "../Auth/services/authSlice";
-
+import Button from "@/shared/components/buttons/Button";
 export default function RoomPage() {
   useStudyRoomSync();
   const dispatch = useAppDispatch();
@@ -23,8 +23,9 @@ export default function RoomPage() {
           zIndex: 100,
         }}
       >
-        <button onClick={() => dispatch(logoutUser())}>Logout</button>
+        <Button onClick={() => dispatch(logoutUser())} variant="tertiary">Logout</Button>
       </div>
+      <Button variant="tertiary">Test</Button>
       <CallSidebar />
       <PomoTimer />
       <SpotifyPlayer />
