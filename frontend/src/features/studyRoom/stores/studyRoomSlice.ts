@@ -5,32 +5,46 @@ import {
 } from "@reduxjs/toolkit";
 
 import type { Participant } from "@/types/Room";
-import { getRoom, joinRoom, listRooms } from "../services/studyRoomApi";
+import {
+  createRoom,
+  getRoom,
+  joinRoom,
+} from "../services/studyRoomApi";
 
 type StudyRoomState = {
   roomId: string | null;
   roomName: string | null;
+  roomCode: string | null;
   participants: Participant[];
 };
 
 const initialState: StudyRoomState = {
   roomId: null,
   roomName: null,
+  roomCode: null,
   participants: [],
 };
 
+// HomePage uses this, then navigates to /room/:roomId.
+export const joinStudyRoom = createAsyncThunk(
+  "studyRoom/joinStudyRoom",
+  async (code: string) => {
+    return await joinRoom(code);
+  }
+);
+
+// TODO: be able to handle name of room
+export const createStudyRoom = createAsyncThunk(
+  "studyRoom/createStudyRoom",
+  async () => {
+    return await createRoom();
+  }
+);
+
 export const loadStudyRoom = createAsyncThunk(
   "studyRoom/loadStudyRoom",
-  async () => {
-    let rooms = await listRooms();
-
-    // TODO: TEMPORARY JOIN MVP ROOM FOR TRANSITION
-    if (rooms.length === 0) {
-      const joined = await joinRoom("BA3499ED"); // our beloved MVP room
-      rooms = [joined];
-    }
-
-    const room = await getRoom(rooms[0]._id);
+  async (roomId: string) => {
+    const room = await getRoom(roomId);
     return room;
   }
 );
@@ -79,6 +93,7 @@ const studyRoomSlice = createSlice({
     builder.addCase(loadStudyRoom.fulfilled, (state, action) => {
       state.roomId = action.payload.room._id;
       state.roomName = action.payload.room.name;
+      state.roomCode = action.payload.room.code;
       state.participants = action.payload.members.map(normalizeParticipant);
     });
   },

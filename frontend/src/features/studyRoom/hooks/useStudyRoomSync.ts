@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 
 import { connectSocket, disconnectSocket } from "@/app/socket";
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
-import { selectRoomId } from "@/shared/utils/apiUtils";
+import { useAppDispatch } from "@/app/store/hooks";
 import {
   loadStudyRoom,
   socketParticipants,
@@ -12,16 +11,15 @@ import {
 import type { Participant } from "@/types/Room";
 
 // Loads initial room state and subscribes to presence socket events.
-export function useStudyRoomSync() {
+export function useStudyRoomSync(roomId: string | undefined) {
   const dispatch = useAppDispatch();
-  const roomId = useAppSelector(selectRoomId);
 
   useEffect(() => {
-    dispatch(loadStudyRoom());
-  }, [dispatch]);
+    if (!roomId) {
+      return;
+    }
 
-  useEffect(() => {
-    if (!roomId) return;
+    dispatch(loadStudyRoom(roomId));
 
     const socket = connectSocket(roomId);
 

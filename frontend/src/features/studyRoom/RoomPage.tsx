@@ -1,14 +1,24 @@
 import SpotifyPlayer from "../SpotifyPlayer/SpotifyPlayer";
-import { useAppDispatch } from "@/app/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { Navigate, useParams } from "react-router";
 import { CallSidebar } from "../CallSidebar/CallSidebar";
 import PomoTimer from "../PomoTimer/PomoTimer";
 import TaskBoard from "../TaskBoard/TaskBoard";
 import { useStudyRoomSync } from "./hooks/useStudyRoomSync";
 import { logoutUser } from "../Auth/services/authSlice";
 import Button from "@/shared/components/buttons/Button";
+
 export default function RoomPage() {
-  useStudyRoomSync();
+  const { roomId } = useParams();
   const dispatch = useAppDispatch();
+  const { roomCode } = useAppSelector((state) => state.studyRoom);
+
+  // Hooks must run before any conditional return
+  useStudyRoomSync(roomId);
+
+  if (!roomId) {
+    return <Navigate to="/" />;
+  }
 
   return (
     <>
@@ -26,6 +36,7 @@ export default function RoomPage() {
         <Button onClick={() => dispatch(logoutUser())} variant="tertiary">Logout</Button>
       </div>
       <Button variant="tertiary">Test</Button>
+      <p>{roomCode}</p>
       <CallSidebar />
       <PomoTimer />
       <SpotifyPlayer />
