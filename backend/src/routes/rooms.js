@@ -10,6 +10,8 @@ const timerRoutes = require('./timer');
 const musicRoutes = require('./music');
 const taskRoutes = require('./tasks');
 const audioRoutes = require('./audio');
+const chatRoutes = require('./chat');
+const ChatMessage = require('../models/ChatMessage');
 
 const router = express.Router();
 
@@ -19,6 +21,7 @@ router.use('/:roomId/timer', timerRoutes);
 router.use('/:roomId/music', musicRoutes);
 router.use('/:roomId/tasks', taskRoutes);
 router.use('/:roomId/audio', audioRoutes);
+router.use('/:roomId/messages', chatRoutes);
 
 // POST /rooms
 // creates a new room, creator becomes host and first member
@@ -159,6 +162,7 @@ router.delete('/:roomId', requireRoomHost, async (req, res, next) => {
       TimerState.deleteMany({ roomId: req.params.roomId }),
       MusicQueue.deleteMany({ roomId: req.params.roomId }),
       Task.deleteMany({ roomId: req.params.roomId }),
+      ChatMessage.deleteMany({ roomId: req.params.roomId }),
     ]);
 
     const io = req.app.get('io');
