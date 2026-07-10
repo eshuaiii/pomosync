@@ -1,0 +1,28 @@
+# Dependencies (installed in the image)
+node_modules
+
+# Secrets and local env (loaded via docker-compose env_file)
+.env
+.env.*
+!.env.example
+
+# Tests and coverage
+tests
+coverage
+*.test.js
+
+# Logs and debug
+logs
+*.log
+npm-debug.log*
+
+# Git and editor
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# Docker (not needed inside the image)
+Dockerfile
+.dockerignore

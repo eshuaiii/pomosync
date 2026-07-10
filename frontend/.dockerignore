@@ -1,0 +1,33 @@
+# Dependencies (installed in the image)
+node_modules
+
+# Build output (Vite dev server rebuilds in container)
+dist
+dist-ssr
+
+# Secrets and local env
+.env
+.env.*
+!.env.example
+
+# Tests
+**/*.spec.ts
+**/*.test.ts
+coverage
+
+# Logs and debug
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Git and editor
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# Docker (not needed inside the image)
+Dockerfile
+.dockerignore
