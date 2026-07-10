@@ -7,11 +7,13 @@ import TaskBoard from "../TaskBoard/TaskBoard";
 import { useStudyRoomSync } from "./hooks/useStudyRoomSync";
 import { logoutUser } from "../Auth/services/authSlice";
 import Button from "@/shared/components/buttons/Button";
+import { useNavigate } from "react-router";
 
 export default function RoomPage() {
   const { roomId } = useParams();
   const dispatch = useAppDispatch();
   const { roomCode } = useAppSelector((state) => state.studyRoom);
+  const navigate = useNavigate();
 
   // Hooks must run before any conditional return
   useStudyRoomSync(roomId);
@@ -33,7 +35,10 @@ export default function RoomPage() {
           zIndex: 100,
         }}
       >
-        <Button onClick={() => dispatch(logoutUser())} variant="tertiary">Logout</Button>
+        <Button onClick={() => {
+          dispatch(logoutUser());
+          navigate("/");
+        }} variant="tertiary">Logout</Button>
       </div>
       <Button variant="tertiary">Test</Button>
       <p>{roomCode}</p>
