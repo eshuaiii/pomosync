@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import socket from "./socket";
+import { disconnectSocket } from "./socket";
 
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { fetchMe } from "@/features/Auth/services/authSlice";
@@ -17,15 +17,9 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (user) {
-      socket.connect();
-    } else {
-      socket.disconnect();
+    if (!user) {
+      disconnectSocket();
     }
-
-    return () => {
-      socket.disconnect();
-    };
   }, [user]);
 
   return (

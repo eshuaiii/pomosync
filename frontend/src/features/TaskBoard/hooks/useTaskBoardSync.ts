@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 
-import socket from "@/app/socket";
-import { useAppDispatch } from "@/app/store/hooks";
+import { connectSocket } from "@/app/socket";
+import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { selectRoomId } from "@/shared/utils/apiUtils";
 import {
   loadTasks,
   socketTaskCreated,
@@ -14,8 +15,14 @@ import type { Task } from "@/types/Task";
 // Loads initial task state and subscribes to task/presence socket events.
 export function useTaskBoardSync() {
   const dispatch = useAppDispatch();
+  const roomId = useAppSelector(selectRoomId);
 
   useEffect(() => {
+    if (!roomId) return;
+
+    const socket = connectSocket(roomId);
+    dispatch(loadTasks());
+
     const onParticipants = () => dispatch(loadTasks());
     const onTaskCreated = (data: Task) => dispatch(socketTaskCreated(data));
     const onTaskUpdated = (data: Task) => dispatch(socketTaskUpdated(data));
@@ -40,5 +47,5 @@ export function useTaskBoardSync() {
       socket.off("user:joined", onUserJoined);
       socket.off("user:left", onUserLeft);
     };
-  }, [dispatch]);
+  }, [roomId, dispatch]);
 }

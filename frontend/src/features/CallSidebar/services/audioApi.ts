@@ -1,9 +1,10 @@
 import { type AudioTokenResponse } from "@/types/AudioParticipant";
-import { BASE_API_URL } from "@/shared/utils/apiUtils";
-const API_URL = BASE_API_URL + "/audio";
+import { parseError, roomBaseUrl } from "@/shared/utils/apiUtils";
 
-export async function fetchAudioToken(): Promise<AudioTokenResponse> {
-  const response = await fetch(`${API_URL}/token`, {
+export async function fetchAudioToken(
+  roomId: string
+): Promise<AudioTokenResponse> {
+  const response = await fetch(`${roomBaseUrl(roomId)}/audio/token`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -12,8 +13,7 @@ export async function fetchAudioToken(): Promise<AudioTokenResponse> {
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Failed to fetch audio token: ${errorText}`);
+    throw new Error(await parseError(response));
   }
 
   const data = await response.json();

@@ -1,19 +1,9 @@
-import type { RoomDetails, RoomSummary } from "@/types/Room";
-import type { TimerAction, TimerMode, TimerState } from "@/types/Timer";
-import { BASE_API_URL } from "@/shared/utils/apiUtils";
+import type { RoomDetails, RoomFullDetails } from "@/types/Room";
+import { BASE_API_URL, parseError } from "@/shared/utils/apiUtils";
 
 const API_URL = BASE_API_URL + "/rooms";
 
-async function parseError(response: Response): Promise<string> {
-  const data = await response.json().catch(() => ({}));
-  return (
-    data.error?.message ||
-    (await response.text().catch(() => "")) ||
-    `Request failed (${response.status})`
-  );
-}
-
-export async function listRooms(): Promise<RoomSummary[]> {
+export async function listRooms(): Promise<RoomDetails[]> {
   const response = await fetch(API_URL, {
     method: "GET",
     headers: { "Content-Type": "application/json" },
@@ -25,10 +15,26 @@ export async function listRooms(): Promise<RoomSummary[]> {
   }
 
   const data = await response.json();
-  return data.rooms as RoomSummary[];
+  return data.rooms as RoomDetails[];
 }
 
-export async function getRoom(roomId: string): Promise<RoomDetails> {
+export async function joinRoom(code: string): Promise<RoomDetails> {
+  const response = await fetch(`${API_URL}/join`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ code: code.trim().toUpperCase() }),
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+
+  const data = await response.json();
+  return data.room as RoomDetails;
+}
+
+export async function getRoom(roomId: string): Promise<RoomFullDetails> {
   const response = await fetch(`${API_URL}/${roomId}`, {
     method: "GET",
     headers: { "Content-Type": "application/json" },
@@ -39,41 +45,5 @@ export async function getRoom(roomId: string): Promise<RoomDetails> {
     throw new Error(await parseError(response));
   }
 
-  return (await response.json()) as RoomDetails;
-}
-
-export async function getTimer(roomId: string): Promise<TimerState> {
-  const response = await fetch(`${API_URL}/${roomId}/timer`, {
-    method: "GET",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-  });
-
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-
-  return (await response.json()) as TimerState;
-}
-
-export async function updateTimer(
-  roomId: string,
-  action: TimerAction,
-  mode?: TimerMode
-): Promise<TimerState> {
-  const body: { action: TimerAction; mode?: TimerMode } = { action };
-  if (mode) body.mode = mode;
-
-  const response = await fetch(`${API_URL}/${roomId}/timer`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(body),
-  });
-
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-
-  return (await response.json()) as TimerState;
+  return (await response.json()) as RoomFullDetails;
 }
