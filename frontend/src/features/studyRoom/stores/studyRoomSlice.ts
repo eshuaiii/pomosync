@@ -4,11 +4,12 @@ import {
   type PayloadAction,
 } from "@reduxjs/toolkit";
 
-import type { Participant } from "@/types/Room";
+import type { Participant, RoomDetails } from "@/types/Room";
 import {
   createRoom,
   getRoom,
   joinRoom,
+  listRooms,
 } from "../services/studyRoomApi";
 
 type StudyRoomState = {
@@ -16,6 +17,7 @@ type StudyRoomState = {
   roomName: string | null;
   roomCode: string | null;
   participants: Participant[];
+  previousRoom: RoomDetails | null;
 };
 
 const initialState: StudyRoomState = {
@@ -23,7 +25,19 @@ const initialState: StudyRoomState = {
   roomName: null,
   roomCode: null,
   participants: [],
+  previousRoom: null,
 };
+
+export const fetchRooms = createAsyncThunk(
+  "studyRoom/fetchRooms",
+  async (_, { rejectWithValue }) => {
+    try {
+      return await listRooms();
+    } catch (err: any) {
+      return rejectWithValue(err.message);
+    }
+  }
+);
 
 // HomePage uses this, then navigates to /room/:roomId.
 export const joinStudyRoom = createAsyncThunk(
@@ -90,12 +104,16 @@ const studyRoomSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    builder.addCase(loadStudyRoom.fulfilled, (state, action) => {
-      state.roomId = action.payload.room._id;
-      state.roomName = action.payload.room.name;
-      state.roomCode = action.payload.room.code;
-      state.participants = action.payload.members.map(normalizeParticipant);
-    });
+    builder
+      .addCase(fetchRooms.fulfilled, (state, action) => {
+        state.previousRoom = action.payload[0] ?? null;
+      })
+      .addCase(loadStudyRoom.fulfilled, (state, action) => {
+        state.roomId = action.payload.room._id;
+        state.roomName = action.payload.room.name;
+        state.roomCode = action.payload.room.code;
+        state.participants = action.payload.members.map(normalizeParticipant);
+      });
   },
 });
 

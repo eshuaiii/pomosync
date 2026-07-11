@@ -58,6 +58,12 @@ function initSocket(server, sessionMiddleware) {
 
   io.on('connection', async (socket) => {
     const { user, roomId } = socket;
+
+    await RoomMember.findOneAndUpdate(
+      { roomId, userId: user._id },
+      { lastVisitedAt: new Date() }
+    );
+
     socket.join(roomId);
 
     await Promise.all([

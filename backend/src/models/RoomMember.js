@@ -1,12 +1,25 @@
 const mongoose = require('mongoose');
 
 const roomMemberSchema = new mongoose.Schema(
-    {
-        roomId: { type: mongoose.Schema.Types.ObjectId, ref: 'Room', required: true },
-        userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-        role: { type: String, enum: ['host', 'participant'], default: 'participant' },
+  {
+    roomId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Room',
+      required: true,
     },
-    { timestamps: true }
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    role: {
+      type: String,
+      enum: ['host', 'participant'],
+      default: 'participant',
+    },
+    lastVisitedAt: { type: Date, default: null },
+  },
+  { timestamps: true }
 );
 
 roomMemberSchema.index({ roomId: 1, userId: 1 }, { unique: true });

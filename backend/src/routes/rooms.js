@@ -238,7 +238,7 @@ router.get('/', async (req, res, next) => {
         path: 'roomId',
         populate: { path: 'hostId', select: 'name username' },
       })
-      .sort({ updatedAt: -1 });
+      .sort({ lastVisitedAt: -1, createdAt: -1 });
 
     const rooms = memberships
       .filter((m) => m.roomId)
