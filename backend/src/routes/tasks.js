@@ -66,7 +66,7 @@ router.get('/', async (req, res, next) => {
 
     const [activeUsers, tasks] = await Promise.all([
       User.find({ _id: { $in: activeIds } }, 'name username profilePhoto'),
-      Task.find({}).sort({ createdAt: 1 }),
+      Task.find({ roomId }).sort({ createdAt: 1 }),
     ]);
 
     const tasksByUser = {};
