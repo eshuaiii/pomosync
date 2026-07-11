@@ -1,0 +1,135 @@
+.room-settings__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(0, 0, 0, 0.5);
+    padding: 1rem;
+}
+
+.room-settings {
+    position: relative;
+    width: 100%;
+    max-width: 540px;
+    max-height: 90vh;
+    overflow-y: auto;
+
+    background: white;
+    border-radius: 1rem;
+    padding: 2.5rem;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.room-settings__close {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 28px;
+    height: 28px;
+
+    background: white;
+    border: 1px solid #cfcfcf;
+    border-radius: 0.4rem;
+    color: #333;
+    cursor: pointer;
+}
+
+.room-settings__title {
+    margin: 0 0 1.5rem;
+    font-size: 1.75rem;
+    font-weight: 800;
+}
+
+.room-settings__field {
+    display: block;
+    margin-bottom: 1.25rem;
+}
+
+.room-settings__label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.room-settings__input {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.95rem;
+
+    border: 1px solid #b8b8b8;
+    border-radius: 0.4rem;
+    background: white;
+    color: #111;
+}
+
+.room-settings__input--small {
+    width: 110px;
+}
+
+/* Keep the native number spinner (dials) visible and colored text */
+.room-settings__input[type="number"] {
+    color: #111;
+    -moz-appearance: number-input;
+}
+
+.room-settings__input:focus {
+    outline: none;
+    border-color: #4a7bff;
+    box-shadow: 0 0 0 2px rgba(74, 123, 255, 0.2);
+}
+
+.room-settings__danger {
+    margin: 1.5rem 0;
+}
+
+.room-settings__danger-title {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.room-settings__danger-text {
+    margin: 0 0 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #222;
+}
+
+.room-settings__danger-hint {
+    margin: 0 0 0.4rem;
+    font-size: 0.7rem;
+    color: #888;
+}
+
+.room-settings__danger-row {
+    display: flex;
+    align-items: stretch;
+    gap: 0.75rem;
+}
+
+.room-settings__end-button {
+    background: #e5533c;
+    white-space: nowrap;
+}
+
+.room-settings__end-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.room-settings__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}

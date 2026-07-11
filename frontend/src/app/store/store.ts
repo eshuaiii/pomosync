@@ -2,7 +2,7 @@ import { configureStore, isRejectedWithValue } from "@reduxjs/toolkit";
 import authReducer from "@/features/Auth/services/authSlice";
 import taskReducer from "@/features/TaskBoard/services/TaskBoardSlice";
 import audioReducer from "@/features/CallSidebar/services/audioSlice";
-import studyRoomReducer from "@/features/StudyRoom/stores/studyRoomSlice";
+import studyRoomReducer from "@/features/studyRoom/stores/studyRoomSlice";
 import pomoTimerReducer from "@/features/PomoTimer/services/PomoTimerSlice";
 import chatReducer from "@/features/ChatBox/services/chatSlice";
 import errorReducer, { setError } from "@/app/store/errorSlice";
