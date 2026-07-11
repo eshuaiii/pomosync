@@ -1,3 +1,11 @@
+.auth-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: fixed;
+  inset: 0;
+}
+
 .auth-container {
   height: 100vh;
   display: flex;
@@ -24,6 +32,7 @@
   padding: 0.6rem;
   border: 1px solid #e5e7eb;
   border-radius: 0.5rem;
+  background-color: white;
 }
 
 .auth-card button {
