@@ -29,8 +29,6 @@ export const CallSidebar = () => {
     );
   }
 
-  console.log("Participants in CallSidebar: ", participants);
-
   return (
     <div className="call-sidebar">
       <div className="call-sidebar__participants">

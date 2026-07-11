@@ -17,7 +17,6 @@ import { leaveRoom } from "./services/studyRoomApi";
 
 export default function RoomPage() {
   const { roomId } = useParams();
-  console.log(`RoomPage: roomId = ${roomId}`);
   const dispatch = useAppDispatch();
   const { roomCode } = useAppSelector((state) => state.studyRoom);
   const navigate = useNavigate();

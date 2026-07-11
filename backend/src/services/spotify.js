@@ -196,16 +196,19 @@ async function searchTracks(accessToken, query) {
   }));
 }
 
-async function play(accessToken, uris) {
+async function play(accessToken, uris, deviceId) {
   const body = uris ? JSON.stringify({ uris }) : undefined;
-  const res = await fetch(`${SPOTIFY_API}/me/player/play`, {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-    },
-    body,
-  });
+  const res = await fetch(
+    `${SPOTIFY_API}/me/player/play?device_id=${deviceId}`,
+    {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body,
+    }
+  );
 
   if (res.status === 403) {
     const err = new Error('Spotify Premium required for playback control');
@@ -221,11 +224,14 @@ async function play(accessToken, uris) {
   }
 }
 
-async function pause(accessToken) {
-  const res = await fetch(`${SPOTIFY_API}/me/player/pause`, {
-    method: 'PUT',
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
+async function pause(accessToken, deviceId) {
+  const res = await fetch(
+    `${SPOTIFY_API}/me/player/pause?device_id=${deviceId}`,
+    {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    }
+  );
 
   if (res.status === 403) {
     const err = new Error('Spotify Premium required for playback control');

@@ -1,12 +1,14 @@
-import { useEffect, useRef } from 'react';
-import { useAppDispatch, useAppSelector } from '@/app/store/hooks';
-import { connectSocket } from '@/app/socket';
+import { useEffect, useRef } from "react";
+import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { connectSocket } from "@/app/socket";
 import {
   fetchQueue,
   socketQueueUpdated,
   socketPlaybackUpdated,
+  syncPlayback,
   type Track,
-} from '@/features/SpotifyPlayer/services/musicSlice';
+} from "@/features/SpotifyPlayer/services/musicSlice";
+import { selectRoomId } from "@/shared/utils/apiUtils";
 
 interface MusicSyncPayload {
   currentTrack: Track | null;
@@ -20,12 +22,13 @@ interface PlaybackPayload {
 }
 
 export function useMusicSync(
-  roomId: string | undefined,
-  playerRef: React.RefObject<Spotify.Player | null>
+  playerRef: React.RefObject<Spotify.Player | null>,
+  deviceIdRef: React.RefObject<string | null>
 ) {
   const dispatch = useAppDispatch();
   const isMuted = useAppSelector((state) => state.music.isMuted);
   const isMutedRef = useRef(isMuted);
+  const roomId = useAppSelector(selectRoomId);
 
   useEffect(() => {
     isMutedRef.current = isMuted;
@@ -57,33 +60,23 @@ export function useMusicSync(
       dispatch(socketPlaybackUpdated(payload));
 
       const player = playerRef.current;
-      if (!player) return;
+      if (!player || !deviceIdRef.current) return;
 
-      if (payload.isPlaying && payload.currentTrack) {
-        const state = await player.getCurrentState();
-        if (state?.paused) {
-          await player.resume();
-        }
-      } else {
-        const state = await player.getCurrentState();
-        if (state && !state.paused) {
-          await player.pause();
-        }
-      }
+      await dispatch(syncPlayback({ roomId, deviceId: deviceIdRef.current }));
 
       player.setVolume(isMutedRef.current ? 0 : 0.5);
     };
 
-    socket.on('music:track_added', onTrackAdded);
-    socket.on('music:track_removed', onTrackRemoved);
-    socket.on('music:queue_updated', onQueueUpdated);
-    socket.on('music:playback_updated', onPlaybackUpdated);
+    socket.on("music:track_added", onTrackAdded);
+    socket.on("music:track_removed", onTrackRemoved);
+    socket.on("music:queue_updated", onQueueUpdated);
+    socket.on("music:playback_updated", onPlaybackUpdated);
 
     return () => {
-      socket.off('music:track_added', onTrackAdded);
-      socket.off('music:track_removed', onTrackRemoved);
-      socket.off('music:queue_updated', onQueueUpdated);
-      socket.off('music:playback_updated', onPlaybackUpdated);
+      socket.off("music:track_added", onTrackAdded);
+      socket.off("music:track_removed", onTrackRemoved);
+      socket.off("music:queue_updated", onQueueUpdated);
+      socket.off("music:playback_updated", onPlaybackUpdated);
     };
   }, [roomId, dispatch, playerRef]);
 }

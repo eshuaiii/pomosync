@@ -140,6 +140,45 @@ export const controlPlayback = createAsyncThunk(
   }
 );
 
+export const syncPlayback = createAsyncThunk(
+  "music/syncPlayback",
+  async (
+    {
+      roomId,
+      deviceId,
+    }: {
+      roomId: string;
+      deviceId: string;
+    },
+    { rejectWithValue }
+  ) => {
+    try {
+      const res = await fetch(
+        `${BASE_API_URL}/rooms/${roomId}/music/playback/sync`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            deviceId,
+          }),
+        }
+      );
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error?.message ?? "Playback sync failed");
+      }
+
+      return await res.json();
+    } catch (err: any) {
+      return rejectWithValue(err.message);
+    }
+  }
+);
+
 const musicSlice = createSlice({
   name: "music",
   initialState,

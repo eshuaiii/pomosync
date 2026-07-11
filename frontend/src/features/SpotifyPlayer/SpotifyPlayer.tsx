@@ -16,8 +16,6 @@ export default function SpotifyPlayer({ roomId }: Props) {
     (state) => state.music
   );
 
-  console.log(queue);
-
   const {
     isLinked,
     isReady,
@@ -26,6 +24,7 @@ export default function SpotifyPlayer({ roomId }: Props) {
     isCheckingLink,
     oauthMessage,
     playerRef,
+    deviceIdRef,
     connectSpotify,
     play,
     pause,
@@ -34,7 +33,7 @@ export default function SpotifyPlayer({ roomId }: Props) {
     dismissOauthMessage,
   } = useSpotifyPlayer(roomId);
 
-  useMusicSync(roomId, playerRef);
+  useMusicSync(playerRef, deviceIdRef);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);

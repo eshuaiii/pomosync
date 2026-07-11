@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAppDispatch, useAppSelector } from '@/app/store/hooks';
-import { controlPlayback, toggleMute } from '../services/musicSlice';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { controlPlayback, toggleMute } from "../services/musicSlice";
 import {
   checkSpotifyLinked,
   getSpotifyLoginUrl,
   refreshSpotifyToken,
-} from '../services/SpotifyPlayerApi';
+} from "../services/SpotifyPlayerApi";
 
 export interface CurrentTrack {
   title: string;
@@ -13,7 +13,7 @@ export interface CurrentTrack {
   albumImage: string | null;
 }
 
-const SDK_SCRIPT_URL = 'https://sdk.scdn.co/spotify-player.js';
+const SDK_SCRIPT_URL = "https://sdk.scdn.co/spotify-player.js";
 const SDK_LOAD_TIMEOUT_MS = 10000;
 
 let sdkLoadPromise: Promise<typeof Spotify> | null = null;
@@ -27,7 +27,7 @@ function waitForSpotify(): Promise<typeof Spotify> {
   sdkLoadPromise = new Promise((resolve, reject) => {
     const timeoutId = window.setTimeout(() => {
       sdkLoadPromise = null;
-      reject(new Error('Spotify Web Playback SDK failed to load'));
+      reject(new Error("Spotify Web Playback SDK failed to load"));
     }, SDK_LOAD_TIMEOUT_MS);
 
     const priorReady = window.onSpotifyWebPlaybackSDKReady;
@@ -40,13 +40,13 @@ function waitForSpotify(): Promise<typeof Spotify> {
     };
 
     if (!document.querySelector(`script[src="${SDK_SCRIPT_URL}"]`)) {
-      const script = document.createElement('script');
+      const script = document.createElement("script");
       script.src = SDK_SCRIPT_URL;
       script.async = true;
       script.onerror = () => {
         window.clearTimeout(timeoutId);
         sdkLoadPromise = null;
-        reject(new Error('Failed to load Spotify Web Playback SDK script'));
+        reject(new Error("Failed to load Spotify Web Playback SDK script"));
       };
       document.body.appendChild(script);
     }
@@ -56,11 +56,11 @@ function waitForSpotify(): Promise<typeof Spotify> {
 }
 
 async function transferPlayback(deviceId: string, accessToken: string) {
-  await fetch('https://api.spotify.com/v1/me/player', {
-    method: 'PUT',
+  await fetch("https://api.spotify.com/v1/me/player", {
+    method: "PUT",
     headers: {
       Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
     },
     body: JSON.stringify({ device_ids: [deviceId], play: false }),
   });
@@ -78,21 +78,22 @@ export function useSpotifyPlayer(roomId: string | undefined) {
   const [isCheckingLink, setIsCheckingLink] = useState(true);
 
   const playerRef = useRef<Spotify.Player | null>(null);
+  const deviceIdRef = useRef<string | null>(null);
 
   const handleOAuthCallback = useCallback(() => {
     const params = new URLSearchParams(window.location.search);
-    const spotifyStatus = params.get('spotify');
+    const spotifyStatus = params.get("spotify");
     if (!spotifyStatus) return;
 
-    const reason = params.get('reason');
-    window.history.replaceState({}, '', window.location.pathname);
+    const reason = params.get("reason");
+    window.history.replaceState({}, "", window.location.pathname);
 
-    if (spotifyStatus === 'linked') {
-      setOauthMessage('Spotify account linked successfully.');
+    if (spotifyStatus === "linked") {
+      setOauthMessage("Spotify account linked successfully.");
       setIsLinked(true);
       setError(null);
-    } else if (spotifyStatus === 'error') {
-      setError(`Spotify linking failed: ${reason ?? 'unknown error'}`);
+    } else if (spotifyStatus === "error") {
+      setError(`Spotify linking failed: ${reason ?? "unknown error"}`);
       setIsLinked(false);
     }
   }, []);
@@ -113,28 +114,28 @@ export function useSpotifyPlayer(roomId: string | undefined) {
     sharedPlayerInitPromise = (async () => {
       const SpotifySDK = await waitForSpotify();
       const player = new SpotifySDK.Player({
-        name: 'Study Room Player',
+        name: "Study Room Player",
         getOAuthToken: (cb) => {
           refreshSpotifyToken()
             .then(({ accessToken }) => cb(accessToken))
-            .catch(() => setError('Failed to refresh Spotify token'));
+            .catch(() => setError("Failed to refresh Spotify token"));
         },
-        volume: isMuted ? 0 : 0.5,
       });
 
-      player.addListener('ready', async ({ device_id }) => {
+      player.addListener("ready", async ({ device_id }) => {
+        deviceIdRef.current = device_id;
+
         setIsReady(true);
         setIsConnecting(false);
         try {
           const { accessToken } = await refreshSpotifyToken();
           await transferPlayback(device_id, accessToken);
-        } catch {
-        }
+        } catch {}
       });
 
-      player.addListener('not_ready', () => setIsReady(false));
+      player.addListener("not_ready", () => setIsReady(false));
 
-      player.addListener('player_state_changed', (state) => {
+      player.addListener("player_state_changed", (state) => {
         if (!state) return;
       });
 
@@ -143,14 +144,16 @@ export function useSpotifyPlayer(roomId: string | undefined) {
         setIsConnecting(false);
       };
 
-      player.addListener('initialization_error', onPlayerError);
-      player.addListener('authentication_error', onPlayerError);
-      player.addListener('account_error', onPlayerError);
+      player.addListener("initialization_error", onPlayerError);
+      player.addListener("authentication_error", onPlayerError);
+      player.addListener("account_error", onPlayerError);
 
       sharedPlayer = player;
       const connected = await player.connect();
       if (!connected) {
-        setError('Could not connect the Spotify player. Try disabling ad blockers and refresh.');
+        setError(
+          "Could not connect the Spotify player. Try disabling ad blockers and refresh."
+        );
         setIsConnecting(false);
       }
 
@@ -162,10 +165,12 @@ export function useSpotifyPlayer(roomId: string | undefined) {
     } catch (err) {
       sharedPlayer = null;
       sharedPlayerInitPromise = null;
-      setError(err instanceof Error ? err.message : 'Failed to initialize player');
+      setError(
+        err instanceof Error ? err.message : "Failed to initialize player"
+      );
       setIsConnecting(false);
     }
-  }, [isMuted]);
+  }, []);
 
   const connectSpotify = useCallback(async () => {
     setIsConnecting(true);
@@ -174,21 +179,23 @@ export function useSpotifyPlayer(roomId: string | undefined) {
       const url = await getSpotifyLoginUrl();
       window.location.href = url;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start Spotify login');
+      setError(
+        err instanceof Error ? err.message : "Failed to start Spotify login"
+      );
       setIsConnecting(false);
     }
   }, []);
 
   const play = useCallback(() => {
-    if (roomId) dispatch(controlPlayback({ roomId, action: 'play' }));
+    if (roomId) dispatch(controlPlayback({ roomId, action: "play" }));
   }, [dispatch, roomId]);
 
   const pause = useCallback(() => {
-    if (roomId) dispatch(controlPlayback({ roomId, action: 'pause' }));
+    if (roomId) dispatch(controlPlayback({ roomId, action: "pause" }));
   }, [dispatch, roomId]);
 
   const skip = useCallback(() => {
-    if (roomId) dispatch(controlPlayback({ roomId, action: 'skip' }));
+    if (roomId) dispatch(controlPlayback({ roomId, action: "skip" }));
   }, [dispatch, roomId]);
 
   const handleToggleMute = useCallback(() => {
@@ -213,7 +220,11 @@ export function useSpotifyPlayer(roomId: string | undefined) {
         if (linked) await initializePlayer();
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to check Spotify link status');
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to check Spotify link status"
+          );
         }
       } finally {
         if (!cancelled) setIsCheckingLink(false);
@@ -227,6 +238,17 @@ export function useSpotifyPlayer(roomId: string | undefined) {
     };
   }, [initializePlayer]);
 
+  const isMutedRef = useRef(isMuted);
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
+
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player) return;
+    player.setVolume(isMuted ? 0 : 0.5).catch(console.error);
+  }, [isMuted]);
+
   return {
     isLinked,
     isReady,
@@ -235,7 +257,8 @@ export function useSpotifyPlayer(roomId: string | undefined) {
     isConnecting,
     isCheckingLink,
     oauthMessage,
-    playerRef,     
+    playerRef,
+    deviceIdRef,
     connectSpotify,
     play,
     pause,

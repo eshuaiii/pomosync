@@ -135,18 +135,11 @@ router.patch('/playback', async (req, res, next) => {
           },
         });
       }
-      await spotify.play(accessToken, [current.uri]);
       await musicService.setPlayback(req.params.roomId, true);
     } else if (action === 'pause') {
-      await spotify.pause(accessToken);
       await musicService.setPlayback(req.params.roomId, false);
     } else {
-      const queue = await musicService.skipToNext(req.params.roomId);
-      if (queue.currentTrack && queue.isPlaying) {
-        await spotify.play(accessToken, [queue.currentTrack.uri]);
-      } else {
-        await spotify.pause(accessToken);
-      }
+      await musicService.skipToNext(req.params.roomId);
     }
 
     const queue = await musicService.getQueue(req.params.roomId);
@@ -164,6 +157,24 @@ router.patch('/playback', async (req, res, next) => {
     }
     next(err);
   }
+});
+
+router.patch('/playback/sync', async (req, res) => {
+  const queue = await musicService.getQueue(req.params.roomId);
+
+  const accessToken = await spotify.getValidAccessToken(req.user);
+
+  if (queue.isPlaying && queue.currentTrack) {
+    await spotify.play(
+      accessToken,
+      [queue.currentTrack.uri],
+      req.body.deviceId
+    );
+  } else {
+    await spotify.pause(accessToken, req.body.deviceId);
+  }
+
+  res.json({ success: true });
 });
 
 module.exports = router;
