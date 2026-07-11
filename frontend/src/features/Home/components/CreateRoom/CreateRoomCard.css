@@ -1,3 +1,14 @@
+.create-room-card__backdrop {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 5;
+}
+
+
 .create-room-card {    
     display: flex;
     flex-direction: column;
