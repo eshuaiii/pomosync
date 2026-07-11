@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import CreateRoomCard from "../CreateRoom/CreateRoomCard";
 import JoinRoomCard from "../JoinRoom/JoinRoomCard";
-import { useAppDispatch } from "@/app/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import {
   createStudyRoom,
   joinStudyRoom,
+  fetchRooms,
 } from "@/features/StudyRoom/stores/studyRoomSlice";
 import Button from "@/shared/components/buttons/Button";
 import "./WelcomePanel.css";
@@ -13,9 +14,21 @@ import "./WelcomePanel.css";
 export default function WelcomePanel() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const previousRoom = useAppSelector((state) => state.studyRoom.previousRoom);
+
   const [code, setCode] = useState("");
   const [showCreateRoomCard, setShowCreateRoomCard] = useState(false);
   const [showJoinRoomCard, setShowJoinRoomCard] = useState(false);
+
+  useEffect(() => {
+    dispatch(fetchRooms());
+  }, [dispatch]);
+
+  const handleRejoin = () => {
+    if (previousRoom) {
+      navigate(`/room/${previousRoom._id}`);
+    }
+  };
 
   // NOTE: right now join/create gets a code, sends it to the API, directs to the room page, which will then update Redux and populate the room.
   const handleJoin = async () => {
@@ -41,10 +54,16 @@ export default function WelcomePanel() {
         <div className="welcome-panel__room-options">
           <div className="rejoin-card">
             <div className="rejoin-card__text">
-                <p className="rejoin-card__description">Rejoin your previous room</p>
-                <h3 className="rejoin-card__room-name">Room Name</h3>
+              <p className="rejoin-card__description">
+                Rejoin your previous room
+              </p>
+              <h3 className="rejoin-card__room-name">
+                {previousRoom ? previousRoom.name : "No previous room"}
+              </h3>
             </div>
-            <Button onClick={() => {}}>Join</Button>
+            <Button onClick={handleRejoin} disabled={!previousRoom}>
+              Join
+            </Button>
           </div>
           <div className="new-room">
             <div className="new-room__action">
