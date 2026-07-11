@@ -13,7 +13,7 @@ assignees: ''
 
 **Actual behaviour**
 
-**Expected behaviour **
+**Expected behaviour**
 
 **Steps to reproduce**
 
