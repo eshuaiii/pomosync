@@ -40,7 +40,7 @@ export default function RoomPage() {
 
   return (
     <>
-      <Button onClick={() => handleLeaveRoom}>
+      <Button onClick={() =>  navigate("/")}>
         Leave Session
       </Button>
       <div
