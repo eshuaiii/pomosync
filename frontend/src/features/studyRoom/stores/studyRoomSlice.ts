@@ -4,11 +4,14 @@ import {
   type PayloadAction,
 } from "@reduxjs/toolkit";
 
-import type { Participant, RoomDetails } from "@/types/Room";
+import type { Participant, Settings, RoomDetails } from "@/types/Room";
+import { requireRoomId } from "@/shared/utils/apiUtils";
 import {
   createRoom,
+  deleteRoom,
   getRoom,
   joinRoom,
+  updateRoom,
   listRooms,
 } from "../services/studyRoomApi";
 
@@ -63,6 +66,33 @@ export const loadStudyRoom = createAsyncThunk(
   }
 );
 
+export const updateRoomSettings = createAsyncThunk(
+  "studyRoom/updateRoomSettings",
+  async (
+    updates: { name?: string; settings?: Partial<Settings> },
+    { getState, rejectWithValue }
+  ) => {
+    try {
+      const roomId = requireRoomId(getState);
+      return await updateRoom(roomId, updates);
+    } catch (err: any) {
+      return rejectWithValue(err.message);
+    }
+  }
+);
+
+export const deleteStudyRoom = createAsyncThunk(
+  "studyRoom/deleteStudyRoom",
+  async (_, { getState, rejectWithValue }) => {
+    try {
+      const roomId = requireRoomId(getState);
+      await deleteRoom(roomId);
+    } catch (err: any) {
+      return rejectWithValue(err.message);
+    }
+  }
+);
+
 function normalizeParticipant(p: Participant & { _id?: string }): Participant {
   return {
     userId: p.userId ?? p._id ?? "",
@@ -105,15 +135,20 @@ const studyRoomSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      
       .addCase(fetchRooms.fulfilled, (state, action) => {
         state.previousRoom = action.payload[0] ?? null;
       })
       .addCase(loadStudyRoom.fulfilled, (state, action) => {
-        state.roomId = action.payload.room._id;
-        state.roomName = action.payload.room.name;
-        state.roomCode = action.payload.room.code;
-        state.participants = action.payload.members.map(normalizeParticipant);
-      });
+          state.roomId = action.payload.room._id;
+          state.roomName = action.payload.room.name;
+          state.roomCode = action.payload.room.code;
+          state.participants = action.payload.members.map(normalizeParticipant);
+      })
+      .addCase(updateRoomSettings.fulfilled, (state, action) => {
+        state.roomName = action.payload.name;
+        state.roomCode = action.payload.code;
+        });
   },
 });
 

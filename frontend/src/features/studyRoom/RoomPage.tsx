@@ -6,9 +6,11 @@ import PomoTimer from "../PomoTimer/PomoTimer";
 import TaskBoard from "../TaskBoard/TaskBoard";
 import ChatBox from "@/features/ChatBox/ChatBox";
 import ShareRoomCard from "./components/ShareRoom/ShareRoomCard";
+import RoomSettings from "./components/RoomSettings/RoomSettings";
 import { useStudyRoomSync } from "./hooks/useStudyRoomSync";
 import { logoutUser } from "../Auth/services/authSlice";
 import Button from "@/shared/components/buttons/Button";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { useNavigate } from "react-router";
 import { useState } from "react";
 import { leaveRoom } from "./services/studyRoomApi";
@@ -20,6 +22,7 @@ export default function RoomPage() {
   const { roomCode } = useAppSelector((state) => state.studyRoom);
   const navigate = useNavigate();
   const [shareRoomCard, setShareRoomCard] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Hooks must run before any conditional return
   useStudyRoomSync(roomId);
@@ -54,6 +57,13 @@ export default function RoomPage() {
         }}
       >
         <Button
+          onClick={() => setSettingsOpen(true)}
+          variant="tertiary"
+          aria-label="Room settings"
+        >
+          <SettingsIcon fontSize="small" />
+        </Button>
+        <Button
           onClick={() => {
             dispatch(logoutUser());
             navigate("/");
@@ -75,6 +85,7 @@ export default function RoomPage() {
           onDone={() => setShareRoomCard(false)}
         />
       )}
+      {settingsOpen && <RoomSettings onClose={() => setSettingsOpen(false)} />}
     </>
   );
 }
