@@ -1,5 +1,6 @@
 const request = require('supertest');
-const { createApp } = require('../src/app');
+const { io: ioClient } = require('socket.io-client');
+const { createApp, startServer } = require('../src/app');
 const {
   setupTestDB,
   teardownTestDB,
@@ -8,7 +9,7 @@ const {
   joinRoomAsUser,
 } = require('./setup');
 
-let app;
+let app, sessionMiddleware, server, port;
 
 const userA = {
   username: 'aco',
@@ -26,16 +27,38 @@ const userB = {
 
 beforeAll(async () => {
   const uri = await setupTestDB();
-  ({ app } = createApp(uri));
+  ({ app, sessionMiddleware } = createApp(uri));
+  server = await startServer(app, sessionMiddleware, 0);
+  port = server.address().port;
 });
 
 afterAll(async () => {
+  const io = app.get('io');
+  if (io) await new Promise((resolve) => io.close(resolve));
+  await new Promise((resolve) => server.close(resolve));
   await teardownTestDB();
 });
 
 afterEach(async () => {
   await clearCollections();
 });
+
+function forceClose(socket) {
+  socket.io.engine.close();
+}
+
+async function connectSocket(agentSignupCookie, roomId) {
+  const socket = ioClient(`http://localhost:${port}`, {
+    extraHeaders: { Cookie: agentSignupCookie },
+    query: { roomId },
+    transports: ['websocket'],
+  });
+  await new Promise((resolve, reject) => {
+    socket.on('connect', resolve);
+    socket.on('connect_error', reject);
+  });
+  return socket;
+}
 
 describe('POST /rooms/:roomId/messages', () => {
   it('rejects unauthenticated requests', async () => {
@@ -185,5 +208,85 @@ describe('GET /rooms/:roomId/messages', () => {
     const res = await agentA.get(`/rooms/${roomTwo}/messages`);
     expect(res.status).toBe(200);
     expect(res.body.messages).toEqual([]);
+  });
+
+  it('caps history at the most recent 50 messages', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+
+    for (let i = 1; i <= 55; i++) {
+      const res = await agent
+        .post(`/rooms/${roomId}/messages`)
+        .send({ body: `msg-${i}` });
+      expect(res.status).toBe(201);
+    }
+
+    const res = await agent.get(`/rooms/${roomId}/messages`);
+    expect(res.status).toBe(200);
+    expect(res.body.messages).toHaveLength(50);
+    expect(res.body.messages[0].body).toBe('msg-6');
+    expect(res.body.messages[49].body).toBe('msg-55');
+  });
+});
+
+describe('chat:message socket broadcasts', () => {
+  it('broadcasts chat:message to members in the same room', async () => {
+    const agentA = request.agent(app);
+    const signupA = await agentA.post('/auth/signup').send(userA);
+    const cookieA = signupA.headers['set-cookie'][0];
+    const roomRes = await agentA.post('/rooms').send({ name: 'Chat Room' });
+    const roomId = roomRes.body.room._id;
+    const code = roomRes.body.room.code;
+
+    const agentB = request.agent(app);
+    const signupB = await agentB.post('/auth/signup').send(userB);
+    const cookieB = signupB.headers['set-cookie'][0];
+    await agentB.post('/rooms/join').send({ code });
+
+    const socketB = await connectSocket(cookieB, roomId);
+
+    const messagePromise = new Promise((resolve) => {
+      socketB.on('chat:message', resolve);
+    });
+
+    await agentA
+      .post(`/rooms/${roomId}/messages`)
+      .send({ body: 'hello sockets' });
+
+    const event = await messagePromise;
+    expect(event.body).toBe('hello sockets');
+    expect(event.roomId).toBe(roomId);
+    expect(event.user.username).toBe(userA.username);
+
+    forceClose(socketB);
+  });
+
+  it('does not deliver chat:message to sockets in a different room', async () => {
+    const agentA = request.agent(app);
+    const signupA = await agentA.post('/auth/signup').send(userA);
+    const cookieA = signupA.headers['set-cookie'][0];
+    const roomOneRes = await agentA.post('/rooms').send({ name: 'Room One' });
+    const roomOne = roomOneRes.body.room._id;
+
+    const agentB = request.agent(app);
+    const signupB = await agentB.post('/auth/signup').send(userB);
+    const cookieB = signupB.headers['set-cookie'][0];
+    const roomTwoRes = await agentB.post('/rooms').send({ name: 'Room Two' });
+    const roomTwo = roomTwoRes.body.room._id;
+
+    const socketB = await connectSocket(cookieB, roomTwo);
+
+    let leaked = null;
+    socketB.on('chat:message', (payload) => {
+      leaked = payload;
+    });
+
+    await agentA
+      .post(`/rooms/${roomOne}/messages`)
+      .send({ body: 'should stay in room one' });
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(leaked).toBeNull();
+
+    forceClose(socketB);
   });
 });

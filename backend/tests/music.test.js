@@ -647,3 +647,41 @@ describe('PATCH /rooms/:roomId/music/playback', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('Cross-room music isolation', () => {
+  it('keeps queue state and broadcasts isolated between rooms', async () => {
+    const {
+      socket: socketOne,
+      agent: agentA,
+      roomId: roomOne,
+    } = await createRoomAndConnect(userA);
+
+    const {
+      socket: socketTwo,
+      agent: agentB,
+      roomId: roomTwo,
+    } = await createRoomAndConnect(userB);
+
+    let leakedAdd = null;
+    socketTwo.on('music:track_added', (payload) => {
+      leakedAdd = payload;
+    });
+
+    await agentA
+      .post(`/rooms/${roomOne}/music/queue`)
+      .send({ trackId: trackA.trackId, uri: trackA.uri });
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(leakedAdd).toBeNull();
+
+    const queueOne = await agentA.get(`/rooms/${roomOne}/music/queue`);
+    const queueTwo = await agentB.get(`/rooms/${roomTwo}/music/queue`);
+
+    expect(queueOne.body.currentTrack.trackId).toBe(trackA.trackId);
+    expect(queueTwo.body.currentTrack).toBeNull();
+    expect(queueTwo.body.queue).toEqual([]);
+
+    forceClose(socketOne);
+    forceClose(socketTwo);
+  });
+});

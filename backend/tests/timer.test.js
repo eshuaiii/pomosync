@@ -580,3 +580,43 @@ describe('hostControlsTimer room setting', () => {
     expect(res.body.error.code).toBe('HOST_CONTROLS_TIMER');
   });
 });
+
+describe('Cross-room timer isolation', () => {
+  it('keeps timer state and broadcasts isolated between rooms', async () => {
+    const {
+      socket: socketOne,
+      agent: agentA,
+      roomId: roomOne,
+    } = await createRoomAndConnect(userA);
+
+    const {
+      socket: socketTwo,
+      agent: agentB,
+      roomId: roomTwo,
+    } = await createRoomAndConnect(userB);
+
+    let leakedStart = null;
+    socketTwo.on('timer:started', (payload) => {
+      leakedStart = payload;
+    });
+
+    await agentA
+      .patch(`/rooms/${roomOne}/timer`)
+      .send({ action: 'start', mode: 'break' });
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(leakedStart).toBeNull();
+
+    const roomOneTimer = await agentA.get(`/rooms/${roomOne}/timer`);
+    const roomTwoTimer = await agentB.get(`/rooms/${roomTwo}/timer`);
+
+    expect(roomOneTimer.body.isRunning).toBe(true);
+    expect(roomOneTimer.body.mode).toBe('break');
+    expect(roomTwoTimer.body.isRunning).toBe(false);
+    expect(roomTwoTimer.body.mode).toBe('focus');
+    expect(roomTwoTimer.body.remainingSeconds).toBe(FOCUS_DURATION_SECONDS);
+
+    forceClose(socketOne);
+    forceClose(socketTwo);
+  });
+});
