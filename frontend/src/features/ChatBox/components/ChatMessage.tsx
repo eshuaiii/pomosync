@@ -1,27 +1,45 @@
 import "./ChatMessage.css";
 import testAvatar from "@/assets/test.png";
+import type { ChatMessage as ChatMessageType } from "@/types/ChatMessage";
 
 interface ChatMessageProps {
-  isOwner?: boolean; // prolly remove
+  message: ChatMessageType;
+  isOwn?: boolean;
 }
 
-export default function ChatMessage({ isOwner = true }: ChatMessageProps) {
+function formatTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  const day = date.toLocaleDateString();
+  const time = date.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return `${day} • ${time}`;
+}
+
+export default function ChatMessage({ message, isOwn = false }: ChatMessageProps) {
+  const { user, body, createdAt } = message;
+  const displayName = isOwn ? "You" : user.name ?? user.username ?? "Unknown";
+
   return (
-    <div className={`message`}>
-      <img className="message__avatar" src={testAvatar} alt="" />
+    <div className={`message${isOwn ? " message--own" : ""}`}>
+      <img
+        className="message__avatar"
+        src={user.profilePhoto ?? testAvatar}
+        alt={displayName}
+      />
 
       <div className="message__content">
         <div className="message__header">
-          <span className="message__author">Leo Shang</span>
+          <span className="message__author">{displayName}</span>
 
-          <span className="message__time">6/1/2026 • 8:45 PM</span>
+          <span className="message__time">{formatTimestamp(createdAt)}</span>
         </div>
 
-        <p className="message__text">
-          Today I wanted to eat a croissant. So I went to a place that sells a
-          croissant and then I bought the croissant. I went back home and ate my
-          croissant.
-        </p>
+        <p className="message__text">{body}</p>
       </div>
     </div>
   );
