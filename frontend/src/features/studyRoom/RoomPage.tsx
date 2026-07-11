@@ -4,6 +4,7 @@ import { Navigate, useParams } from "react-router";
 import { CallSidebar } from "../CallSidebar/CallSidebar";
 import PomoTimer from "../PomoTimer/PomoTimer";
 import TaskBoard from "../TaskBoard/TaskBoard";
+import ChatBox from "@/features/ChatBox/ChatBox";
 import ShareRoomCard from "./components/ShareRoom/ShareRoomCard";
 import { useStudyRoomSync } from "./hooks/useStudyRoomSync";
 import { logoutUser } from "../Auth/services/authSlice";
@@ -52,6 +53,7 @@ export default function RoomPage() {
       <PomoTimer />
       <SpotifyPlayer />
       <TaskBoard />
+      <ChatBox />
       {shareRoomCard && <ShareRoomCard roomCode={roomCode} onDone={() => setShareRoomCard(false)}/>}
     </>
   );
