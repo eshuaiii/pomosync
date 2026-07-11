@@ -109,6 +109,8 @@ async function addTrack(roomId, track, userId) {
   await ensureLoaded(roomId);
   const state = roomQueues.get(roomId);
   if (!state) throw new Error('Queue state not found for room ' + roomId);
+  console.log('TRACK');
+  console.log(track);
 
   state.tracks.push({
     trackId: track.trackId,

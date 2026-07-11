@@ -36,12 +36,11 @@ router.post('/queue', async (req, res, next) => {
     let trackMeta = { trackId, uri, title: '', artist: '', albumImage: null };
     try {
       const accessToken = await spotify.getValidAccessToken(req.user);
-      const results = await spotify.searchTracks(accessToken, trackId);
-      const found = results.find((t) => t.trackId === trackId);
-      if (found) trackMeta = found;
-    } catch (_) {
-      // non-fatal, use bare trackMeta if Spotify lookup fails
-    }
+      const results = await spotify.getTrack(accessToken, trackId);
+      if (results) {
+        trackMeta = results;
+      }
+    } catch (_) {}
 
     const queue = await musicService.addTrack(
       req.params.roomId,

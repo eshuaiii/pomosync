@@ -10,7 +10,9 @@ const SPOTIFY_ACCOUNTS = 'https://accounts.spotify.com';
 function getEncryptionKey() {
   const hex = process.env.SPOTIFY_TOKEN_KEY;
   if (!hex || hex.length !== 64) {
-    throw new Error('SPOTIFY_TOKEN_KEY must be a 64-character hex string (32 bytes)');
+    throw new Error(
+      'SPOTIFY_TOKEN_KEY must be a 64-character hex string (32 bytes)'
+    );
   }
   return Buffer.from(hex, 'hex');
 }
@@ -19,7 +21,10 @@ function encrypt(text) {
   const key = getEncryptionKey();
   const iv = crypto.randomBytes(16);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-  const encrypted = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
+  const encrypted = Buffer.concat([
+    cipher.update(text, 'utf8'),
+    cipher.final(),
+  ]);
   const authTag = cipher.getAuthTag();
   return `${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted.toString('hex')}`;
 }
@@ -29,7 +34,11 @@ function decrypt(stored) {
   const [ivHex, authTagHex, encryptedHex] = stored.split(':');
   if (!ivHex || !authTagHex || !encryptedHex) return null;
   const key = getEncryptionKey();
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivHex, 'hex'));
+  const decipher = crypto.createDecipheriv(
+    'aes-256-gcm',
+    key,
+    Buffer.from(ivHex, 'hex')
+  );
   decipher.setAuthTag(Buffer.from(authTagHex, 'hex'));
   const decrypted = Buffer.concat([
     decipher.update(Buffer.from(encryptedHex, 'hex')),
@@ -77,7 +86,9 @@ async function exchangeCode(code) {
 
   const data = await res.json();
   if (!res.ok) {
-    const err = new Error(data.error_description || 'Failed to exchange Spotify code');
+    const err = new Error(
+      data.error_description || 'Failed to exchange Spotify code'
+    );
     err.status = res.status;
     throw err;
   }
@@ -117,7 +128,9 @@ async function refreshAccessToken(encryptedRefreshToken) {
 
   const data = await res.json();
   if (!res.ok) {
-    const err = new Error(data.error_description || 'Failed to refresh Spotify token');
+    const err = new Error(
+      data.error_description || 'Failed to refresh Spotify token'
+    );
     err.status = res.status;
     throw err;
   }
@@ -143,7 +156,9 @@ async function getValidAccessToken(user) {
     return decrypt(user.spotifyAccessToken);
   }
 
-  const { accessToken, expiresIn } = await refreshAccessToken(user.spotifyRefreshToken);
+  const { accessToken, expiresIn } = await refreshAccessToken(
+    user.spotifyRefreshToken
+  );
   const expiresAt = new Date(Date.now() + expiresIn * 1000);
 
   await user.updateOne({
@@ -227,6 +242,25 @@ async function skipToNext(accessToken) {
   });
 }
 
+async function getTrack(accessToken, trackId) {
+  const res = await fetch(`${SPOTIFY_API}/tracks/${trackId}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error?.message || 'Spotify get track failed');
+  }
+
+  return {
+    trackId: data.id,
+    title: data.name,
+    artist: data.artists.map((a) => a.name).join(', '),
+    albumImage: data.album.images[0]?.url || null,
+    uri: data.uri,
+  };
+}
+
 module.exports = {
   encrypt,
   decrypt,
@@ -238,4 +272,5 @@ module.exports = {
   play,
   pause,
   skipToNext,
+  getTrack,
 };
