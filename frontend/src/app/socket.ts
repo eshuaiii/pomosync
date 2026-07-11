@@ -1,5 +1,4 @@
 import { io, type Socket } from "socket.io-client";
-import { BASE_API_URL } from "@/shared/utils/apiUtils";
 
 let socket: Socket | null = null;
 let currentRoomId: string | null = null;
@@ -14,7 +13,7 @@ export function connectSocket(roomId: string): Socket {
   }
 
   currentRoomId = roomId;
-  socket = io(BASE_API_URL, {
+  socket = io(window.location.origin, {
     withCredentials: true,
     autoConnect: true,
     query: { roomId },
