@@ -14,8 +14,44 @@ An online study platform where you study in a virtual room with friends. Users c
 
 1. Inside of `backend`, make a copy of `.env.example` and rename it to `.env`
 2. Replace the API keys with the ones provided to you on Canvas.
+3. **If you have run this Docker instance before:** There have been changes to our data structures requiring a reset of our containers. From root directory, run: `docker compose down -v`.
 3. From root directory, run: `docker compose up --build`
 4. Navigate to http://127.0.0.1:5173
+
+# Milestone 3: Alpha Release
+
+For M3, we ensured that primary features revolving around collaborative studying are working. This includes multi-room support, text chat, and adjusting room settings. UI polish and lower priority features, like user profile and leaderboards, will come in later releases. We are currently re-evaluating Spotify shared queue to find a more inclusive alternative (e.g. YouTube), and will push this release to Beta as well.
+
+In this milestone, users are able to log in and signup and stay logged in with a login session (standard feature). Users can create or join a room, view a list of rooms that they are currently in, and quickly rejoin a room they were last part of (non-trivial + standard feature). They are also able to add and complete tasks on their own task board and view synced tasks that others have added to their boards (non-trivial feature). Users can start and stop a synced Pomodoro timer, switch between Study/Focus modes, and change the length of the Focus and Short Break times (non-trivial feature). Users can communicate through live text and audio chat (non-trivial + standard feature). Scaffolding for music still exists from M2, but is not yet fully implemented - shared music queue, profile, leaderboard, and overall UI fixes are deferred to next milestones.
+
+## Milestone 3 Functionality
+
+### Non-trivial features
+
+| Feature | Status | Notes | How to use it|
+|---------|--------|-------|--------------|
+| Real-time sync: participants | Completed (backend + frontend) | Participants show up as new task boards when joining and disappear when leaving through Socket.IO.| After creating two new accounts using two seperate types of browsers, logging in, and joining the same room, the todo lists for the respective users will appear.|
+| Real-time sync: timer | Completed (backend + frontend) | Timer functionality (start/stop, focus/break, adjust timer length) sync across users using Socket.IO. Missing setting to change long timer. | Click Start/Stop in timer widget and it syncs across all users. Use Settings to change the length of timer. |
+| Real-time sync: tasks | Completed (backend + frontend) | Basic task functionality (add task, complete task) sync across users using Socket.IO which met the goals for M2. Can add UI polish, edit task, delete functionality, as well as feature to keep completed tasks visible. | Add/complete tasks and its updates reflect across all users. |
+| Real-time sync: text chat | Mostly completed (backend + frontend) | Text chat functionality works, users can message and all users will receive message indicating sender, time sent, and message. Need to add unification of audio chat inide of text chat. | Once in a room, open the chat and send messages. |
+| Live audio chat | Mostly completed (backend + frontend) | LiveKit join/mute/leave works. Audio can be heard across joined users. Missing additional presence functionality (like deafen). | Join room and enable mic to speak with others. When speaking, avatars should light up |
+| Music synchronization | Partial | Spotify API connections complete, shared queue in progress. Frontend music player only displays current music playback and controls. Although shared queue is not yet usable, it remains a lower priority and will be completed in Beta. | Connect Spotify in a room and play music |
+| Concurrent room architecture | Complete (backend + frontend) | Multi-room architecture is in place in the app. Users can join and create multiple rooms and switch between rooms. All room data, like tasks and chat, are isolated to a room. | On the home page, create multiple rooms and switch between them. |
+
+### Standard features
+
+| Feature | Status | Notes | How to use it|
+|---------|--------|-------|--------------|
+| Login and sign up | Complete | Data persistency and authentication through login is complete | Register a new account on the signup page. Open a second browser or incognito window to log in with a separate account. |
+| Session management | Complete | Session restore and logout works. | Login once and refresh page to see that it keeps session active |
+| Study room dashboard | Partial | Basic cards for Timer + task view/create + chat + voice call completed. Buttons for sharing, settings, and logout/exit are also added to the UI. Layouts and designs are categorized as polish and can be done in next milestones. | Follow instructions mentioned in the non trivial features for the various features of the study room dashboard |
+| Profile editing | Not started | | |
+| Room sharing (create/join/sharing link) | Mostly completed (backend + frontend) | Users can share a room code to others to join the room. Will add link functionality in next release. | Create a room, then press Share. Copy the code, and join using a different account. |
+| Points and leaderboard | Not started | | |
+
+### Test Plan
+
+Find it under /doc: [M3 Test Plan](doc/m3-test-plan.md)
 
 # Milestone 2: MVP Prototype
 
@@ -50,4 +86,4 @@ At its current MVP stage, users are able to log in and signup, stay logged in wi
 
 ### Test Plan
 
-Find it under /doc: [Test Plan](doc/test-plan.md)
+Find it under /doc: [M2 Test Plan](doc/m2-test-plan.md)
