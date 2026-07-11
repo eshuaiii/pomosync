@@ -11,6 +11,7 @@ import { logoutUser } from "../Auth/services/authSlice";
 import Button from "@/shared/components/buttons/Button";
 import { useNavigate } from "react-router";
 import { useState } from "react";
+import { leaveRoom } from "./services/studyRoomApi";
 
 export default function RoomPage() {
   const { roomId } = useParams();
@@ -26,8 +27,22 @@ export default function RoomPage() {
     return <Navigate to="/" />;
   }
 
+  const handleLeaveRoom = async () => { // Add to slice later
+    if (!roomId) return;
+  
+    try {
+      await leaveRoom(roomId);
+      navigate("/")
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   return (
     <>
+      <Button onClick={() =>  navigate("/")}>
+        Leave Session
+      </Button>
       <div
         style={{
           position: "fixed",
