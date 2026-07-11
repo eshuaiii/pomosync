@@ -1,12 +1,24 @@
 .chat-box {
-    width: 450px;
-    height: 700px;
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    z-index: 100;
+
+    width: 340px;
+    height: 480px;
+    max-height: calc(100vh - 2rem);
+
     display: flex;
     flex-direction: column;
     background: white;
     border: 1px solid #cfcfcf;
     border-radius: 1rem;
     overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.chat-box--minimized {
+    height: auto;
 }
 
 .chat-box__messages {
