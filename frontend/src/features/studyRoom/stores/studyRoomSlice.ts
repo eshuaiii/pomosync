@@ -5,60 +5,47 @@ import {
 } from "@reduxjs/toolkit";
 
 import type { Participant } from "@/types/Room";
-import type { TimerMode, TimerState } from "@/types/Timer";
-import { getRoom, listRooms, updateTimer } from "../services/studyRoomApi";
+import {
+  createRoom,
+  getRoom,
+  joinRoom,
+} from "../services/studyRoomApi";
 
 type StudyRoomState = {
   roomId: string | null;
   roomName: string | null;
+  roomCode: string | null;
   participants: Participant[];
-  timer: TimerState | null;
-  timerExpired: boolean;
 };
 
 const initialState: StudyRoomState = {
   roomId: null,
   roomName: null,
+  roomCode: null,
   participants: [],
-  timer: null,
-  timerExpired: false,
 };
+
+// HomePage uses this, then navigates to /room/:roomId.
+export const joinStudyRoom = createAsyncThunk(
+  "studyRoom/joinStudyRoom",
+  async (code: string) => {
+    return await joinRoom(code);
+  }
+);
+
+// TODO: be able to handle name of room
+export const createStudyRoom = createAsyncThunk(
+  "studyRoom/createStudyRoom",
+  async () => {
+    return await createRoom();
+  }
+);
 
 export const loadStudyRoom = createAsyncThunk(
   "studyRoom/loadStudyRoom",
-  async () => {
-    const rooms = await listRooms();
-    const room = await getRoom(rooms[0].roomId);
+  async (roomId: string) => {
+    const room = await getRoom(roomId);
     return room;
-  }
-);
-
-export const startTimer = createAsyncThunk(
-  "studyRoom/startTimer",
-  async (args: { roomId: string; mode?: TimerMode }) => {
-    return await updateTimer(args.roomId, "start", args.mode);
-  }
-);
-
-export const pauseTimer = createAsyncThunk(
-  "studyRoom/pauseTimer",
-  async (roomId: string) => {
-    return await updateTimer(roomId, "pause");
-  }
-);
-
-export const resetTimer = createAsyncThunk(
-  "studyRoom/resetTimer",
-  async (roomId: string) => {
-    return await updateTimer(roomId, "reset");
-  }
-);
-
-export const switchTimerMode = createAsyncThunk(
-  "studyRoom/switchTimerMode",
-  async (args: { roomId: string; mode: TimerMode }) => {
-    await updateTimer(args.roomId, "start", args.mode);
-    return await updateTimer(args.roomId, "pause");
   }
 );
 
@@ -75,16 +62,6 @@ const studyRoomSlice = createSlice({
   name: "studyRoom",
   initialState,
   reducers: {
-    clearTimerExpired(state) {
-      state.timerExpired = false;
-    },
-    socketTimerState(state, action: PayloadAction<TimerState>) {
-      state.timer = action.payload;
-    },
-    socketTimerExpired(state, action: PayloadAction<TimerState>) {
-      state.timer = action.payload;
-      state.timerExpired = true;
-    },
     socketParticipants(
       state,
       action: PayloadAction<{
@@ -113,39 +90,16 @@ const studyRoomSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    builder
-      .addCase(loadStudyRoom.fulfilled, (state, action) => {
-        state.roomId = action.payload.roomId;
-        state.roomName = action.payload.name;
-        state.participants = action.payload.participants;
-        state.timer = action.payload.timerState;
-        state.timerExpired = false;
-      })
-      .addCase(startTimer.fulfilled, (state, action) => {
-        state.timer = action.payload;
-        state.timerExpired = false;
-      })
-      .addCase(pauseTimer.fulfilled, (state, action) => {
-        state.timer = action.payload;
-      })
-      .addCase(resetTimer.fulfilled, (state, action) => {
-        state.timer = action.payload;
-        state.timerExpired = false;
-      })
-      .addCase(switchTimerMode.fulfilled, (state, action) => {
-        state.timer = action.payload;
-        state.timerExpired = false;
-      });
+    builder.addCase(loadStudyRoom.fulfilled, (state, action) => {
+      state.roomId = action.payload.room._id;
+      state.roomName = action.payload.room.name;
+      state.roomCode = action.payload.room.code;
+      state.participants = action.payload.members.map(normalizeParticipant);
+    });
   },
 });
 
-export const {
-  clearTimerExpired,
-  socketTimerState,
-  socketTimerExpired,
-  socketParticipants,
-  socketUserJoined,
-  socketUserLeft,
-} = studyRoomSlice.actions;
+export const { socketParticipants, socketUserJoined, socketUserLeft } =
+  studyRoomSlice.actions;
 
 export default studyRoomSlice.reducer;

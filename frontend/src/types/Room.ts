@@ -1,4 +1,10 @@
-import type { TimerState } from "./Timer";
+export type Role = "host" | "participant";
+
+export type Settings = {
+  hostControlsTimer: boolean;
+  musicSyncEnabled: boolean;
+};
+
 
 export type Participant = {
   userId: string;
@@ -7,17 +13,18 @@ export type Participant = {
   profilePhoto: string | null;
 };
 
-export type RoomSummary = {
-  roomId: string;
+export type RoomDetails = {
+  _id: string;
   name: string;
+  code: string;
+  hostId: Participant;
   isActive: boolean;
-  participantCount: number;
+  settings: Settings;
 };
 
-export type RoomDetails = {
-  roomId: string;
-  name: string;
-  isActive: boolean;
-  participants: Participant[];
-  timerState: TimerState;
+
+export type RoomFullDetails = {
+  room: RoomDetails;
+  members: Participant[];
+  role: Role;
 };

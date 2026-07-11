@@ -1,23 +1,12 @@
 const MusicQueue = require('../models/MusicQueue');
-const { MVP_ROOM_ID } = require('./room');
 
-// In-memory queue state for the single MVP room.
 let io = null;
-let state = null;
 
-async function init(ioInstance) {
+// per-room in-memory state
+const roomQueues = new Map();
+
+function setIo(ioInstance) {
   io = ioInstance;
-  await reload();
-}
-
-async function reload() {
-  const doc = await MusicQueue.ensureDefault(MVP_ROOM_ID);
-  state = {
-    roomId: doc.roomId,
-    tracks: doc.tracks.map(toTrackObject),
-    currentIndex: doc.currentIndex,
-    isPlaying: doc.isPlaying,
-  };
 }
 
 function toTrackObject(t) {
@@ -32,14 +21,17 @@ function toTrackObject(t) {
   };
 }
 
-function toResponse() {
+function toResponse(roomId) {
+  const state = roomQueues.get(roomId);
+  if (!state) return null;
+
   const current =
     state.currentIndex >= 0 && state.currentIndex < state.tracks.length
       ? state.tracks[state.currentIndex]
       : null;
 
   return {
-    roomId: state.roomId,
+    roomId,
     currentTrack: current
       ? {
           trackId: current.trackId,
@@ -62,9 +54,12 @@ function toResponse() {
   };
 }
 
-async function persist() {
+async function persist(roomId) {
+  const state = roomQueues.get(roomId);
+  if (!state) return;
+
   await MusicQueue.findOneAndUpdate(
-    { roomId: MVP_ROOM_ID },
+    { roomId },
     {
       tracks: state.tracks,
       currentIndex: state.currentIndex,
@@ -73,13 +68,48 @@ async function persist() {
   );
 }
 
-function broadcast(event) {
+function broadcast(roomId, event) {
   if (io) {
-    io.to(MVP_ROOM_ID).emit(event, toResponse());
+    io.to(roomId).emit(event, toResponse(roomId));
   }
 }
 
-async function addTrack(track, userId) {
+async function ensureLoaded(roomId) {
+  if (roomQueues.has(roomId)) return;
+
+  const doc = await MusicQueue.findOne({ roomId });
+
+  roomQueues.set(roomId, {
+    tracks: doc ? doc.tracks.map(toTrackObject) : [],
+    currentIndex: doc ? doc.currentIndex : -1,
+    isPlaying: doc ? doc.isPlaying : false,
+  });
+}
+
+function unload(roomId) {
+  roomQueues.delete(roomId);
+}
+
+async function getQueue(roomId) {
+  await ensureLoaded(roomId);
+  return toResponse(roomId);
+}
+
+function getCurrentTrack(roomId) {
+  const state = roomQueues.get(roomId);
+  if (!state) return null;
+
+  if (state.currentIndex >= 0 && state.currentIndex < state.tracks.length) {
+    return state.tracks[state.currentIndex];
+  }
+  return null;
+}
+
+async function addTrack(roomId, track, userId) {
+  await ensureLoaded(roomId);
+  const state = roomQueues.get(roomId);
+  if (!state) throw new Error('Queue state not found for room ' + roomId);
+
   state.tracks.push({
     trackId: track.trackId,
     title: track.title,
@@ -94,12 +124,16 @@ async function addTrack(track, userId) {
     state.currentIndex = 0;
   }
 
-  await persist();
-  broadcast('music:track_added');
-  return toResponse();
+  await persist(roomId);
+  broadcast(roomId, 'music:track_added');
+  return toResponse(roomId);
 }
 
-async function removeTrack(trackId) {
+async function removeTrack(roomId, trackId) {
+  await ensureLoaded(roomId);
+  const state = roomQueues.get(roomId);
+  if (!state) throw new Error('Queue state not found for room ' + roomId);
+
   const idx = state.tracks.findIndex((t) => t.trackId === trackId);
   if (idx === -1) {
     const err = new Error('Track not found in queue');
@@ -118,12 +152,16 @@ async function removeTrack(trackId) {
     state.currentIndex = Math.min(state.currentIndex, state.tracks.length - 1);
   }
 
-  await persist();
-  broadcast('music:track_removed');
-  return toResponse();
+  await persist(roomId);
+  broadcast(roomId, 'music:track_removed');
+  return toResponse(roomId);
 }
 
-async function reorder(orderedTrackIds) {
+async function reorder(roomId, orderedTrackIds) {
+  await ensureLoaded(roomId);
+  const state = roomQueues.get(roomId);
+  if (!state) throw new Error('Queue state not found for room ' + roomId);
+
   const existing = new Set(state.tracks.map((t) => t.trackId));
   const incoming = new Set(orderedTrackIds);
 
@@ -154,26 +192,27 @@ async function reorder(orderedTrackIds) {
     );
   }
 
-  await persist();
-  broadcast('music:queue_updated');
-  return toResponse();
+  await persist(roomId);
+  broadcast(roomId, 'music:queue_updated');
+  return toResponse(roomId);
 }
 
-async function setPlayback(isPlaying) {
+async function setPlayback(roomId, isPlaying) {
+  await ensureLoaded(roomId);
+  const state = roomQueues.get(roomId);
+  if (!state) throw new Error('Queue state not found for room ' + roomId);
+
   state.isPlaying = isPlaying;
-  await persist();
-  broadcast('music:playback_updated');
-  return toResponse();
+  await persist(roomId);
+  broadcast(roomId, 'music:playback_updated');
+  return toResponse(roomId);
 }
 
-function getCurrentTrack() {
-  if (state.currentIndex >= 0 && state.currentIndex < state.tracks.length) {
-    return state.tracks[state.currentIndex];
-  }
-  return null;
-}
+async function skipToNext(roomId) {
+  await ensureLoaded(roomId);
+  const state = roomQueues.get(roomId);
+  if (!state) throw new Error('Queue state not found for room ' + roomId);
 
-async function skipToNext() {
   if (state.tracks.length === 0) {
     state.currentIndex = -1;
     state.isPlaying = false;
@@ -184,19 +223,26 @@ async function skipToNext() {
     state.isPlaying = false;
   }
 
-  await persist();
-  broadcast('music:playback_updated');
-  return toResponse();
+  await persist(roomId);
+  broadcast(roomId, 'music:playback_updated');
+  return toResponse(roomId);
+}
+
+function reset() {
+  roomQueues.clear();
 }
 
 module.exports = {
-  init,
-  reload,
-  toResponse,
+  setIo,
+  getQueue,
   getCurrentTrack,
   addTrack,
   removeTrack,
   reorder,
   setPlayback,
   skipToNext,
+  ensureLoaded,
+  unload,
+  toResponse,
+  reset,
 };

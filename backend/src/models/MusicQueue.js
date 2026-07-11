@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const { MVP_ROOM_ID } = require('../realtime/room');
 
 const trackSchema = new mongoose.Schema(
   {
@@ -20,7 +19,12 @@ const trackSchema = new mongoose.Schema(
 
 const musicQueueSchema = new mongoose.Schema(
   {
-    roomId: { type: String, required: true, unique: true },
+    roomId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Room',
+      required: true,
+      unique: true,
+    },
     tracks: { type: [trackSchema], default: [] },
     currentIndex: { type: Number, default: -1 },
     isPlaying: { type: Boolean, default: false },
@@ -28,19 +32,13 @@ const musicQueueSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-musicQueueSchema.statics.ensureDefault = async function (roomId = MVP_ROOM_ID) {
-  return this.findOneAndUpdate(
-    { roomId },
-    {
-      $setOnInsert: {
-        roomId,
-        tracks: [],
-        currentIndex: -1,
-        isPlaying: false,
-      },
-    },
-    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
-  );
+musicQueueSchema.statics.createForRoom = async function (roomId) {
+  return this.create({
+    roomId,
+    tracks: [],
+    currentIndex: -1,
+    isPlaying: false,
+  });
 };
 
 module.exports = mongoose.model('MusicQueue', musicQueueSchema);

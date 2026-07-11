@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { getTasks, createTask, updateTask, deleteTask } from "./TaskBoardApi";
 import type { UserTask, Task } from "@/types/Task";
+import { requireRoomId } from "@/shared/utils/apiUtils";
 
 interface TaskState {
   UserTasks: UserTask[];
@@ -15,14 +16,16 @@ const initialState: TaskState = {
 };
 
 // Thunks
-export const loadTasks = createAsyncThunk("tasks/loadTasks", async () => {
-  return await getTasks();
+export const loadTasks = createAsyncThunk("tasks/loadTasks", async (_, { getState }) => {
+  const roomId = requireRoomId(getState);
+  return await getTasks(roomId);
 });
 
 export const addTask = createAsyncThunk(
   "tasks/addTask",
-  async (args: { title: string; description?: string; priority?: string }) => {
-    return await createTask(args.title, args.description, args.priority);
+  async (args: { title: string; description?: string; priority?: string }, { getState }) => {
+    const roomId = requireRoomId(getState);
+    return await createTask(roomId, args.title, args.description, args.priority);
   }
 );
 
@@ -37,16 +40,18 @@ export const editTask = createAsyncThunk(
       priority: string;
       isCurrent: boolean;
     }>;
-  }) => {
-    return await updateTask(args.taskId, args.updates);
+  }, { getState }) => {
+    const roomId = requireRoomId(getState);
+    return await updateTask(roomId, args.taskId, args.updates);
   }
 );
 
 export const removeTask = createAsyncThunk(
   "tasks/removeTask",
-  async (taskId: string) => {
-    await deleteTask(taskId);
-    return taskId;
+  async (args: { taskId: string }, { getState }) => {
+    const roomId = requireRoomId(getState);
+    await deleteTask(roomId, args.taskId);
+    return args.taskId;
   }
 );
 

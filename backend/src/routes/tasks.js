@@ -2,14 +2,15 @@ const express = require('express');
 const Task = require('../models/Task');
 const User = require('../models/User');
 const { requireAuth } = require('../middleware/auth');
-const { MVP_ROOM_ID } = require('../realtime/room');
+const { requireRoomMember } = require('../middleware/room');
 const { getActiveUserIds } = require('../realtime/presence');
 
-const router = express.Router();
+const router = express.Router({ mergeParams: true }); // mergeParams to access :roomId
 
 router.use(requireAuth);
+router.use(requireRoomMember);
 
-// POST /tasks
+// POST /rooms/:roomId/tasks
 // creates a task, auto-assigned to the current user
 // broadcasts task:created to the room
 router.post('/', async (req, res, next) => {
@@ -26,6 +27,7 @@ router.post('/', async (req, res, next) => {
     }
 
     const task = await Task.create({
+      roomId: req.params.roomId,
       userId: req.user._id,
       title: title.trim(),
       description: description?.trim() || '',
@@ -34,8 +36,9 @@ router.post('/', async (req, res, next) => {
 
     const io = req.app.get('io');
     if (io) {
-      io.to(MVP_ROOM_ID).emit('task:created', {
+      io.to(req.params.roomId).emit('task:created', {
         taskId: task._id,
+        roomId: task.roomId,
         userId: task.userId,
         title: task.title,
         description: task.description,
@@ -53,17 +56,17 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// GET /tasks
+// GET /rooms/:roomId/tasks
 // returns active users and their tasks, grouped by user
 // includes empty-state for users without tasks
-// TODO: add roomId filtering for multi-rooms
 router.get('/', async (req, res, next) => {
   try {
-    const activeIds = getActiveUserIds();
+    const { roomId } = req.params;
+    const activeIds = getActiveUserIds(roomId);
 
     const [activeUsers, tasks] = await Promise.all([
       User.find({ _id: { $in: activeIds } }, 'name username profilePhoto'),
-      Task.find({}).sort({ createdAt: 1 }),
+      Task.find({ roomId }).sort({ createdAt: 1 }),
     ]);
 
     const tasksByUser = {};
@@ -96,14 +99,17 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// PATCH /tasks/:taskId
+// PATCH /rooms/:roomId/tasks/:taskId
 // updates a task, only if it belongs to the current user
 router.patch('/:taskId', async (req, res, next) => {
   try {
-    const { taskId } = req.params;
     const { title, description, status, isCurrent, priority } = req.body;
 
-    const task = await Task.findById(taskId);
+    const task = await Task.findOne({
+      _id: req.params.taskId,
+      roomId: req.params.roomId,
+    });
+
     if (!task) {
       return res.status(404).json({
         error: {
@@ -132,7 +138,7 @@ router.patch('/:taskId', async (req, res, next) => {
 
     const io = req.app.get('io');
     if (io) {
-      io.to(MVP_ROOM_ID).emit('task:updated', {
+      io.to(req.params.roomId).emit('task:updated', {
         taskId: task._id,
         userId: task.userId,
         title: task.title,
@@ -151,13 +157,15 @@ router.patch('/:taskId', async (req, res, next) => {
   }
 });
 
-// DELETE /tasks/:taskId
+// DELETE /rooms/:roomId/tasks/:taskId
 // deletes a task, only if it belongs to the current user
 router.delete('/:taskId', async (req, res, next) => {
   try {
-    const { taskId } = req.params;
+    const task = await Task.findOne({
+      _id: req.params.taskId,
+      roomId: req.params.roomId,
+    });
 
-    const task = await Task.findById(taskId);
     if (!task) {
       return res.status(404).json({
         error: {
@@ -180,7 +188,7 @@ router.delete('/:taskId', async (req, res, next) => {
 
     const io = req.app.get('io');
     if (io) {
-      io.to(MVP_ROOM_ID).emit('task:deleted', {
+      io.to(req.params.roomId).emit('task:deleted', {
         taskId: task._id,
         userId: task.userId,
       });

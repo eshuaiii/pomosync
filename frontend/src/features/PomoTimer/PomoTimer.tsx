@@ -8,37 +8,35 @@ import {
   resetTimer,
   startTimer,
   switchTimerMode,
-} from "@/features/studyRoom/stores/studyRoomSlice";
-import {
-  formatTimerMode,
-  formatTimerSeconds,
-} from "@/features/studyRoom/utils/formatData";
+} from "./services/PomoTimerSlice";
+import { formatTimerMode, formatTimerSeconds } from "../../shared/utils/formatTimer";
+import { usePomoTimerSync } from "./hooks/usePomoTimerSync";
 import type { TimerMode } from "@/types/Timer";
 
 export default function PomoTimer() {
+  usePomoTimerSync();
   const dispatch = useAppDispatch();
-  const { roomId, timer, timerExpired } = useAppSelector((s) => s.studyRoom);
+  const { timer, timerExpired } = useAppSelector((s) => s.pomoTimer);
 
   const handleStartPause = () => {
-    if (!roomId || !timer) return;
+    if (!timer) return;
 
     if (timer.isRunning) {
-      dispatch(pauseTimer(roomId));
+      dispatch(pauseTimer());
     } else {
-      dispatch(startTimer({ roomId }));
+      dispatch(startTimer(undefined));
     }
   };
 
   const handleReset = () => {
-    if (!roomId) return;
     dispatch(clearTimerExpired());
-    dispatch(resetTimer(roomId));
+    dispatch(resetTimer());
   };
 
   const handleModeChange = (mode: TimerMode) => {
-    if (!roomId || !timer || timer.isRunning || timer.mode === mode) return;
+    if (!timer || timer.isRunning || timer.mode === mode) return;
     dispatch(clearTimerExpired());
-    dispatch(switchTimerMode({ roomId, mode }));
+    dispatch(switchTimerMode(mode));
   };
 
   if (!timer) {

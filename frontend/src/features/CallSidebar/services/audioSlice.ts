@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { fetchAudioToken } from "./audioApi";
+import { requireRoomId } from "@/shared/utils/apiUtils";
 
 export interface AudioParticipantState {
   userId: string;
@@ -31,10 +32,10 @@ const initialState: AudioState = {
 
 export const fetchToken = createAsyncThunk(
   "audio/fetchToken",
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
     try {
-      const tokenResponse = await fetchAudioToken();
-      return tokenResponse;
+      const roomId = requireRoomId(getState);
+      return await fetchAudioToken(roomId);
     } catch (error: any) {
       return rejectWithValue(error.message);
     }

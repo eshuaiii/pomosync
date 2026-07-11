@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
+const request = require('supertest');
 
 let mongoServer;
 
@@ -23,4 +24,25 @@ async function clearCollections() {
   }
 }
 
-module.exports = { setupTestDB, teardownTestDB, clearCollections };
+async function createRoomAsUser(app, userPayload) {
+  const agent = request.agent(app);
+  await agent.post('/auth/signup').send(userPayload);
+  const roomRes = await agent.post('/rooms').send({ name: 'Test Room' });
+  const roomId = roomRes.body.room._id;
+  return { agent, roomId };
+}
+
+async function joinRoomAsUser(app, userPayload, roomCode) {
+  const agent = request.agent(app);
+  await agent.post('/auth/signup').send(userPayload);
+  await agent.post('/rooms/join').send({ code: roomCode });
+  return agent;
+}
+
+module.exports = {
+  setupTestDB,
+  teardownTestDB,
+  clearCollections,
+  createRoomAsUser,
+  joinRoomAsUser,
+};

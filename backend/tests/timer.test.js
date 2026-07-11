@@ -1,12 +1,16 @@
 const request = require('supertest');
 const { io: ioClient } = require('socket.io-client');
 const { createApp, startServer } = require('../src/app');
-const Room = require('../src/models/Room');
 const TimerState = require('../src/models/TimerState');
 const timerService = require('../src/realtime/timer');
-const { MVP_ROOM_ID } = require('../src/realtime/room');
 const { FOCUS_DURATION_SECONDS, BREAK_DURATION_SECONDS } = TimerState;
-const { setupTestDB, teardownTestDB, clearCollections } = require('./setup');
+const {
+  setupTestDB,
+  teardownTestDB,
+  clearCollections,
+  createRoomAsUser,
+  joinRoomAsUser,
+} = require('./setup');
 
 let app, sessionMiddleware, server, port;
 
@@ -32,20 +36,14 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  timerService.stopTickLoop();
   const io = app.get('io');
-  if (io) {
-    await new Promise((resolve) => io.close(resolve));
-  }
+  if (io) await new Promise((resolve) => io.close(resolve));
   await new Promise((resolve) => server.close(resolve));
   await teardownTestDB();
 });
 
 afterEach(async () => {
-  timerService.stopTickLoop();
   await clearCollections();
-  await Room.ensureDefault();
-  await timerService.reload();
 });
 
 function forceClose(socket) {
@@ -58,13 +56,45 @@ async function signupAgent(userPayload) {
   return agent;
 }
 
-async function connectAuthenticatedSocket(userPayload) {
+/**
+ * Creates a room as userA and connects an authenticated socket scoped to that room.
+ */
+async function createRoomAndConnect(userPayload) {
   const agent = request.agent(app);
   const signupRes = await agent.post('/auth/signup').send(userPayload);
   const cookie = signupRes.headers['set-cookie'][0];
 
+  const roomRes = await agent.post('/rooms').send({ name: 'Test Room' });
+  const roomId = roomRes.body.room._id;
+  const roomCode = roomRes.body.room.code;
+
   const socket = ioClient(`http://localhost:${port}`, {
     extraHeaders: { Cookie: cookie },
+    query: { roomId },
+    transports: ['websocket'],
+  });
+
+  await new Promise((resolve, reject) => {
+    socket.on('connect', resolve);
+    socket.on('connect_error', reject);
+  });
+
+  return { socket, agent, user: signupRes.body.user, roomId, roomCode };
+}
+
+/**
+ * Signs up a user, joins a room, and connects a socket scoped to that room.
+ */
+async function joinRoomAndConnect(userPayload, roomCode, roomId) {
+  const agent = request.agent(app);
+  const signupRes = await agent.post('/auth/signup').send(userPayload);
+  const cookie = signupRes.headers['set-cookie'][0];
+
+  await agent.post('/rooms/join').send({ code: roomCode });
+
+  const socket = ioClient(`http://localhost:${port}`, {
+    extraHeaders: { Cookie: cookie },
+    query: { roomId },
     transports: ['websocket'],
   });
 
@@ -78,8 +108,8 @@ async function connectAuthenticatedSocket(userPayload) {
 
 describe('GET /rooms/:roomId/timer', () => {
   it('returns the default paused focus timer', async () => {
-    const agent = await signupAgent(userA);
-    const res = await agent.get(`/rooms/${MVP_ROOM_ID}/timer`);
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+    const res = await agent.get(`/rooms/${roomId}/timer`);
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
@@ -92,24 +122,28 @@ describe('GET /rooms/:roomId/timer', () => {
     });
   });
 
-  it('returns 404 for unknown rooms', async () => {
-    const agent = await signupAgent(userA);
-    const res = await agent.get('/rooms/other-room/timer');
+  it('returns 403 for non-members', async () => {
+    const { roomId } = await createRoomAsUser(app, userA);
 
-    expect(res.status).toBe(404);
+    const agentB = await signupAgent(userB);
+    const res = await agentB.get(`/rooms/${roomId}/timer`);
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('NOT_A_MEMBER');
   });
 
   it('requires authentication', async () => {
-    const res = await request(app).get(`/rooms/${MVP_ROOM_ID}/timer`);
+    const { roomId } = await createRoomAsUser(app, userA);
+    const res = await request(app).get(`/rooms/${roomId}/timer`);
     expect(res.status).toBe(401);
   });
 });
 
 describe('PATCH /rooms/:roomId/timer', () => {
   it('starts the timer in focus mode', async () => {
-    const agent = await signupAgent(userA);
+    const { agent, roomId } = await createRoomAsUser(app, userA);
     const res = await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'start', mode: 'focus' });
 
     expect(res.status).toBe(200);
@@ -119,31 +153,45 @@ describe('PATCH /rooms/:roomId/timer', () => {
     expect(res.body.startedAt).not.toBeNull();
   });
 
+  it('starts the timer in break mode', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+    const res = await agent
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'break' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.mode).toBe('break');
+    expect(res.body.remainingSeconds).toBe(BREAK_DURATION_SECONDS);
+    expect(res.body.isRunning).toBe(true);
+  });
+
   it('pauses a running timer and freezes remaining time', async () => {
-    const agent = await signupAgent(userA);
+    const { agent, roomId } = await createRoomAsUser(app, userA);
     await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'start', mode: 'focus' });
 
     const res = await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'pause' });
 
     expect(res.status).toBe(200);
     expect(res.body.isRunning).toBe(false);
     expect(res.body.startedAt).toBeNull();
-    expect(res.body.remainingSeconds).toBeLessThanOrEqual(FOCUS_DURATION_SECONDS);
+    expect(res.body.remainingSeconds).toBeLessThanOrEqual(
+      FOCUS_DURATION_SECONDS
+    );
   });
 
   it('resets the timer to the full duration for the current mode', async () => {
-    const agent = await signupAgent(userA);
+    const { agent, roomId } = await createRoomAsUser(app, userA);
     await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'start', mode: 'focus' });
-    await agent.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({ action: 'pause' });
+    await agent.patch(`/rooms/${roomId}/timer`).send({ action: 'pause' });
 
     const res = await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'reset' });
 
     expect(res.status).toBe(200);
@@ -154,62 +202,48 @@ describe('PATCH /rooms/:roomId/timer', () => {
   });
 
   it('rejects invalid actions', async () => {
-    const agent = await signupAgent(userA);
+    const { agent, roomId } = await createRoomAsUser(app, userA);
     const res = await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'stop' });
 
     expect(res.status).toBe(400);
   });
 
-  it('rejects starting an already running timer', async () => {
-    const agent = await signupAgent(userA);
-    await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
-      .send({ action: 'start', mode: 'focus' });
-
-    const res = await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
-      .send({ action: 'start', mode: 'focus' });
-
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe('ALREADY_RUNNING');
-  });
-
-  it('starts the timer in break mode', async () => {
-    const agent = await signupAgent(userA);
-    const res = await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
-      .send({ action: 'start', mode: 'break' });
-
-    expect(res.status).toBe(200);
-    expect(res.body.mode).toBe('break');
-    expect(res.body.remainingSeconds).toBe(BREAK_DURATION_SECONDS);
-    expect(res.body.isRunning).toBe(true);
-  });
-
   it('rejects invalid timer modes', async () => {
-    const agent = await signupAgent(userA);
+    const { agent, roomId } = await createRoomAsUser(app, userA);
     const res = await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'start', mode: 'lunch' });
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('INVALID_MODE');
   });
 
+  it('rejects starting an already running timer', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+    await agent
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    const res = await agent
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('ALREADY_RUNNING');
+  });
+
   it('configures custom focus and break durations', async () => {
-    const agent = await signupAgent(userA);
+    const { agent, roomId } = await createRoomAsUser(app, userA);
     const focusDurationSeconds = 20 * 60;
     const breakDurationSeconds = 10 * 60;
 
-    const res = await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
-      .send({
-        action: 'configure',
-        focusDurationSeconds,
-        breakDurationSeconds,
-      });
+    const res = await agent.patch(`/rooms/${roomId}/timer`).send({
+      action: 'configure',
+      focusDurationSeconds,
+      breakDurationSeconds,
+    });
 
     expect(res.status).toBe(200);
     expect(res.body.focusDurationSeconds).toBe(focusDurationSeconds);
@@ -219,38 +253,38 @@ describe('PATCH /rooms/:roomId/timer', () => {
   });
 
   it('uses configured durations when starting and resetting', async () => {
-    const agent = await signupAgent(userA);
+    const { agent, roomId } = await createRoomAsUser(app, userA);
     const focusDurationSeconds = 20 * 60;
     const breakDurationSeconds = 10 * 60;
 
-    await agent.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({
+    await agent.patch(`/rooms/${roomId}/timer`).send({
       action: 'configure',
       focusDurationSeconds,
       breakDurationSeconds,
     });
 
     const startRes = await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'start', mode: 'break' });
 
     expect(startRes.body.remainingSeconds).toBe(breakDurationSeconds);
 
-    await agent.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({ action: 'pause' });
+    await agent.patch(`/rooms/${roomId}/timer`).send({ action: 'pause' });
 
     const resetRes = await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'reset' });
 
     expect(resetRes.body.remainingSeconds).toBe(breakDurationSeconds);
   });
 
   it('rejects configuring durations while the timer is running', async () => {
-    const agent = await signupAgent(userA);
+    const { agent, roomId } = await createRoomAsUser(app, userA);
     await agent
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'start', mode: 'focus' });
 
-    const res = await agent.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({
+    const res = await agent.patch(`/rooms/${roomId}/timer`).send({
       action: 'configure',
       focusDurationSeconds: 20 * 60,
     });
@@ -260,36 +294,35 @@ describe('PATCH /rooms/:roomId/timer', () => {
   });
 
   it('rejects invalid duration values', async () => {
-    const agent = await signupAgent(userA);
-    const res = await agent.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+    const res = await agent.patch(`/rooms/${roomId}/timer`).send({
       action: 'configure',
-      focusDurationSeconds: 30,
+      focusDurationSeconds: 30, // below MIN_DURATION_SECONDS
     });
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('INVALID_DURATION');
   });
+
+  it('returns 403 for non-members', async () => {
+    const { roomId } = await createRoomAsUser(app, userA);
+
+    const agentB = await signupAgent(userB);
+    const res = await agentB
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    expect(res.status).toBe(403);
+  });
 });
 
 describe('Timer WebSocket broadcasts', () => {
   it('sends timer:update when a user connects', async () => {
-    const signupRes = await request(app).post('/auth/signup').send({
-      username: 'timerjoin',
-      name: 'Timer Join',
-      email: 'timerjoin@example.com',
-      password: 'password123',
-    });
-    const cookie = signupRes.headers['set-cookie'][0];
-
-    const socket = ioClient(`http://localhost:${port}`, {
-      extraHeaders: { Cookie: cookie },
-      transports: ['websocket'],
-    });
+    const { socket } = await createRoomAndConnect(userA);
 
     const updateEvent = await new Promise((resolve, reject) => {
       socket.once('timer:update', resolve);
       socket.once('connect_error', reject);
-      socket.once('connect', () => {});
     });
 
     expect(updateEvent.mode).toBe('focus');
@@ -299,16 +332,23 @@ describe('Timer WebSocket broadcasts', () => {
   });
 
   it('broadcasts timer:started when a user starts the timer', async () => {
-    const { socket: socketA } = await connectAuthenticatedSocket(userA);
-    const { socket: socketB, agent: agentB } =
-      await connectAuthenticatedSocket(userB);
+    const {
+      socket: socketA,
+      roomId,
+      roomCode,
+    } = await createRoomAndConnect(userA);
+    const { socket: socketB, agent: agentB } = await joinRoomAndConnect(
+      userB,
+      roomCode,
+      roomId
+    );
 
     const startedPromise = new Promise((resolve) => {
       socketA.on('timer:started', resolve);
     });
 
     await agentB
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'start', mode: 'focus' });
 
     const event = await startedPromise;
@@ -319,49 +359,27 @@ describe('Timer WebSocket broadcasts', () => {
     forceClose(socketB);
   });
 
-  it('broadcasts timer:expired and pauses when the timer reaches zero', async () => {
-    const { socket: socketA, agent } = await connectAuthenticatedSocket(userA);
-
-    const expiredPromise = new Promise((resolve) => {
-      socketA.on('timer:expired', resolve);
-    });
-
-    await TimerState.findOneAndUpdate(
-      { roomId: MVP_ROOM_ID },
-      {
-        mode: 'focus',
-        remainingSeconds: 1,
-        isRunning: true,
-        startedAt: new Date(Date.now() - 1000),
-      }
-    );
-    await timerService.reload(); // pick up the DB change above
-
-    const event = await expiredPromise;
-    expect(event.remainingSeconds).toBe(0);
-    expect(event.isRunning).toBe(false);
-
-    const getRes = await agent.get(`/rooms/${MVP_ROOM_ID}/timer`);
-    expect(getRes.body.remainingSeconds).toBe(0);
-    expect(getRes.body.isRunning).toBe(false);
-
-    forceClose(socketA);
-  });
-
   it('broadcasts timer:paused when a user pauses the timer', async () => {
-    const { socket: socketA } = await connectAuthenticatedSocket(userA);
-    const { socket: socketB, agent: agentB } =
-      await connectAuthenticatedSocket(userB);
+    const {
+      socket: socketA,
+      roomId,
+      roomCode,
+    } = await createRoomAndConnect(userA);
+    const { socket: socketB, agent: agentB } = await joinRoomAndConnect(
+      userB,
+      roomCode,
+      roomId
+    );
 
     await agentB
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'start', mode: 'focus' });
 
     const pausedPromise = new Promise((resolve) => {
       socketA.on('timer:paused', resolve);
     });
 
-    await agentB.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({ action: 'pause' });
+    await agentB.patch(`/rooms/${roomId}/timer`).send({ action: 'pause' });
 
     const event = await pausedPromise;
     expect(event.isRunning).toBe(false);
@@ -371,20 +389,27 @@ describe('Timer WebSocket broadcasts', () => {
   });
 
   it('broadcasts timer:reset when a user resets the timer', async () => {
-    const { socket: socketA } = await connectAuthenticatedSocket(userA);
-    const { socket: socketB, agent: agentB } =
-      await connectAuthenticatedSocket(userB);
+    const {
+      socket: socketA,
+      roomId,
+      roomCode,
+    } = await createRoomAndConnect(userA);
+    const { socket: socketB, agent: agentB } = await joinRoomAndConnect(
+      userB,
+      roomCode,
+      roomId
+    );
 
     await agentB
-      .patch(`/rooms/${MVP_ROOM_ID}/timer`)
+      .patch(`/rooms/${roomId}/timer`)
       .send({ action: 'start', mode: 'focus' });
-    await agentB.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({ action: 'pause' });
+    await agentB.patch(`/rooms/${roomId}/timer`).send({ action: 'pause' });
 
     const resetPromise = new Promise((resolve) => {
       socketA.on('timer:reset', resolve);
     });
 
-    await agentB.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({ action: 'reset' });
+    await agentB.patch(`/rooms/${roomId}/timer`).send({ action: 'reset' });
 
     const event = await resetPromise;
     expect(event.isRunning).toBe(false);
@@ -395,15 +420,22 @@ describe('Timer WebSocket broadcasts', () => {
   });
 
   it('broadcasts timer:configured when durations change', async () => {
-    const { socket: socketA } = await connectAuthenticatedSocket(userA);
-    const { socket: socketB, agent: agentB } =
-      await connectAuthenticatedSocket(userB);
+    const {
+      socket: socketA,
+      roomId,
+      roomCode,
+    } = await createRoomAndConnect(userA);
+    const { socket: socketB, agent: agentB } = await joinRoomAndConnect(
+      userB,
+      roomCode,
+      roomId
+    );
 
     const configuredPromise = new Promise((resolve) => {
       socketA.on('timer:configured', resolve);
     });
 
-    await agentB.patch(`/rooms/${MVP_ROOM_ID}/timer`).send({
+    await agentB.patch(`/rooms/${roomId}/timer`).send({
       action: 'configure',
       focusDurationSeconds: 20 * 60,
       breakDurationSeconds: 10 * 60,
@@ -416,5 +448,135 @@ describe('Timer WebSocket broadcasts', () => {
 
     forceClose(socketA);
     forceClose(socketB);
+  });
+
+  it('broadcasts timer:expired when the timer reaches zero', async () => {
+    const {
+      socket: socketA,
+      agent,
+      roomId,
+    } = await createRoomAndConnect(userA);
+
+    // Start the timer so it gets loaded into memory
+    await agent
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    const expiredPromise = new Promise((resolve) => {
+      socketA.on('timer:expired', resolve);
+    });
+
+    // Manipulate DB to near-zero and reload the room's timer in memory
+    await TimerState.findOneAndUpdate(
+      { roomId },
+      {
+        remainingSeconds: 1,
+        isRunning: true,
+        startedAt: new Date(Date.now() - 2000), // started 2 seconds ago
+      }
+    );
+
+    // Unload and reload so the service picks up the new DB state
+    timerService.unload(roomId);
+    await timerService.ensureLoaded(roomId);
+
+    const event = await expiredPromise;
+    expect(event.remainingSeconds).toBe(0);
+    expect(event.isRunning).toBe(false);
+
+    // Verify DB was updated
+    const getRes = await agent.get(`/rooms/${roomId}/timer`);
+    expect(getRes.body.remainingSeconds).toBe(0);
+    expect(getRes.body.isRunning).toBe(false);
+
+    forceClose(socketA);
+  });
+});
+
+describe('hostControlsTimer room setting', () => {
+  it('allows any member to control the timer when hostControlsTimer is false', async () => {
+    const {
+      socket: socketA,
+      agent: agentA,
+      roomId,
+      roomCode,
+    } = await createRoomAndConnect(userA);
+    const { socket: socketB, agent: agentB } = await joinRoomAndConnect(
+      userB,
+      roomCode,
+      roomId
+    );
+
+    // hostControlsTimer defaults to false — member should be able to start
+    const res = await agentB
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.isRunning).toBe(true);
+
+    forceClose(socketA);
+    forceClose(socketB);
+  });
+
+  it('blocks non-host from controlling the timer when hostControlsTimer is true', async () => {
+    const {
+      agent: agentA,
+      roomId,
+      roomCode,
+    } = await createRoomAndConnect(userA);
+
+    // Enable hostControlsTimer
+    await agentA
+      .patch(`/rooms/${roomId}`)
+      .send({ settings: { hostControlsTimer: true } });
+
+    const { agent: agentB } = await joinRoomAndConnect(userB, roomCode, roomId);
+
+    const res = await agentB
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('HOST_CONTROLS_TIMER');
+  });
+
+  it('allows host to control the timer when hostControlsTimer is true', async () => {
+    const { socket, agent: agentA, roomId } = await createRoomAndConnect(userA);
+
+    await agentA
+      .patch(`/rooms/${roomId}`)
+      .send({ settings: { hostControlsTimer: true } });
+
+    const res = await agentA
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.isRunning).toBe(true);
+
+    forceClose(socket);
+  });
+
+  it('applies to all actions including configure', async () => {
+    const {
+      agent: agentA,
+      roomId,
+      roomCode,
+    } = await createRoomAndConnect(userA);
+
+    await agentA
+      .patch(`/rooms/${roomId}`)
+      .send({ settings: { hostControlsTimer: true } });
+
+    const { agent: agentB } = await joinRoomAndConnect(userB, roomCode, roomId);
+
+    const res = await agentB.patch(`/rooms/${roomId}/timer`).send({
+      action: 'configure',
+      focusDurationSeconds: 20 * 60,
+    });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('HOST_CONTROLS_TIMER');
   });
 });

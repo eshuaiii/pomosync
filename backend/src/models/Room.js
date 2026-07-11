@@ -1,29 +1,46 @@
 const mongoose = require('mongoose');
-const { MVP_ROOM_ID } = require('../realtime/room');
-
+const crypto = require('crypto');
 const DEFAULT_ROOM_NAME = 'Study Room';
 
 const roomSchema = new mongoose.Schema(
   {
-    roomId: { type: String, required: true, unique: true },
     name: { type: String, required: true, trim: true },
+    code: { type: String, required: true, unique: true },
+    hostId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     isActive: { type: Boolean, default: true },
+    settings: {
+      hostControlsTimer: { type: Boolean, default: false },
+      musicSyncEnabled: { type: Boolean, default: false },
+      // timer settings are in TimerState model
+    },
   },
   { timestamps: true }
 );
 
-roomSchema.statics.ensureDefault = async function () {
-  return this.findOneAndUpdate(
-    { roomId: MVP_ROOM_ID },
-    {
-      $setOnInsert: {
-        roomId: MVP_ROOM_ID,
-        name: DEFAULT_ROOM_NAME,
-        isActive: true,
-      },
-    },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
-  );
+roomSchema.statics.generateCode = function () {
+  return crypto.randomBytes(4).toString('hex').toUpperCase(); // 8-character alphanumeric code
+};
+
+// ensures code is unique
+roomSchema.statics.createWithCode = async function (data) {
+  let attempts = 0;
+  while (attempts < 5) {
+    try {
+      const code = this.generateCode();
+      return await this.create({ ...data, code });
+    } catch (err) {
+      if (err.code === 11000 && err.keyPattern?.code) {
+        attempts++;
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error('Failed to generate unique room code');
 };
 
 module.exports = mongoose.model('Room', roomSchema);

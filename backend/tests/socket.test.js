@@ -1,9 +1,14 @@
 const request = require('supertest');
 const { io: ioClient } = require('socket.io-client');
 const { createApp, startServer } = require('../src/app');
-const Room = require('../src/models/Room');
 const timerService = require('../src/realtime/timer');
-const { setupTestDB, teardownTestDB, clearCollections } = require('./setup');
+const musicService = require('../src/realtime/music');
+const {
+  setupTestDB,
+  teardownTestDB,
+  clearCollections,
+  createRoomAsUser,
+} = require('./setup');
 
 let app, sessionMiddleware, server, port;
 
@@ -24,37 +29,64 @@ const userB = {
 beforeAll(async () => {
   const uri = await setupTestDB();
   ({ app, sessionMiddleware } = createApp(uri));
-  server = await startServer(app, sessionMiddleware, 0); // port 0 = random free port
+  server = await startServer(app, sessionMiddleware, 0);
   port = server.address().port;
 });
 
 afterAll(async () => {
-  timerService.stopTickLoop();
   const io = app.get('io');
-  if (io) {
-    await new Promise((resolve) => io.close(resolve));
-  }
+  if (io) await new Promise((resolve) => io.close(resolve));
   await new Promise((resolve) => server.close(resolve));
   await teardownTestDB();
 });
 
 afterEach(async () => {
   await clearCollections();
-  await Room.ensureDefault();
-  await timerService.reload();
 });
 
 function forceClose(socket) {
   socket.io.engine.close();
 }
 
-async function connectAuthenticatedSocket(userPayload) {
+/**
+ * Signs up a user, creates a room, and connects an authenticated socket.
+ * Returns socket, agent, user, and roomId.
+ */
+async function createRoomAndConnect(userPayload) {
   const agent = request.agent(app);
   const signupRes = await agent.post('/auth/signup').send(userPayload);
   const cookie = signupRes.headers['set-cookie'][0];
 
+  const roomRes = await agent.post('/rooms').send({ name: 'Test Room' });
+  const roomId = roomRes.body.room._id;
+
   const socket = ioClient(`http://localhost:${port}`, {
     extraHeaders: { Cookie: cookie },
+    query: { roomId },
+    transports: ['websocket'],
+  });
+
+  await new Promise((resolve, reject) => {
+    socket.on('connect', resolve);
+    socket.on('connect_error', reject);
+  });
+
+  return { socket, agent, user: signupRes.body.user, roomId };
+}
+
+/**
+ * Signs up a user, joins an existing room via code, and connects a socket.
+ */
+async function joinRoomAndConnect(userPayload, roomCode, roomId) {
+  const agent = request.agent(app);
+  const signupRes = await agent.post('/auth/signup').send(userPayload);
+  const cookie = signupRes.headers['set-cookie'][0];
+
+  await agent.post('/rooms/join').send({ code: roomCode });
+
+  const socket = ioClient(`http://localhost:${port}`, {
+    extraHeaders: { Cookie: cookie },
+    query: { roomId },
     transports: ['websocket'],
   });
 
@@ -68,7 +100,10 @@ async function connectAuthenticatedSocket(userPayload) {
 
 describe('Socket.IO connection', () => {
   it('rejects connections without a valid session', async () => {
+    const { roomId } = await createRoomAsUser(app, userA);
+
     const socket = ioClient(`http://localhost:${port}`, {
+      query: { roomId },
       transports: ['websocket'],
     });
 
@@ -82,8 +117,51 @@ describe('Socket.IO connection', () => {
     forceClose(socket);
   });
 
+  it('rejects connections without roomId', async () => {
+    const agent = request.agent(app);
+    const signupRes = await agent.post('/auth/signup').send(userA);
+    const cookie = signupRes.headers['set-cookie'][0];
+
+    const socket = ioClient(`http://localhost:${port}`, {
+      extraHeaders: { Cookie: cookie },
+      transports: ['websocket'],
+      // no roomId in query
+    });
+
+    const error = await new Promise((resolve) => {
+      socket.on('connect_error', resolve);
+      socket.on('connect', () => resolve(null));
+    });
+
+    expect(error.message).toBe('ROOM_REQUIRED');
+    forceClose(socket);
+  });
+
+  it('rejects connections from non-members', async () => {
+    const { roomId } = await createRoomAsUser(app, userA);
+
+    // userB signs up but does not join the room
+    const agentB = request.agent(app);
+    const signupB = await agentB.post('/auth/signup').send(userB);
+    const cookieB = signupB.headers['set-cookie'][0];
+
+    const socket = ioClient(`http://localhost:${port}`, {
+      extraHeaders: { Cookie: cookieB },
+      query: { roomId },
+      transports: ['websocket'],
+    });
+
+    const error = await new Promise((resolve) => {
+      socket.on('connect_error', resolve);
+      socket.on('connect', () => resolve(null));
+    });
+
+    expect(error.message).toBe('NOT_A_MEMBER');
+    forceClose(socket);
+  });
+
   it('accepts connections with a valid session and sends room:participants', async () => {
-    const { socket } = await connectAuthenticatedSocket(userA);
+    const { socket } = await createRoomAndConnect(userA);
 
     const participantsEvent = await new Promise((resolve) => {
       socket.on('room:participants', resolve);
@@ -98,13 +176,20 @@ describe('Socket.IO connection', () => {
 
 describe('Presence broadcasts', () => {
   it('broadcasts user:joined when a second user connects', async () => {
-    const { socket: socketA } = await connectAuthenticatedSocket(userA);
+    const {
+      socket: socketA,
+      agent: agentA,
+      roomId,
+    } = await createRoomAndConnect(userA);
+
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
 
     const joinedPromise = new Promise((resolve) => {
       socketA.on('user:joined', resolve);
     });
 
-    const { socket: socketB } = await connectAuthenticatedSocket(userB);
+    const { socket: socketB } = await joinRoomAndConnect(userB, code, roomId);
 
     const joinedEvent = await joinedPromise;
     expect(joinedEvent.username).toBe(userB.username);
@@ -114,9 +199,20 @@ describe('Presence broadcasts', () => {
   });
 
   it('broadcasts user:left when a user disconnects', async () => {
-    const { socket: socketA } = await connectAuthenticatedSocket(userA);
-    const { socket: socketB, user: userBData } =
-      await connectAuthenticatedSocket(userB);
+    const {
+      socket: socketA,
+      agent: agentA,
+      roomId,
+    } = await createRoomAndConnect(userA);
+
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    const { socket: socketB, user: userBData } = await joinRoomAndConnect(
+      userB,
+      code,
+      roomId
+    );
 
     const leftPromise = new Promise((resolve) => {
       socketA.on('user:left', resolve);
@@ -132,15 +228,26 @@ describe('Presence broadcasts', () => {
 });
 
 describe('Task broadcasts', () => {
-  it('broadcasts task:created to all connected sockets when a task is made', async () => {
-    const { socket: socketA, agent } = await connectAuthenticatedSocket(userA);
-    const { socket: socketB } = await connectAuthenticatedSocket(userB);
+  it('broadcasts task:created to all connected sockets', async () => {
+    const {
+      socket: socketA,
+      agent,
+      roomId,
+    } = await createRoomAndConnect(userA);
+    const agentA = agent;
+
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    const { socket: socketB } = await joinRoomAndConnect(userB, code, roomId);
 
     const createdPromise = new Promise((resolve) => {
       socketB.on('task:created', resolve);
     });
 
-    await agent.post('/tasks').send({ title: 'Finish backend' });
+    await agentA
+      .post(`/rooms/${roomId}/tasks`)
+      .send({ title: 'Finish backend' });
 
     const event = await createdPromise;
     expect(event.title).toBe('Finish backend');
@@ -150,11 +257,19 @@ describe('Task broadcasts', () => {
   });
 
   it('broadcasts task:updated when a task is modified', async () => {
-    const { socket: socketA, agent } = await connectAuthenticatedSocket(userA);
-    const { socket: socketB } = await connectAuthenticatedSocket(userB);
+    const {
+      socket: socketA,
+      agent: agentA,
+      roomId,
+    } = await createRoomAndConnect(userA);
 
-    const createRes = await agent
-      .post('/tasks')
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    const { socket: socketB } = await joinRoomAndConnect(userB, code, roomId);
+
+    const createRes = await agentA
+      .post(`/rooms/${roomId}/tasks`)
       .send({ title: 'Finish backend' });
     const taskId = createRes.body.task._id;
 
@@ -162,7 +277,9 @@ describe('Task broadcasts', () => {
       socketB.on('task:updated', resolve);
     });
 
-    await agent.patch(`/tasks/${taskId}`).send({ status: 'completed' });
+    await agentA
+      .patch(`/rooms/${roomId}/tasks/${taskId}`)
+      .send({ status: 'completed' });
 
     const event = await updatedPromise;
     expect(event.status).toBe('completed');
@@ -172,11 +289,19 @@ describe('Task broadcasts', () => {
   });
 
   it('broadcasts task:deleted when a task is removed', async () => {
-    const { socket: socketA, agent } = await connectAuthenticatedSocket(userA);
-    const { socket: socketB } = await connectAuthenticatedSocket(userB);
+    const {
+      socket: socketA,
+      agent: agentA,
+      roomId,
+    } = await createRoomAndConnect(userA);
 
-    const createRes = await agent
-      .post('/tasks')
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    const { socket: socketB } = await joinRoomAndConnect(userB, code, roomId);
+
+    const createRes = await agentA
+      .post(`/rooms/${roomId}/tasks`)
       .send({ title: 'Finish backend' });
     const taskId = createRes.body.task._id;
 
@@ -184,7 +309,7 @@ describe('Task broadcasts', () => {
       socketB.on('task:deleted', resolve);
     });
 
-    await agent.delete(`/tasks/${taskId}`);
+    await agentA.delete(`/rooms/${roomId}/tasks/${taskId}`);
 
     const event = await deletedPromise;
     expect(event.taskId).toBe(taskId);
@@ -194,17 +319,24 @@ describe('Task broadcasts', () => {
   });
 });
 
-describe('GET /tasks with active presence', () => {
-  it('returns connected users with their tasks, including empty states', async () => {
-    const { socket: socketA, agent: agentA } =
-      await connectAuthenticatedSocket(userA);
-    const { socket: socketB, agent: agentB } =
-      await connectAuthenticatedSocket(userB);
+describe('GET /rooms/:roomId/tasks with active presence', () => {
+  it('returns connected users with their tasks including empty states', async () => {
+    const {
+      socket: socketA,
+      agent: agentA,
+      roomId,
+    } = await createRoomAndConnect(userA);
 
-    await agentA.post('/tasks').send({ title: 'Finish backend' });
-    // userB creates no tasks, should still appear with empty tasks array
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
 
-    const res = await agentA.get('/tasks');
+    const { socket: socketB } = await joinRoomAndConnect(userB, code, roomId);
+
+    await agentA
+      .post(`/rooms/${roomId}/tasks`)
+      .send({ title: 'Finish backend' });
+
+    const res = await agentA.get(`/rooms/${roomId}/tasks`);
 
     expect(res.status).toBe(200);
     expect(res.body.users).toHaveLength(2);

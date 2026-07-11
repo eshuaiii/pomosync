@@ -1,11 +1,13 @@
 import { useEffect } from "react";
-import socket from "./socket";
+import { disconnectSocket } from "./socket";
+import { BrowserRouter, Routes, Route } from "react-router";
 
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { fetchMe } from "@/features/Auth/services/authSlice";
 
 import AuthPage from "@/features/Auth/AuthPage";
-import RoomPage from "@/features/studyRoom/RoomPage";
+import RoomPage from "@/features/StudyRoom/RoomPage";
+import HomePage from "@/features/Home/HomePage";
 import ErrorBanner from "@/shared/components/ErrorBanner";
 
 function App() {
@@ -17,18 +19,20 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (user) {
-      socket.connect();
-    } else {
-      socket.disconnect();
+    if (!user) {
+      disconnectSocket();
     }
   }, [user]);
 
   return (
-    <>
+    <BrowserRouter>
+    {/* Add React Router routes for home page, share page, and room page */}
       <ErrorBanner />
-      {user ? <RoomPage /> : <AuthPage />}
-    </>
+      <Routes>
+        <Route path="/" element={user ? <HomePage /> : <AuthPage />} />
+        <Route path="/room/:roomId" element={<RoomPage />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 
