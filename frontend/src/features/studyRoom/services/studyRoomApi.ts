@@ -63,3 +63,17 @@ export async function createRoom(name?: string): Promise<RoomDetails> {
   const data = await response.json();
   return data.room as RoomDetails;
 }
+
+export async function leaveRoom(roomId: string): Promise<{ message: string }> {
+  const response = await fetch(`${API_URL}/${roomId}/leave`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+
+  return (await response.json()) as { message: string };
+}
