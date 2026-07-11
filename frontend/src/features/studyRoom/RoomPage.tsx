@@ -5,16 +5,19 @@ import { CallSidebar } from "../CallSidebar/CallSidebar";
 import PomoTimer from "../PomoTimer/PomoTimer";
 import TaskBoard from "../TaskBoard/TaskBoard";
 import ChatBox from "@/features/ChatBox/ChatBox";
+import ShareRoomCard from "./components/ShareRoom/ShareRoomCard";
 import { useStudyRoomSync } from "./hooks/useStudyRoomSync";
 import { logoutUser } from "../Auth/services/authSlice";
 import Button from "@/shared/components/buttons/Button";
 import { useNavigate } from "react-router";
+import { useState } from "react";
 
 export default function RoomPage() {
   const { roomId } = useParams();
   const dispatch = useAppDispatch();
   const { roomCode } = useAppSelector((state) => state.studyRoom);
   const navigate = useNavigate();
+  const [shareRoomCard, setShareRoomCard] = useState(false);
 
   // Hooks must run before any conditional return
   useStudyRoomSync(roomId);
@@ -33,21 +36,25 @@ export default function RoomPage() {
           display: "flex",
           alignItems: "center",
           gap: "0.75rem",
-          zIndex: 100,
         }}
       >
-        <Button onClick={() => {
-          dispatch(logoutUser());
-          navigate("/");
-        }} variant="tertiary">Logout</Button>
+        <Button
+          onClick={() => {
+            dispatch(logoutUser());
+            navigate("/");
+          }}
+          variant="tertiary"
+        >
+          Logout
+        </Button>
+        <Button onClick={() => setShareRoomCard(true)}>Share Room</Button>
       </div>
-      <Button variant="tertiary">Test</Button>
-      <p>{roomCode}</p>
       <CallSidebar />
       <PomoTimer />
       <SpotifyPlayer />
       <TaskBoard />
       <ChatBox />
+      {shareRoomCard && <ShareRoomCard roomCode={roomCode} onDone={() => setShareRoomCard(false)}/>}
     </>
   );
 }
