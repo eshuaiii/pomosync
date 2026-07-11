@@ -6,7 +6,7 @@ import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { fetchMe } from "@/features/Auth/services/authSlice";
 
 import AuthPage from "@/features/Auth/AuthPage";
-import RoomPage from "@/features/StudyRoom/RoomPage";
+import RoomPage from "@/features/studyRoom/RoomPage";
 import HomePage from "@/features/Home/HomePage";
 import ErrorBanner from "@/shared/components/ErrorBanner";
 
