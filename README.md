@@ -15,14 +15,14 @@ An online study platform where you study in a virtual room with friends. Users c
 1. Inside of `backend`, make a copy of `.env.example` and rename it to `.env`
 2. Replace the API keys with the ones provided to you via email.
 3. **If you have run this Docker instance before:** There have been changes to our data structures requiring a reset of our containers. From root directory, run: `docker compose down -v`.
-3. From root directory, run: `docker compose up --build`
-4. Navigate to http://127.0.0.1:5173
+4. From root directory, run: `docker compose up --build`
+5. Navigate to http://127.0.0.1:5173
 
 # Milestone 3: Alpha Release
 
-For M3, we ensured that primary features revolving around collaborative studying are working. This includes multi-room support, text chat, and adjusting room settings. UI polish and lower priority features, like user profile and leaderboards, will come in later releases. As multi-room and text chat were larger features, we will maintain our implementation of the individual Spotify music player and move the shared music queue to the Beta release.
+For M3, we ensured that primary features revolving around collaborative studying are working. This includes multi-room support, text chat, shared Spotify functionality (listening together, queue), and adjusting room settings. UI polish and lower priority features, like user profile and leaderboards, will come in later releases.
 
-In this milestone, users are able to log in and signup and stay logged in with a login session (standard feature). Users can create or join a room, view a list of rooms that they are currently in, and quickly rejoin a room they were last part of (non-trivial + standard feature). They are also able to add and complete tasks on their own task board and view synced tasks that others have added to their boards (non-trivial feature). Users can start and stop a synced Pomodoro timer, switch between Study/Focus modes, and change the length of the Focus and Short Break times (non-trivial feature). Users can communicate through live text and audio chat (non-trivial + standard feature). Users can play their own music using the Spotify player built in the app. Scaffolding for music still exists from M2, but is not yet fully implemented - shared music queue, profile, leaderboard, and overall UI fixes are deferred to next milestones.
+In this milestone, users are able to log in and signup and stay logged in with a login session (standard feature). Users can create or join a room, view a list of rooms that they are currently in, and quickly rejoin a room they were last part of (non-trivial + standard feature). They are also able to add and complete tasks on their own task board and view synced tasks that others have added to their boards (non-trivial feature). Users can start and stop a synced Pomodoro timer, switch between Study/Focus modes, and change the length of the Focus and Short Break times (non-trivial feature). Users can communicate through live text and audio chat (non-trivial + standard feature). Users can add songs to a shared queue and listen to music synced with everyone in the room using the Spotify player built in the app, and can play/pause, skip, and mute the player. Profile, leaderboard, and overall UI fixes are deferred to next milestones.
 
 ## Milestone 3 Functionality
 
@@ -30,12 +30,12 @@ In this milestone, users are able to log in and signup and stay logged in with a
 
 | Feature | Status | Notes | How to use it|
 |---------|--------|-------|--------------|
-| Real-time sync: participants | Completed (backend + frontend) | Participants show up as new task boards when joining and disappear when leaving through Socket.IO.| After creating two new accounts using two seperate types of browsers, logging in, and joining the same room, the todo lists for the respective users will appear.|
-| Real-time sync: timer | Completed (backend + frontend) | Timer functionality (start/stop, focus/break, adjust timer length) sync across users using Socket.IO. Missing setting to change long timer. | Click Start/Stop in timer widget and it syncs across all users. Use Settings to change the length of timer. |
-| Real-time sync: tasks | Completed (backend + frontend) | Basic task functionality (add task, complete task) sync across users using Socket.IO which met the goals for M2. Can add UI polish, edit task, delete functionality, as well as feature to keep completed tasks visible. | Add/complete tasks and its updates reflect across all users. |
-| Real-time sync: text chat | Completed (backend + frontend) | Text chat functionality works, users can message and all users will receive message indicating sender, time sent, and message. | Once in a room, open the chat and send messages. |
-| Live audio chat | Completed (backend + frontend) | LiveKit join/mute/leave works. Audio can be heard across joined users. Can add additional presence functionality (like deafen). | Join room and enable mic to speak with others. When speaking, avatars should light up |
-| Music synchronization | Complete (backend), Partial (frontend) | Spotify API connections and shared queue endpoints complete on backend. Frontend music player implementation currently functions as an individual music player that displays current music playback and controls. Frontend shared queue will be completed in Beta. | Connect Spotify in a room and play music |
+| Real-time sync: participants | Complete (backend + frontend) | Participants show up as new task boards when joining and disappear when leaving through Socket.IO.| After creating two new accounts using two seperate types of browsers, logging in, and joining the same room, the todo lists for the respective users will appear.|
+| Real-time sync: timer | Complete (backend + frontend) | Timer functionality (start/stop, focus/break, adjust timer length) sync across users using Socket.IO. Missing setting to change long timer. | Click Start/Stop in timer widget and it syncs across all users. Use Settings to change the length of timer. |
+| Real-time sync: tasks | Complete (backend + frontend) | Basic task functionality (add task, complete task) sync across users using Socket.IO which met the goals for M2. Can add UI polish, edit task, delete functionality, as well as feature to keep completed tasks visible. | Add/complete tasks and its updates reflect across all users. |
+| Real-time sync: text chat | Complete (backend + frontend) | Text chat functionality works, users can message and all users will receive message indicating sender, time sent, and message. | Once in a room, open the chat and send messages. |
+| Live audio chat | Complete (backend + frontend) | LiveKit join/mute/leave works. Audio can be heard across joined users. Can add additional presence functionality (like deafen). | Join room and enable mic to speak with others. When speaking, avatars should light up |
+| Music synchronization | Complete (backend + frontend) | Spotify SDK makes app into Spotify player - shared queue implemented with socket events broadcasting music play/pause, skip, and adding to queue. Can add queue reordering, volume control, and minor UI fixes. | Connect Spotify in a room and play music by adding songs to the queue |
 | Concurrent room architecture | Complete (backend + frontend) | Multi-room architecture is in place in the app. Users can join and create multiple rooms and switch between rooms. All room data, like tasks and chat, are isolated to a room. | On the home page, create multiple rooms and switch between them. |
 
 ### Standard features

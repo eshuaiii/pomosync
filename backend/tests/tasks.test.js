@@ -141,8 +141,6 @@ describe('GET /rooms/:roomId/tasks', () => {
   });
 
   it('does not include another room tasks in GET presence payload', async () => {
-    // Honest isolation assertion: GET /rooms/:roomId/tasks must filter by roomId.
-    // Currently fails because tasks.js uses Task.find({}) with no room filter.
     const agent = request.agent(app);
     const signup = await agent.post('/auth/signup').send(userA);
     const cookie = signup.headers['set-cookie'][0];

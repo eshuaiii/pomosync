@@ -22,7 +22,7 @@ Run:
 cd backend && npm install && npm test
 ```
 
-155 automated tests total.
+175 automated tests total.
 
 | Test file | Feature Tested | Tests | Covers |
 |-----------|----------------|-------|--------|
@@ -33,10 +33,9 @@ cd backend && npm install && npm test
 | `timerState.test.js` | TimerState model | 3 | **TimerState model:** `ensureDefault` creates paused focus timer upon room creation, does not overwrite existing state, `getDurationForMode` returns 25 min (focus) and 5 min (break). |
 | `socket.test.js` | presence + task sockets | 13 | **Connection:** rejects unauthenticated sockets (`connect_error: UNAUTHENTICATED`), missing `roomId`, non-member rejected. Sends `room:participants` on connect. **Presence:** `user:joined` when second user connects, `user:left` on disconnect. **Tasks:** `task:created`, `task:updated`, `task:deleted` broadcast to room. **GET /tasks:** returns connected users grouped with tasks (including empty `tasks: []`) and by room. |
 | `chat.test.js` | room chat HTTP + sockets | 16 | **POST /rooms/:roomId/messages:** auth, non-member, create + trim, empty/missing/too-long body. **GET .../messages:** empty history, chronological order, multi-member visibility, room scoping, **history cap at 50** (keeps newest). **Sockets:** `chat:message` to same-room members only; no cross-room delivery. |
-| `music.test.js` | room music queue/playback | 28 | **GET .../music/queue:** empty default queue, `401` unauthenticated. **POST .../music/queue:** add track (`201`), reject missing `trackId`/`uri` (`400`), **DELETE .../music/queue/:trackId:** remove track, `404 TRACK_NOT_FOUND`. **PATCH .../queue/reorder:** reorder tracks, reject empty/invalid `orderedTrackIds`. **PATCH .../music/playback:** `401` Spotify not linked, `400 QUEUE_EMPTY`, play/pause with mocked Spotify, `400 INVALID_ACTION`, `403 SPOTIFY_PREMIUM_REQUIRED`. Socket broadcasts (`music:track_added`, `track_removed`, `queue_updated`, `playback_updated`). **Cross-room isolation:** queue add in room A does not leak broadcast or queue state to room B. |
+| `music.test.js` | shared room music queue / player sync | 48 | **GET .../music/queue:** empty default, `401` / `403` membership gates. **POST .../music/queue:** add track (`201`), subsequent tracks go into remaining `queue` (current stays), any member can add (shared), Spotify `getTrack` metadata enrichment when linked, graceful bare meta when lookup fails, `400 MISSING_FIELDS`. **DELETE .../queue/:trackId:** remove, advance when current removed, keep current when later track removed, clear `isPlaying` when last track removed, any member can remove, `404 TRACK_NOT_FOUND`, `403` non-member. **PATCH .../queue/reorder:** reorder preserving current track identity, reject empty / unknown / incomplete `orderedTrackIds`, any member can reorder. **PATCH .../music/playback:** updates **shared room state only** (does not call Spotify device APIs) — `401 SPOTIFY_NOT_LINKED`, `400 QUEUE_EMPTY`, play/pause/skip state, clear on skip past last, `400 INVALID_ACTION`, any linked member can control, `music:playback_updated`. **PATCH .../music/playback/sync:** applies shared state to the member's Web Playback device — play current URI / pause with `deviceId`, auth + membership gates, `401` when unlinked, `403 SPOTIFY_PREMIUM_REQUIRED`, `404 SPOTIFY_NO_DEVICE`. **Sockets:** `music:track_added`, `track_removed`, `queue_updated`, `playback_updated`. **Lifecycle:** `MusicQueue` created with room, reloads from Mongo after unload, cascaded on room delete. **Cross-room isolation:** queue + playback state/broadcasts do not leak room A → room B. |
 | `spotify.test.js` | Spotify account endpoints | 9 | **GET /spotify/login:** `401` unauthenticated, `500 SPOTIFY_NOT_CONFIGURED`, returns `redirectUrl` when configured (mocked). **GET /spotify/search:** `401` unauthenticated, `400 MISSING_QUERY`, `401 SPOTIFY_NOT_LINKED`, returns results for linked account (mocked). **POST /spotify/refresh:** `401` when not linked, refreshes token for linked account (mocked). |
 | `audio.test.js` | LiveKit token | 4 | **GET /audio/token:** `401` unauthenticated, `500 LIVEKIT_NOT_CONFIGURED` when env vars missing, returns JWT + `roomId` + `livekitUrl` when configured. |
-
 
 ## Manual Tests
 
@@ -47,7 +46,7 @@ Current manual tests continue to focus on happy path testing, i.e., minimal test
 
 | Title | Steps | Expected |
 |-------|-------|----------|
-| Register a new account | Open site →  ClickRegister → fill username, name, email, password | Account created, lands in home page |
+| Register a new account | Open site → Click Register → fill username, name, email, password | Account created, lands in home page |
 | Register with missing fields | Submit with empty email or password | An error occurs, stays on form |
 | Register duplicate email | Register again with same email | An error occurs, account not duplicated |
 | Login with valid account | In an Incognito window → Login with prior credentials | Login succeeds, lands in home page |
@@ -69,14 +68,15 @@ Current manual tests continue to focus on happy path testing, i.e., minimal test
 | Two independent rooms | User A creates Room 1; User B creates Room 2. Try to add tasks, chat, adjust timer | Separate codes, no data is shared |
 | Change room name | Create a room, select settings, and change the name. Press Save. | Select Settings again. Room name is changed. Select Leave Session. Room name is changed. |
 | Delete Room | Create a room, select settings, type in END ROOM, and press End. | App redirects to lobby page. Room disappears from All Rooms list. |
+| Leave room (participant) | User B joins User A’s room, then leaves | User B returns to lobby; User A remains in room |
 
-## Presence, Timer, Tasks
+### Presence, Timer, Tasks
 
 | Title | Steps | Expected |
-|----|-------|----------|
+|-------|-------|----------|
 | Two users in room | On a regular browser, log in with the above credentials (User A). On an incognito browser, create a new account with a different email and username (User B). | Each sees two columns in the study page |
 | User A closes tab | User A closes tab | User A's column is removed for User B |
-| User A rejoins | User B rejoins | User A's column returns for User B |
+| User A rejoins | User A rejoins. Watch user B's screen | User A's column returns for User B |
 | Default timer | View timer length in room | Paused focus timer at 25:00 |
 | User B starts timer | Press Start for User B | Countdown syncs both users |
 | User A pauses timer | Press Pause for User A | Time frozen both users |
@@ -98,7 +98,7 @@ Current manual tests continue to focus on happy path testing, i.e., minimal test
 | Send message | Log in as User A and User B on separate browsers. Join the same room. User A sends a message in room chat | Message appears for all members in room |
 | "Your" messages correctly show | Log in as User A and User B on separate browsers. Join the same room. User A sends a message in room chat. User B sends a message in room chat | On User A's screen, User A's messages are prefaced with "You" and show on opposite sides with User B's messages. The same with User B in reverse. |
 | Join call | User A joins call | After some time, a microphone prompt appears. Then, the user sees the audio call UI. |
-| Join call | User B joins call | After some time, a microphone prompt appears. Then, both users see the audio call UI with both users present. |
+| Join call (second user) | User B joins call | After some time, a microphone prompt appears. Then, both users see the audio call UI with both users present. |
 | User B toggles mute | User B presses the mute button | The mute badge on User B's screen appears. Noise cannot be heard on the other side. |
 | User A speaks with mic on | Make noise in the microphone | User A should have a speaking highlight around their profile picture. No echo is heard (as User B is mute) |
 | User A leaves call | User A leaves the call with leave button | Join Call returns on User A's screen. User A disappears from User B's screen in the call |
@@ -106,13 +106,19 @@ Current manual tests continue to focus on happy path testing, i.e., minimal test
 
 ## Spotify Features
 
-Note: Spotify Development APIs may not work if user is not added in the Spotify developer group. Moreover, user must have Spotify Premium to utilise features. If issues arise, please let the group know and we can troubleshoot.
+Note: Spotify Development APIs may not work if user is not added in the Spotify developer group. Moreover, user must have Spotify Premium to utilise features, including playing music and looking for songs. If issues arise, please let the group know and we can troubleshoot.
 
 | Title | Steps | Expected |
-|----|-------|----------|
-| Connect Spotify | User selects Connect Spotify button | User authenticates with Spotify and is redirected back successfully. |
-| Play Spotify | User presses play on UI | User is able to play currently playing song using UI, and music can be heard through the app |
-| Pause Spotify | User presses pause on UI | User is able to pause currently playing song using UI |
-| Play next track | User presses next track button on UI | User is able to skip to the next track using UI |
-| Play previous track | User presses previous track button on UI | User is able to skip to the previous track using UI |
-| Pause Spotify | User presses pause on UI | User is able to pause currently playing song using UI |
+|-------|-------|----------|
+| Connect Spotify | In a room, select Connect Spotify | User authenticates with Spotify and returns successfully |
+| Empty queue on new room | Open Music on a new room after linking | Now playing shows nothing / empty queue; play does not start a track |
+| Search and add first track | Search a song → press + | Track is added to the queue |
+| Second track queues behind current | Add another song | Queue list shows the second track; current track unchanged |
+| Shared queue visibility | User B (same room, Spotify linked) opens Music / queue | Sees the same current track and queue as User A |
+| Shared play (nothing is playing) | User A presses play | First song from queue plays, both linked members hear/see playback; shared `isPlaying` syncs |
+| Shared pause | User B presses pause | Playback pauses for members; UI shows paused |
+| Shared play (something is playing) | User A presses play | First song from queue plays, both linked members hear/see playback; shared `isPlaying` syncs |
+| Shared skip | Either user presses skip | Next queued track becomes current (or clears if last); both UIs update |
+| Local mute | Press mute on User A only | User A's volume mutes; User B is unaffected |
+| Late joiner sync | User A queues + plays; User B joins the room afterward | User B's Music UI loads current track and queue and can sync playback once their player is ready |
+| Play with empty queue | Press play with no tracks | No track starts; empty-queue behavior (no crash) |
