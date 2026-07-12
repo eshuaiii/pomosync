@@ -1,7 +1,6 @@
 import type { RootState } from "@/app/store/store";
 
-export const BASE_API_URL =
-  import.meta.env.VITE_API_URL ?? "http://127.0.0.1:3000";
+export const BASE_API_URL = "/api";
 
 export async function parseError(response: Response): Promise<string> {
   const data = await response.json().catch(() => ({}));
