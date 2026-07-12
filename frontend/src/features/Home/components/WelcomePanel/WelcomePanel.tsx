@@ -35,7 +35,6 @@ export default function WelcomePanel() {
     if (!code.trim()) return;
 
     const room = await dispatch(joinStudyRoom(code)).unwrap(); // unwrap allows us to handle errors
-    console.log(room);
     navigate(`/room/${room._id}`);
   };
 

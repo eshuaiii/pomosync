@@ -16,31 +16,45 @@ const initialState: TaskState = {
 };
 
 // Thunks
-export const loadTasks = createAsyncThunk("tasks/loadTasks", async (_, { getState }) => {
-  const roomId = requireRoomId(getState);
-  return await getTasks(roomId);
-});
+export const loadTasks = createAsyncThunk(
+  "tasks/loadTasks",
+  async (_, { getState }) => {
+    const roomId = requireRoomId(getState);
+    return await getTasks(roomId);
+  }
+);
 
 export const addTask = createAsyncThunk(
   "tasks/addTask",
-  async (args: { title: string; description?: string; priority?: string }, { getState }) => {
+  async (
+    args: { title: string; description?: string; priority?: string },
+    { getState }
+  ) => {
     const roomId = requireRoomId(getState);
-    return await createTask(roomId, args.title, args.description, args.priority);
+    return await createTask(
+      roomId,
+      args.title,
+      args.description,
+      args.priority
+    );
   }
 );
 
 export const editTask = createAsyncThunk(
   "tasks/editTask",
-  async (args: {
-    taskId: string;
-    updates: Partial<{
-      title: string;
-      description: string;
-      status: string;
-      priority: string;
-      isCurrent: boolean;
-    }>;
-  }, { getState }) => {
+  async (
+    args: {
+      taskId: string;
+      updates: Partial<{
+        title: string;
+        description: string;
+        status: string;
+        priority: string;
+        isCurrent: boolean;
+      }>;
+    },
+    { getState }
+  ) => {
     const roomId = requireRoomId(getState);
     return await updateTask(roomId, args.taskId, args.updates);
   }
@@ -99,7 +113,6 @@ const taskSlice = createSlice({
       // })
       .addCase(loadTasks.fulfilled, (state, action) => {
         // state.status = "idle";
-        console.log("Tasks loaded: ", action.payload); // TODO: remove
         state.UserTasks = action.payload.map((userTask) => ({
           ...userTask,
           tasks: userTask.tasks.filter((t) => t.status !== "completed"),
