@@ -18,10 +18,22 @@ declare namespace Spotify {
       getOAuthToken: (cb: (token: string) => void) => void;
       volume?: number;
     });
+
     connect(): Promise<boolean>;
+    disconnect(): void;
+
     togglePlay(): Promise<void>;
+    pause(): Promise<void>;
+    resume(): Promise<void>;
     nextTrack(): Promise<void>;
     previousTrack(): Promise<void>;
+    seek(positionMs: number): Promise<void>;
+
+    setVolume(volume: number): Promise<void>;
+    getVolume(): Promise<number>;
+
+    getCurrentState(): Promise<WebPlaybackState | null>;
+
     addListener(
       event: "ready",
       cb: (data: { device_id: string }) => void
@@ -36,6 +48,8 @@ declare namespace Spotify {
       cb: (error: { message: string }) => void
     ): boolean;
     addListener(event: string, cb: (...args: never[]) => void): boolean;
+
+    removeListener(event: string, cb?: (...args: never[]) => void): boolean;
   }
 }
 

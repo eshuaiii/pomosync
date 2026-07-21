@@ -30,12 +30,13 @@ export default function RoomPage() {
     return <Navigate to="/" />;
   }
 
-  const handleLeaveRoom = async () => { // Add to slice later
+  const handleLeaveRoom = async () => {
+    // Add to slice later
     if (!roomId) return;
-  
+
     try {
       await leaveRoom(roomId);
-      navigate("/")
+      navigate("/");
     } catch (error) {
       console.error(error);
     }
@@ -43,9 +44,7 @@ export default function RoomPage() {
 
   return (
     <>
-      <Button onClick={() =>  navigate("/")}>
-        Leave Session
-      </Button>
+      <Button onClick={() => navigate("/")}>Leave Session</Button>
       <div
         style={{
           position: "fixed",
@@ -76,10 +75,15 @@ export default function RoomPage() {
       </div>
       <CallSidebar />
       <PomoTimer />
-      <SpotifyPlayer />
+      {roomId && <SpotifyPlayer roomId={roomId} />}
       <TaskBoard />
       <ChatBox />
-      {shareRoomCard && <ShareRoomCard roomCode={roomCode} onDone={() => setShareRoomCard(false)}/>}
+      {shareRoomCard && (
+        <ShareRoomCard
+          roomCode={roomCode}
+          onDone={() => setShareRoomCard(false)}
+        />
+      )}
       {settingsOpen && <RoomSettings onClose={() => setSettingsOpen(false)} />}
     </>
   );

@@ -1,5 +1,6 @@
 const request = require('supertest');
-const { createApp } = require('../src/app');
+const { io: ioClient } = require('socket.io-client');
+const { createApp, startServer } = require('../src/app');
 const {
   setupTestDB,
   teardownTestDB,
@@ -8,7 +9,7 @@ const {
   joinRoomAsUser,
 } = require('./setup');
 
-let app;
+let app, sessionMiddleware, server, port;
 
 const userA = {
   username: 'aco',
@@ -26,16 +27,25 @@ const userB = {
 
 beforeAll(async () => {
   const uri = await setupTestDB();
-  ({ app } = createApp(uri));
+  ({ app, sessionMiddleware } = createApp(uri));
+  server = await startServer(app, sessionMiddleware, 0);
+  port = server.address().port;
 });
 
 afterAll(async () => {
+  const io = app.get('io');
+  if (io) await new Promise((resolve) => io.close(resolve));
+  await new Promise((resolve) => server.close(resolve));
   await teardownTestDB();
 });
 
 afterEach(async () => {
   await clearCollections();
 });
+
+function forceClose(socket) {
+  socket.io.engine.close();
+}
 
 describe('POST /rooms/:roomId/tasks', () => {
   it('rejects unauthenticated requests', async () => {
@@ -112,6 +122,60 @@ describe('GET /rooms/:roomId/tasks', () => {
     const res = await agent.get(`/rooms/${roomId}/tasks`);
     expect(res.status).toBe(200);
     expect(res.body.users).toEqual([]);
+  });
+
+  it('scopes created tasks to their own roomId on POST', async () => {
+    const { agent, roomId: roomOne } = await createRoomAsUser(app, userA);
+    const roomTwoRes = await agent.post('/rooms').send({ name: 'Room Two' });
+    const roomTwo = roomTwoRes.body.room._id;
+
+    const t1 = await agent
+      .post(`/rooms/${roomOne}/tasks`)
+      .send({ title: 'Room one task' });
+    const t2 = await agent
+      .post(`/rooms/${roomTwo}/tasks`)
+      .send({ title: 'Room two task' });
+
+    expect(t1.body.task.roomId).toBe(roomOne);
+    expect(t2.body.task.roomId).toBe(roomTwo);
+  });
+
+  it('does not include another room tasks in GET presence payload', async () => {
+    const agent = request.agent(app);
+    const signup = await agent.post('/auth/signup').send(userA);
+    const cookie = signup.headers['set-cookie'][0];
+
+    const roomOneRes = await agent.post('/rooms').send({ name: 'Room One' });
+    const roomOne = roomOneRes.body.room._id;
+    const roomTwoRes = await agent.post('/rooms').send({ name: 'Room Two' });
+    const roomTwo = roomTwoRes.body.room._id;
+
+    await agent
+      .post(`/rooms/${roomOne}/tasks`)
+      .send({ title: 'Only in room one' });
+    await agent
+      .post(`/rooms/${roomTwo}/tasks`)
+      .send({ title: 'Only in room two' });
+
+    const socket = ioClient(`http://localhost:${port}`, {
+      extraHeaders: { Cookie: cookie },
+      query: { roomId: roomTwo },
+      transports: ['websocket'],
+    });
+    await new Promise((resolve, reject) => {
+      socket.on('connect', resolve);
+      socket.on('connect_error', reject);
+    });
+
+    const res = await agent.get(`/rooms/${roomTwo}/tasks`);
+    expect(res.status).toBe(200);
+    expect(res.body.users).toHaveLength(1);
+
+    const titles = res.body.users[0].tasks.map((t) => t.title);
+    expect(titles).toEqual(['Only in room two']);
+    expect(titles).not.toContain('Only in room one');
+
+    forceClose(socket);
   });
 });
 

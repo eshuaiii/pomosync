@@ -336,4 +336,154 @@ describe('PATCH /rooms/:roomId/host', () => {
 
     expect(res.status).toBe(403);
   });
+
+  it('allows the former host to leave after transferring host', async () => {
+    const { agent: agentA, roomId } = await createRoomAsUser(app, userA);
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    const agentB = request.agent(app);
+    const signupB = await agentB.post('/auth/signup').send(userB);
+    await agentB.post('/rooms/join').send({ code });
+    const userBId = signupB.body.user._id;
+
+    const transferRes = await agentA
+      .patch(`/rooms/${roomId}/host`)
+      .send({ newHostId: userBId });
+    expect(transferRes.status).toBe(200);
+
+    const leaveRes = await agentA.post(`/rooms/${roomId}/leave`);
+    expect(leaveRes.status).toBe(200);
+
+    const roomsRes = await agentA.get('/rooms');
+    expect(roomsRes.body.rooms).toHaveLength(0);
+
+    const details = await agentB.get(`/rooms/${roomId}`);
+    expect(details.status).toBe(200);
+    expect(details.body.members).toHaveLength(1);
+    expect(details.body.role).toBe('host');
+  });
+
+  it('broadcasts room:host_transferred to connected members', async () => {
+    const agentA = request.agent(app);
+    const signupA = await agentA.post('/auth/signup').send(userA);
+    const cookieA = signupA.headers['set-cookie'][0];
+    const roomRes = await agentA.post('/rooms').send({ name: 'Host Room' });
+    const roomId = roomRes.body.room._id;
+    const code = roomRes.body.room.code;
+
+    const agentB = request.agent(app);
+    const signupB = await agentB.post('/auth/signup').send(userB);
+    const cookieB = signupB.headers['set-cookie'][0];
+    await agentB.post('/rooms/join').send({ code });
+    const userBId = signupB.body.user._id;
+
+    const socketB = ioClient(`http://localhost:${port}`, {
+      extraHeaders: { Cookie: cookieB },
+      query: { roomId },
+      transports: ['websocket'],
+    });
+    await new Promise((resolve, reject) => {
+      socketB.on('connect', resolve);
+      socketB.on('connect_error', reject);
+    });
+
+    const transferredPromise = new Promise((resolve) => {
+      socketB.on('room:host_transferred', resolve);
+    });
+
+    await agentA.patch(`/rooms/${roomId}/host`).send({ newHostId: userBId });
+
+    const event = await transferredPromise;
+    expect(event.newHostId).toBe(userBId);
+    expect(event.previousHostId).toBe(signupA.body.user._id);
+
+    forceClose(socketB);
+  });
+});
+
+describe('POST /rooms/:roomId/leave (edge cases)', () => {
+  it('allows a participant to re-join the same room by code after leaving', async () => {
+    const { agent: agentA, roomId } = await createRoomAsUser(app, userA);
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    const agentB = await joinRoomAsUser(app, userB, code);
+    await agentB.post(`/rooms/${roomId}/leave`);
+
+    const rejoin = await agentB.post('/rooms/join').send({ code });
+    expect(rejoin.status).toBe(200);
+    expect(rejoin.body.room._id).toBe(roomId);
+
+    const details = await agentB.get(`/rooms/${roomId}`);
+    expect(details.status).toBe(200);
+    expect(details.body.role).toBe('participant');
+  });
+
+  it('removes the leaver from the member list', async () => {
+    const { agent: agentA, roomId } = await createRoomAsUser(app, userA);
+    const roomRes = await agentA.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    const agentB = await joinRoomAsUser(app, userB, code);
+    await agentB.post(`/rooms/${roomId}/leave`);
+
+    const details = await agentA.get(`/rooms/${roomId}`);
+    expect(details.body.members).toHaveLength(1);
+    expect(details.body.members[0].username).toBe(userA.username);
+  });
+});
+
+describe('DELETE /rooms/:roomId (cascade + sockets)', () => {
+  it('cascades deletion of tasks and chat messages', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+
+    await agent.post(`/rooms/${roomId}/tasks`).send({ title: 'Cascade me' });
+    await agent
+      .post(`/rooms/${roomId}/messages`)
+      .send({ body: 'bye room' });
+
+    const del = await agent.delete(`/rooms/${roomId}`);
+    expect(del.status).toBe(200);
+
+    const Task = require('../src/models/Task');
+    const ChatMessage = require('../src/models/ChatMessage');
+    expect(await Task.countDocuments({ roomId })).toBe(0);
+    expect(await ChatMessage.countDocuments({ roomId })).toBe(0);
+  });
+
+  it('broadcasts room:deleted to connected members', async () => {
+    const agentA = request.agent(app);
+    const signupA = await agentA.post('/auth/signup').send(userA);
+    const cookieA = signupA.headers['set-cookie'][0];
+    const roomRes = await agentA.post('/rooms').send({ name: 'Delete Room' });
+    const roomId = roomRes.body.room._id;
+    const code = roomRes.body.room.code;
+
+    const agentB = request.agent(app);
+    const signupB = await agentB.post('/auth/signup').send(userB);
+    const cookieB = signupB.headers['set-cookie'][0];
+    await agentB.post('/rooms/join').send({ code });
+
+    const socketB = ioClient(`http://localhost:${port}`, {
+      extraHeaders: { Cookie: cookieB },
+      query: { roomId },
+      transports: ['websocket'],
+    });
+    await new Promise((resolve, reject) => {
+      socketB.on('connect', resolve);
+      socketB.on('connect_error', reject);
+    });
+
+    const deletedPromise = new Promise((resolve) => {
+      socketB.on('room:deleted', resolve);
+    });
+
+    await agentA.delete(`/rooms/${roomId}`);
+
+    const event = await deletedPromise;
+    expect(event.roomId).toBe(roomId);
+
+    forceClose(socketB);
+  });
 });

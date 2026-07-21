@@ -213,18 +213,23 @@ async function skipToNext(roomId) {
   const state = roomQueues.get(roomId);
   if (!state) throw new Error('Queue state not found for room ' + roomId);
 
+  if (state.currentIndex >= 0 && state.currentIndex < state.tracks.length) {
+    state.tracks.splice(state.currentIndex, 1);
+  }
+
   if (state.tracks.length === 0) {
     state.currentIndex = -1;
     state.isPlaying = false;
-  } else if (state.currentIndex < state.tracks.length - 1) {
-    state.currentIndex += 1;
-    state.isPlaying = true;
   } else {
-    state.isPlaying = false;
+    state.currentIndex = 0;
+    state.isPlaying = true;
   }
 
   await persist(roomId);
+
   broadcast(roomId, 'music:playback_updated');
+  broadcast(roomId, 'music:queue_updated');
+
   return toResponse(roomId);
 }
 

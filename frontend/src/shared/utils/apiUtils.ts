@@ -1,6 +1,6 @@
 import type { RootState } from "@/app/store/store";
 
-export const BASE_API_URL = "http://127.0.0.1:3000";
+export const BASE_API_URL = "/api";
 
 export async function parseError(response: Response): Promise<string> {
   const data = await response.json().catch(() => ({}));
@@ -28,17 +28,17 @@ export async function handleResponse<T>(response: Response): Promise<T> {
 }
 
 export function selectRoomId(state: RootState): string | null {
-    return state.studyRoom.roomId;
+  return state.studyRoom.roomId;
 }
 
 export function requireRoomId(getState: () => unknown): string {
-    const roomId = selectRoomId(getState() as RootState);
-    if (!roomId) {
-        throw new Error("No room loaded");
-    }
-    return roomId;
+  const roomId = selectRoomId(getState() as RootState);
+  if (!roomId) {
+    throw new Error("No room loaded");
+  }
+  return roomId;
 }
 
 export function roomBaseUrl(roomId: string): string {
-    return `${BASE_API_URL}/rooms/${roomId}`;
+  return `${BASE_API_URL}/rooms/${roomId}`;
 }

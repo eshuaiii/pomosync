@@ -16,10 +16,12 @@ const spotifyRoutes = require('./routes/spotify');
 function createApp(mongoUri) {
   const app = express();
 
+  app.set('trust proxy', 1);
+
   app.use(helmet());
   app.use(
     cors({
-      origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+      origin: true,
       credentials: true,
     })
   );
@@ -33,7 +35,8 @@ function createApp(mongoUri) {
     store: MongoStore.create({ mongoUrl: mongoUri }),
     cookie: {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: 'auto',
+      sameSite: 'lax',
       maxAge: 1000 * 60 * 60 * 24 * 7,
     },
   });

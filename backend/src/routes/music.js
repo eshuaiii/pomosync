@@ -36,12 +36,11 @@ router.post('/queue', async (req, res, next) => {
     let trackMeta = { trackId, uri, title: '', artist: '', albumImage: null };
     try {
       const accessToken = await spotify.getValidAccessToken(req.user);
-      const results = await spotify.searchTracks(accessToken, trackId);
-      const found = results.find((t) => t.trackId === trackId);
-      if (found) trackMeta = found;
-    } catch (_) {
-      // non-fatal, use bare trackMeta if Spotify lookup fails
-    }
+      const results = await spotify.getTrack(accessToken, trackId);
+      if (results) {
+        trackMeta = results;
+      }
+    } catch (_) {}
 
     const queue = await musicService.addTrack(
       req.params.roomId,
@@ -136,18 +135,11 @@ router.patch('/playback', async (req, res, next) => {
           },
         });
       }
-      await spotify.play(accessToken, [current.uri]);
       await musicService.setPlayback(req.params.roomId, true);
     } else if (action === 'pause') {
-      await spotify.pause(accessToken);
       await musicService.setPlayback(req.params.roomId, false);
     } else {
-      const queue = await musicService.skipToNext(req.params.roomId);
-      if (queue.currentTrack && queue.isPlaying) {
-        await spotify.play(accessToken, [queue.currentTrack.uri]);
-      } else {
-        await spotify.pause(accessToken);
-      }
+      await musicService.skipToNext(req.params.roomId);
     }
 
     const queue = await musicService.getQueue(req.params.roomId);
@@ -165,6 +157,24 @@ router.patch('/playback', async (req, res, next) => {
     }
     next(err);
   }
+});
+
+router.patch('/playback/sync', async (req, res) => {
+  const queue = await musicService.getQueue(req.params.roomId);
+
+  const accessToken = await spotify.getValidAccessToken(req.user);
+
+  if (queue.isPlaying && queue.currentTrack) {
+    await spotify.play(
+      accessToken,
+      [queue.currentTrack.uri],
+      req.body.deviceId
+    );
+  } else {
+    await spotify.pause(accessToken, req.body.deviceId);
+  }
+
+  res.json({ success: true });
 });
 
 module.exports = router;

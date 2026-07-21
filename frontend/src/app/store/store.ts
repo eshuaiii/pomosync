@@ -6,6 +6,7 @@ import studyRoomReducer from "@/features/studyRoom/stores/studyRoomSlice";
 import pomoTimerReducer from "@/features/PomoTimer/services/PomoTimerSlice";
 import chatReducer from "@/features/ChatBox/services/chatSlice";
 import errorReducer, { setError } from "@/app/store/errorSlice";
+import musicReducer from "@/features/SpotifyPlayer/services/musicSlice";
 
 const errorMiddleware = (store: any) => (next: any) => (action: any) => {
   if (isRejectedWithValue(action)) {
@@ -22,6 +23,7 @@ export const store = configureStore({
     studyRoom: studyRoomReducer,
     pomoTimer: pomoTimerReducer,
     chat: chatReducer,
+    music: musicReducer,
     error: errorReducer,
   },
   middleware: (getDefaultMiddleware) =>
