@@ -13,6 +13,7 @@ const authRoutes = require('./routes/auth');
 const roomRoutes = require('./routes/rooms');
 const spotifyRoutes = require('./routes/spotify');
 const userRoutes = require('./routes/users');
+const leaderboardRoutes = require('./routes/leaderboard');
 
 function createApp(mongoUri) {
   const app = express();
@@ -54,6 +55,7 @@ function createApp(mongoUri) {
   app.use('/rooms', roomRoutes);
   app.use('/spotify', spotifyRoutes);
   app.use('/users', userRoutes);
+  app.use('/leaderboard', leaderboardRoutes);
 
   app.use((err, req, res, next) => {
     console.error(err.stack);
