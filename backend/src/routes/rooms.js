@@ -12,6 +12,7 @@ const taskRoutes = require('./tasks');
 const audioRoutes = require('./audio');
 const chatRoutes = require('./chat');
 const ChatMessage = require('../models/ChatMessage');
+const StudySession = require('../models/StudySession');
 
 const router = express.Router();
 
@@ -163,6 +164,7 @@ router.delete('/:roomId', requireRoomHost, async (req, res, next) => {
       MusicQueue.deleteMany({ roomId: req.params.roomId }),
       Task.deleteMany({ roomId: req.params.roomId }),
       ChatMessage.deleteMany({ roomId: req.params.roomId }),
+      StudySession.deleteMany({ roomId: req.params.roomId }),
     ]);
 
     const io = req.app.get('io');
