@@ -12,6 +12,7 @@ const { initSocket } = require('./realtime/socket');
 const authRoutes = require('./routes/auth');
 const roomRoutes = require('./routes/rooms');
 const spotifyRoutes = require('./routes/spotify');
+const userRoutes = require('./routes/users');
 
 function createApp(mongoUri) {
   const app = express();
@@ -49,6 +50,7 @@ function createApp(mongoUri) {
   app.use('/auth', authRoutes);
   app.use('/rooms', roomRoutes);
   app.use('/spotify', spotifyRoutes);
+  app.use('/users', userRoutes);
 
   app.use((err, req, res, next) => {
     console.error(err.stack);

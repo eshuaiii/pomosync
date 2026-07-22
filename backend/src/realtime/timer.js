@@ -122,6 +122,22 @@ async function onTick(roomId) {
 async function expire(roomId) {
   const state = roomStates.get(roomId);
   if (!state) return;
+
+  if (state.mode === 'focus') {
+    const activeUserIds = getActiveUserIds(roomId);
+    if (activeUserIds.length > 0) {
+      const sessions = activeUserIds.map((userId) => ({
+        userId,
+        roomId,
+        durationSeconds: state.focusDurationSeconds,
+      }));
+
+      StudySession.insertMany(sessions).catch((err) =>
+      console.error('Failed to record study sessions:', err)
+      );
+    }
+  }
+  
   state.remainingSeconds = 0;
   state.isRunning = false;
   state.startedAt = null;
