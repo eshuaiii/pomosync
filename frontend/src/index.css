@@ -1,5 +1,5 @@
 :root {
-  --bg: #fff;
+  --bg: #f7f7f7;
   --border: #e5e4e7;
   --code-bg: #f4f3ec;
   --social-bg: rgba(244, 243, 236, 0.5);
@@ -12,17 +12,22 @@
 
   --color-primary: #2A7CF5;
   --color-primary-hover: #256cd6;
-  --color-secondary: #c4c4c4;
-  --color-secondary-hover: rgb(160, 160, 160);
+  --color-secondary: #d1d1d1;
+  --color-secondary-hover: rgb(218, 217, 217);
   --color-text: #1f2937;
   --color-text-secondary: #616161;
   --color-border: #e5e7eb;
+  --color-primary-light: rgba(42, 124, 245, 0.08);
+  --color-primary-lighter: rgba(42, 124, 245, 0.14);
+  --shadow-sm:
+    rgba(0, 0, 0, 0.08) 0 2px 6px;
 
-  --space-xs: 0.25rem; 
-  --space-sm: 0.5rem;  
-  --space-md: 1rem;   
-  --space-lg: 1.5rem; 
-  --space-xl: 2rem; 
+  --shadow-md: rgba(0, 0, 0, 0.12) 0 6px 16px;
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
 
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
@@ -63,7 +68,7 @@
   --transition-shadow:
     box-shadow var(--transition-normal) var(--ease-smooth);
 
-  color-scheme: light dark;
+  /* color-scheme: light dark; */
 }
 
 @media (prefers-color-scheme: light) {
@@ -104,22 +109,6 @@ h2 {
   font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
-}
-
-button {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-sm);
-  font-size: var(--font-md);
-  padding:  var(--space-sm) var(--space-md);
-  border-radius: var(--radius-sm);
-  border: none;
-  cursor: pointer;
-}
-
-button:hover {
-  transition: var( --transition-colors);
 }
 
 code {

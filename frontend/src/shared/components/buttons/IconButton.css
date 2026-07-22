@@ -1,0 +1,68 @@
+.icon-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    user-select: none;
+
+    transition:
+        var(--transition-colors),
+        var(--transition-transform),
+        var(--transition-shadow);
+}
+
+.icon-button .MuiSvgIcon-root {
+    font-size: 1.5rem;
+}
+
+.icon-button--primary {
+    background: var(--color-primary);
+    color: white;
+}
+
+.icon-button--primary:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+}
+
+.icon-button--secondary {
+    background: #f3f4f6;
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+}
+
+.icon-button--secondary:hover:not(:disabled) {
+    background: #eceef1;
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+}
+
+.icon-button--tertiary {
+    background: transparent;
+    color: var(--color-text-secondary);
+}
+
+.icon-button--tertiary:hover:not(:disabled) {
+    background: var(--color-primary-light);
+    color: var(--color-primary);
+    transform: translateY(-1px);
+}
+
+.icon-button--tertiary:active:not(:disabled) {
+    background: var(--color-primary-lighter);
+}
+
+.icon-button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.icon-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

@@ -28,14 +28,6 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
-.auth-card input {
-  padding: 0.6rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  background-color: white;
-  color: black;
-}
-
 .auth-card button {
   padding: 0.6rem;
   border: none;
@@ -49,9 +41,15 @@
   background: #3465ec;
 }
 
+.auth-card__account-exist {
+  text-align: center;
+}
+
 .link {
-  font-size: 0.875rem;
   color: #3465ec;
   cursor: pointer;
-  text-align: center;
+}
+
+.link:hover {
+  text-decoration: underline;
 }

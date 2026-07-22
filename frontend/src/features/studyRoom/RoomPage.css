@@ -1,0 +1,45 @@
+.room-page {
+  min-height: 100vh;
+  padding: 1rem;
+  background: var(--bg);
+
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.room-page__actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.room-page__actions-left,
+.room-page__actions-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.room-layout {
+  flex: 1;
+  display: grid;
+  gap: 2rem;
+
+  min-height: 0;
+}
+
+.room-sidebar,
+.room-center,
+.room-right {
+  min-width: 0;
+}
+
+.room-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+}
+
+/* Add responsiveness */

@@ -1,6 +1,8 @@
 import { useAppDispatch } from "@/app/store/hooks";
 import "../Auth.css";
 import { signupUser } from "../services/authSlice";
+import Input from "@/shared/components/input/Input";
+import Button from "@/shared/components/buttons/Button";
 
 type Props = {
   name: string;
@@ -31,25 +33,26 @@ export default function RegisterCard({
     <div className="auth-card">
       <h2>Register</h2>
 
-      <input
+      <Input
         placeholder="Name"
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
 
-      <input
+      <Input
         placeholder="Email"
+        type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
 
-      <input
+      <Input
         placeholder="Username"
         value={username}
         onChange={(e) => setUsername(e.target.value)}
       />
 
-      <input
+      <Input
         placeholder="Password"
         type="password"
         value={password}
@@ -57,16 +60,16 @@ export default function RegisterCard({
       />
 
       {/* no callback is needed, App.tsx will handle state if user gets added into Redux */}
-      <button
+      <Button
         onClick={() =>
           dispatch(signupUser({ name, email, username, password }))
         }
       >
         Register
-      </button>
+      </Button>
 
-      <p className="link" onClick={switchToLogin}>
-        Already have an account? Login
+      <p className="auth-card__account-exist">
+        Already have an account? <span className="link" onClick={switchToLogin}>Login</span>
       </p>
     </div>
   );
