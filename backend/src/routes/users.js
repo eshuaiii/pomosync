@@ -8,6 +8,8 @@ const StudySession = require('../models/StudySession');
 const router = express.Router();
 router.use(requireAuth);
 
+const POINTS_PER_TASK = 1;
+
 // GET /users/:userId
 router.get('/:userId', async (req, res) => {
   try {
@@ -35,6 +37,7 @@ router.get('/:userId', async (req, res) => {
 
     const totalSeconds = studySessions[0]?.totalSeconds ?? 0;
     const hoursStudied = Math.round((totalSeconds / 3600) * 10) / 10; // 1 decimal place
+    const points = tasksCompleted * POINTS_PER_TASK;
 
     res.json({
       id: user._id,
@@ -45,6 +48,7 @@ router.get('/:userId', async (req, res) => {
       roomsJoined,
       tasksCompleted,
       hoursStudied,
+      points,
     });
   } catch (err) {
     console.error(err);
