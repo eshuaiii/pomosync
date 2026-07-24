@@ -14,6 +14,8 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import { useNavigate } from "react-router";
 import { useState } from "react";
 import { leaveRoom } from "./services/studyRoomApi";
+import IconButton from "@/shared/components/buttons/IconButton";
+import "./RoomPage.css"
 
 export default function RoomPage() {
   const { roomId } = useParams();
@@ -35,56 +37,77 @@ export default function RoomPage() {
     if (!roomId) return;
 
     try {
-      await leaveRoom(roomId);
-      navigate("/");
+      // await leaveRoom(roomId);
+      navigate("/")
     } catch (error) {
       console.error(error);
     }
   };
 
   return (
-    <>
-      <Button onClick={() => navigate("/")}>Leave Session</Button>
-      <div
-        style={{
-          position: "fixed",
-          top: "1rem",
-          right: "1rem",
-          display: "flex",
-          alignItems: "center",
-          gap: "0.75rem",
-        }}
-      >
-        <Button
-          onClick={() => setSettingsOpen(true)}
-          variant="tertiary"
-          aria-label="Room settings"
-        >
-          <SettingsIcon fontSize="small" />
-        </Button>
-        <Button
-          onClick={() => {
-            dispatch(logoutUser());
-            navigate("/");
-          }}
-          variant="tertiary"
-        >
-          Logout
-        </Button>
-        <Button onClick={() => setShareRoomCard(true)}>Share Room</Button>
+    <div className="room-page">
+
+      <div className="room-page__actions">
+        <div className="room-page__actions-left">
+          <Button className="leave-button" onClick={handleLeaveRoom}>
+            Leave Session
+          </Button>
+        </div>
+
+        <div className="room-page__actions-right">
+          <IconButton
+            onClick={() => setSettingsOpen(true)}
+            variant="tertiary"
+            aria-label="Room settings"
+          >
+            <SettingsIcon />
+          </IconButton>
+
+          <Button
+            variant="tertiary"
+            onClick={() => {
+              dispatch(logoutUser());
+              navigate("/");
+            }}
+          >
+            Logout
+          </Button>
+
+          <Button onClick={() => setShareRoomCard(true)}>
+            Share Room
+          </Button>
+        </div>
+
       </div>
-      <CallSidebar />
-      <PomoTimer />
-      {roomId && <SpotifyPlayer roomId={roomId} />}
-      <TaskBoard />
-      <ChatBox />
+
+      <main className="room-layout">
+        {/* <aside className="room-sidebar">
+          <CallSidebar />
+        </aside> */}
+
+        <section className="room-center">
+          <PomoTimer />
+          <TaskBoard />
+        </section>
+
+        <aside className="room-right">
+          <ChatBox />
+        </aside>
+      </main>
+
+      {/* Will be absolutely positioned later */}
+      {/* <SpotifyPlayer /> */}
+
       {shareRoomCard && (
         <ShareRoomCard
           roomCode={roomCode}
           onDone={() => setShareRoomCard(false)}
         />
       )}
-      {settingsOpen && <RoomSettings onClose={() => setSettingsOpen(false)} />}
-    </>
+
+      {settingsOpen && (
+        <RoomSettings onClose={() => setSettingsOpen(false)} />
+      )}
+    </div>
   );
 }

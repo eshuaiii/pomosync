@@ -1,111 +1,178 @@
 .pomo {
-  width: 600px;
-  margin: 0 auto;
-  padding: 2rem 3rem;
-  background: #fff;
-  border-radius: 1rem;
-  border: 1px solid black;
-  text-align: center;
+    width: 38rem;
+    margin-inline: auto;
+    padding: 2rem 3rem;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: white;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
 }
 
 .pomo__actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 1.5rem;
-  margin-bottom: 2rem;
-}
-
-.pomo__button {
-  color: #333;
-}
-/* TODO: introduce global reusable buttons */
-.pomo__pause-button {
-  padding: 0.75rem 1.5rem;
-  font-size: 1.25rem;
-  border: 1px solid #666;
-  border-radius: 6px;
-  color: #333;
-  background: none;
-  cursor: pointer;
-}
-
-.pomo__reset-button {
-  border: none;
-  background: transparent;
-  font-size: 2rem;
-  cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
 }
 
 .pomo__time {
-  color: #333;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 7rem;
-  font-weight: bold;
-  line-height: 1;
-  margin-bottom: 3rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 1.75rem;
+    font-size: 7rem;
+    font-weight: 700;
+    line-height: 0.9;
+    color: var(--color-text);
+    user-select: none;
 }
 
 .pomo__time-colon {
-  position: relative;
-  top: -0.75rem;
+    margin: 0 0.08em;
+    transform: translateY(-0.06em);
 }
 
 .pomo__modes {
-  display: flex;
-  justify-content: center;
-  gap: 2rem;
-  color: #333;
+    display: flex;
+    justify-content: center;
+    gap: 2.5rem;
+    flex-wrap: wrap;
 }
 
 .pomo__mode {
-  border: none;
-  background: transparent;
-  color: #333;
-  padding-bottom: 0.5rem;
-  font-size: 1.5rem;
-  cursor: pointer;
+    position: relative;
+    padding: 0.25rem 0;
+    border: none;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 1.15rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition-colors);
 }
 
-.pomo__modes button.active {
-  border-bottom: 2px solid #7e7e7e;
+.pomo__mode:hover:not(:disabled) {
+    color: var(--color-text);
 }
 
-.pomo__mode:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.pomo__mode::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -0.35rem;
+    width: 100%;
+    height: 2px;
+    background: var(--color-primary);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform var(--transition-normal) var(--ease-smooth);
 }
 
-.pomo__label {
-  font-size: 1rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #666;
-  margin: 0 0 0.5rem;
+
+.pomo__mode--active {
+    color: var(--color-text);
+}
+
+.pomo__mode--active::after {
+    transform: scaleX(1);
+}
+
+
+.pomo__mode:disabled:not(.pomo__mode--active) {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 .pomo__loading {
-  color: #666;
-  margin: 2rem 0;
+    padding: var(--space-xl);
+    color: var(--color-text-secondary);
+    font-size: 1rem;
 }
 
 .pomo__notice {
-  background: #fef3c7;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  margin-bottom: 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    width: 100%;
+    margin-bottom: var(--space-lg);
+    padding: 0.75rem 1rem;
+    background: #fef3c7;
+    border-radius: var(--radius-md);
+    box-sizing: border-box;
+    font-size: 1rem;
 }
 
+
 .pomo__notice-dismiss {
-  border: none;
-  background: transparent;
-  text-decoration: underline;
-  cursor: pointer;
-  color: #333;
+    border: none;
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+    text-decoration: underline;
+    font: inherit;
+}
+
+@media (max-width: 900px) {
+    .pomo {
+        width: 32rem;
+        padding: 1.75rem 2.5rem;
+    }
+
+    .pomo__time {
+        font-size: 6rem;
+    }
+
+    .pomo__modes {
+        gap: 2rem;
+    }
+}
+
+/* Likely Change to not Use Calculations in the Future */
+@media (max-width: 600px) {
+    .pomo {
+        width: calc(100vw - 2rem);
+        padding: 1.5rem 1rem;
+    }
+
+    .pomo__actions {
+        gap: 0.75rem;
+        margin-bottom: 1.1rem;
+    }
+
+    .pomo__time {
+        font-size: 4.5rem;
+    }
+
+    .pomo__label {
+        font-size: 0.75rem;
+    }
+
+    .pomo__mode {
+        font-size: 1rem;
+    }
+
+    .pomo__modes {
+        gap: 1.25rem;
+    }
+}
+
+@media (max-width: 360px) {
+    .pomo {
+        width: calc(100vw - 1.5rem);
+        padding: 1.25rem 0.75rem;
+    }
+
+    .pomo__time {
+        font-size: 3.75rem;
+    }
+
+    .pomo__mode {
+        font-size: 0.9rem;
+    }
 }

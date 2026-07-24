@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./UserTaskList.css";
 
 import Task from "../components/Task";
@@ -8,6 +8,8 @@ import type { Task as TaskType } from "@/types/Task";
 
 import { useAppDispatch } from "@/app/store/hooks";
 import { addTask } from "../services/TaskBoardSlice";
+import IconButton from "@/shared/components/buttons/IconButton";
+import AddIcon from '@mui/icons-material/Add';
 
 interface userTaskListProps {
   userName: string;
@@ -23,6 +25,8 @@ export default function UserTaskList({
   const dispatch = useAppDispatch();
   const [isAdding, setIsAdding] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+
+  const isAddDisabled = newTitle.trim().length === 0;
 
   const handleAddTask = () => {
     if (!newTitle.trim()) return;
@@ -50,34 +54,21 @@ export default function UserTaskList({
       </div>
 
       {isCurrentUser && (
-        <div className="user-task-list__add-task-container">
-          {isAdding ? (
-            <>
-              <input
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleAddTask()}
-                placeholder="Task title..."
-                autoFocus
-              />
-              <button onClick={handleAddTask}>Add</button>
-              <button
-                onClick={() => {
-                  setIsAdding(false);
-                  setNewTitle("");
-                }}
-              >
-                Cancel
-              </button>
-            </>
-          ) : (
-            <button
-              className="user-task-list__add-task-button"
-              onClick={() => setIsAdding(true)}
-            >
-              + Add Task
-            </button>
-          )}
+        <div className="user-task-list__add-task">
+          <input
+            className="user-task-list__input"
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleAddTask()}
+            placeholder="Add Task"
+          />
+
+          <IconButton
+            disabled={isAddDisabled}
+            variant="tertiary"
+            onClick={handleAddTask}>
+            <AddIcon />
+          </IconButton>
         </div>
       )}
 

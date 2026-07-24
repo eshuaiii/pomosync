@@ -1,33 +1,72 @@
+.button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: var(--font-md);
+    font-weight: 500;
+    padding: var(--space-sm) var(--space-md);
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    user-select: none;
+    transition:
+        var(--transition-colors),
+        var(--transition-transform),
+        var(--transition-shadow);
+
+    box-shadow: var(--shadow-sm);
+}
+
+.button:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+.button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
 .button--primary {
-    background-color: var(--color-primary);
+    background: var(--color-primary);
+    color: white;
 }
 
-.button--primary:hover {
-    background-color: var(--color-primary-hover);
-    transition: var( --transition-colors);
-}
-
-.button--secondary {
-    color: var(--color-text-secondary);
-    background-color: var(--color-secondary);
-}
-
-.button--secondary:hover {
-    background-color: var(--color-secondary-hover);
-    transition: var( --transition-colors);
+.button--primary:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+    box-shadow: var(--shadow-md);
 }
 
 .button--secondary {
-    background-color: var(--color-secondary);
+    background: #f3f4f6;
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
 }
 
-.button--secondary:hover {
-    background-color: var(--color-secondary-hover);
-    transition: var( --transition-colors);
+.button--secondary:hover:not(:disabled) {
+    background: #eceef1;
+    border-color: #d4d7dc;
 }
 
 .button--tertiary {
-    border: 1.5px solid var(--color-text-secondary);
-    background-color: transparent;
+    background: transparent;
     color: var(--color-text-secondary);
+    border: 1px solid var(--color-border);
+    box-shadow: none;
+}
+
+.button--tertiary:hover:not(:disabled) {
+    background: var(--color-primary-light);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-sm);
+}
+
+.button--tertiary:active:not(:disabled) {
+    background: var(--color-primary-lighter);
 }
