@@ -32,7 +32,8 @@ export default function RoomPage() {
     return <Navigate to="/" />;
   }
 
-  const handleLeaveRoom = async () => { // Add to slice later
+  const handleLeaveRoom = async () => {
+    // Add to slice later
     if (!roomId) return;
 
     try {

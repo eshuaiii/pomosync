@@ -354,4 +354,114 @@ describe('GET /rooms/:roomId/tasks with active presence', () => {
     forceClose(socketA);
     forceClose(socketB);
   });
+
+  it('does not leak another room tasks into the presence GET payload', async () => {
+    // Honest isolation assertion — expected to fail until Task.find({}) is
+    // filtered by roomId in backend/src/routes/tasks.js.
+    const agent = request.agent(app);
+    const signupRes = await agent.post('/auth/signup').send(userA);
+    const cookie = signupRes.headers['set-cookie'][0];
+
+    const roomOneRes = await agent.post('/rooms').send({ name: 'Room One' });
+    const roomOne = roomOneRes.body.room._id;
+    const roomTwoRes = await agent.post('/rooms').send({ name: 'Room Two' });
+    const roomTwo = roomTwoRes.body.room._id;
+
+    await agent
+      .post(`/rooms/${roomOne}/tasks`)
+      .send({ title: 'Secret room one' });
+    await agent
+      .post(`/rooms/${roomTwo}/tasks`)
+      .send({ title: 'Visible room two' });
+
+    const socketTwo = ioClient(`http://localhost:${port}`, {
+      extraHeaders: { Cookie: cookie },
+      query: { roomId: roomTwo },
+      transports: ['websocket'],
+    });
+    await new Promise((resolve, reject) => {
+      socketTwo.on('connect', resolve);
+      socketTwo.on('connect_error', reject);
+    });
+
+    const res = await agent.get(`/rooms/${roomTwo}/tasks`);
+    expect(res.status).toBe(200);
+    expect(res.body.users).toHaveLength(1);
+
+    const titles = res.body.users[0].tasks.map((t) => t.title);
+    expect(titles).toEqual(['Visible room two']);
+    expect(titles).not.toContain('Secret room one');
+
+    forceClose(socketTwo);
+  });
+});
+
+describe('Cross-room socket isolation', () => {
+  it('does not broadcast task:created to a different room', async () => {
+    const {
+      socket: socketOne,
+      agent: agentA,
+      roomId: roomOne,
+    } = await createRoomAndConnect(userA);
+
+    const {
+      socket: socketTwo,
+      agent: agentB,
+      roomId: roomTwo,
+    } = await createRoomAndConnect(userB);
+
+    let leaked = null;
+    socketTwo.on('task:created', (payload) => {
+      leaked = payload;
+    });
+
+    await agentA
+      .post(`/rooms/${roomOne}/tasks`)
+      .send({ title: 'Stay in room one' });
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(leaked).toBeNull();
+
+    forceClose(socketOne);
+    forceClose(socketTwo);
+  });
+
+  it('keeps presence events scoped to the room', async () => {
+    const {
+      socket: socketOne,
+      agent: agentA,
+      roomId: roomOne,
+    } = await createRoomAndConnect(userA);
+
+    const roomRes = await agentA.get(`/rooms/${roomOne}`);
+    const code = roomRes.body.room.code;
+
+    const {
+      socket: socketOther,
+    } = await createRoomAndConnect(userB);
+
+    let leakedJoin = null;
+    socketOther.on('user:joined', (payload) => {
+      leakedJoin = payload;
+    });
+
+    const userC = {
+      username: 'hzhou',
+      name: 'Helen Zhou',
+      email: 'hzhou@example.com',
+      password: 'password789',
+    };
+    const { socket: socketC } = await joinRoomAndConnect(
+      userC,
+      code,
+      roomOne
+    );
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(leakedJoin).toBeNull();
+
+    forceClose(socketOne);
+    forceClose(socketOther);
+    forceClose(socketC);
+  });
 });

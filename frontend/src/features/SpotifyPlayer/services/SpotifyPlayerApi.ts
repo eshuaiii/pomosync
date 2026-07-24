@@ -52,3 +52,27 @@ export async function checkSpotifyLinked(): Promise<boolean> {
 
   throw new Error("Failed to check Spotify link status");
 }
+
+export interface SearchResult {
+  trackId: string;
+  title: string;
+  artist: string;
+  albumImage: string | null;
+  uri: string;
+  durationMs: number;
+}
+
+export async function searchTracks(query: string): Promise<SearchResult[]> {
+  const res = await fetch(
+    `${API_URL}/search?q=${encodeURIComponent(query)}`,
+    { credentials: 'include' }
+  );
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error?.message ?? 'Search failed');
+  }
+
+  const data = await res.json();
+  return data.results as SearchResult[];
+}
