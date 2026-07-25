@@ -12,7 +12,7 @@ interface TaskState {
 const initialState: TaskState = {
   UserTasks: [],
   // status: "idle",
-  // error: null,
+  // error: null;
 };
 
 // Thunks
@@ -31,6 +31,7 @@ export const addTask = createAsyncThunk(
     { getState }
   ) => {
     const roomId = requireRoomId(getState);
+
     return await createTask(
       roomId,
       args.title,
@@ -56,15 +57,25 @@ export const editTask = createAsyncThunk(
     { getState }
   ) => {
     const roomId = requireRoomId(getState);
-    return await updateTask(roomId, args.taskId, args.updates);
+
+    return await updateTask(
+      roomId,
+      args.taskId,
+      args.updates
+    );
   }
 );
 
 export const removeTask = createAsyncThunk(
   "tasks/removeTask",
-  async (args: { taskId: string }, { getState }) => {
+  async (
+    args: { taskId: string },
+    { getState }
+  ) => {
     const roomId = requireRoomId(getState);
+
     await deleteTask(roomId, args.taskId);
+
     return args.taskId;
   }
 );
@@ -72,65 +83,94 @@ export const removeTask = createAsyncThunk(
 const taskSlice = createSlice({
   name: "tasks",
   initialState,
+
   reducers: {
     socketTaskCreated(state, action) {
       const task: Task = action.payload;
-      const list = state.UserTasks.find((u) => u.userId === task.userId);
+
+      const list = state.UserTasks.find(
+        (u) => u.userId === task.userId
+      );
+
       if (list) {
         list.tasks.push(task);
       }
     },
+
     socketTaskUpdated(state, action) {
       const updated: Task = action.payload;
-      const list = state.UserTasks.find((u) => u.userId === updated.userId);
+
+      const list = state.UserTasks.find(
+        (u) => u.userId === updated.userId
+      );
+
       if (!list) return;
 
-      list.tasks = list.tasks.filter((t) => t.taskId !== updated.taskId);
-      if (updated.status !== "completed") {
-        list.tasks.push(updated);
-      }
+      const taskIndex = list.tasks.findIndex(
+        (t) => t.taskId === updated.taskId
+      );
+
+      if (taskIndex === -1) return;
+
+      list.tasks[taskIndex] = updated;
     },
+
     socketTaskDeleted(state, action) {
       const { taskId, userId } = action.payload as {
         taskId: string;
         userId: string;
       };
-      const list = state.UserTasks.find((u) => u.userId === userId);
+
+      const list = state.UserTasks.find(
+        (u) => u.userId === userId
+      );
+
       if (list) {
-        list.tasks = list.tasks.filter((t) => t.taskId !== taskId);
+        list.tasks = list.tasks.filter(
+          (t) => t.taskId !== taskId
+        );
       }
     },
+
     socketUserLeft(state, action) {
-      const { userId } = action.payload as { userId: string };
-      state.UserTasks = state.UserTasks.filter((u) => u.userId !== userId);
+      const { userId } = action.payload as {
+        userId: string;
+      };
+
+      state.UserTasks = state.UserTasks.filter(
+        (u) => u.userId !== userId
+      );
     },
   },
+
   extraReducers: (builder) => {
-    builder // TODO: fix error handling
-      // .addCase(loadTasks.pending, (state) => {
-      //     state.status = "loading";
-      //     state.error = null;
-      // })
+    builder
+
       .addCase(loadTasks.fulfilled, (state, action) => {
-        // state.status = "idle";
         state.UserTasks = action.payload.map((userTask) => ({
           ...userTask,
-          tasks: userTask.tasks.filter((t) => t.status !== "completed"),
+          tasks: userTask.tasks.filter(
+            (t) => t.status !== "completed"
+          ),
         }));
       })
-      // .addCase(loadTasks.rejected, (state, action) => {
-      //     state.status = "error";
-      //     state.error = action.error.message ?? "Failed to load tasks";
-      // });
+
       .addCase(editTask.fulfilled, (state, action) => {
         const updated = action.payload;
-        const list = state.UserTasks.find((u) => u.userId === updated.userId);
+
+        const list = state.UserTasks.find(
+          (u) => u.userId === updated.userId
+        );
+
         if (!list) return;
 
-        list.tasks = list.tasks.filter((t) => t.taskId !== updated.taskId);
-        if (updated.status !== "completed") {
-          list.tasks.push(updated);
-        }
+        const taskIndex = list.tasks.findIndex(
+          (t) => t.taskId === updated.taskId
+        );
+
+        if (taskIndex === -1) return;
+
+        list.tasks[taskIndex] = updated;
       });
   },
 });
@@ -141,4 +181,5 @@ export const {
   socketTaskDeleted,
   socketUserLeft,
 } = taskSlice.actions;
+
 export default taskSlice.reducer;

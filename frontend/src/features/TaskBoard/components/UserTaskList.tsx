@@ -60,7 +60,7 @@ export default function UserTaskList({
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleAddTask()}
-            placeholder="Add Task"
+            placeholder="Add Task..."
           />
 
           <IconButton

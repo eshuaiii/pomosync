@@ -1,8 +1,16 @@
 .call-sidebar {
+  position: fixed;
+
+  left: 1.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1.5rem;
+
+  z-index: 100;
 }
 
 .call-sidebar__participants {
@@ -12,6 +20,19 @@
   flex-direction: column;
   align-items: center;
   gap: 1rem;
-  background: #dceeff;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border);
   border-radius: 2rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  overflow-y: auto;
+  max-height: 70vh;
+}
+
+.call-sidebar__participants::-webkit-scrollbar {
+  width: 4px;
+}
+
+.call-sidebar__participants::-webkit-scrollbar-thumb {
+  background: #d5d5d5;
+  border-radius: 999px;
 }

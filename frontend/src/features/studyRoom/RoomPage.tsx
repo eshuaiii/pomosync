@@ -14,8 +14,10 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import { useNavigate } from "react-router";
 import { useState } from "react";
 import { leaveRoom } from "./services/studyRoomApi";
+import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import IconButton from "@/shared/components/buttons/IconButton";
 import "./RoomPage.css"
+import { AudioRoomProvider } from "../CallSidebar/services/AudioRoomContext";
 
 export default function RoomPage() {
   const { roomId } = useParams();
@@ -24,6 +26,7 @@ export default function RoomPage() {
   const navigate = useNavigate();
   const [shareRoomCard, setShareRoomCard] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const roomName = useAppSelector((state) => state.studyRoom.roomName);
 
   // Hooks must run before any conditional return
   useStudyRoomSync(roomId);
@@ -47,14 +50,17 @@ export default function RoomPage() {
   return (
     <div className="room-page">
 
-      <div className="room-page__actions">
-        <div className="room-page__actions-left">
-          <Button className="leave-button" onClick={handleLeaveRoom}>
-            Leave Session
-          </Button>
+      <div className="room-page__header">
+        <div className="room-page__header-left">
+          <IconButton className="leave-button" onClick={handleLeaveRoom}>
+            <ExitToAppIcon className="flip-icon" />
+          </IconButton>
+          <h1 className="room-page__room-name">
+            {roomName}
+          </h1>
         </div>
 
-        <div className="room-page__actions-right">
+        <div className="room-page__header-right">
           <IconButton
             onClick={() => setSettingsOpen(true)}
             variant="tertiary"
@@ -80,27 +86,28 @@ export default function RoomPage() {
 
       </div>
 
-      <main className="room-layout">
-        {/* <aside className="room-sidebar">
-          <CallSidebar />
-        </aside> */}
+      <AudioRoomProvider>
+        <main className="room-layout">
+          <aside className="room-sidebar">
+            <CallSidebar />
+          </aside>
 
-        <section className="room-center">
-          <PomoTimer />
-          <TaskBoard />
-        </section>
+          <section className="room-center">
+            <PomoTimer />
+            <TaskBoard />
+          </section>
 
-        <aside className="room-right">
-          <ChatBox />
-        </aside>
-      </main>
-
+          <aside className="room-right">
+            <ChatBox />
+          </aside>
+        </main>
+      </AudioRoomProvider>
       {/* Will be absolutely positioned later */}
       {/* <SpotifyPlayer /> */}
 
       {shareRoomCard && (
         <ShareRoomCard
-          roomCode={roomCode}
+          roomCode={roomCode ? roomCode : "Error finding Room Code"}
           onDone={() => setShareRoomCard(false)}
         />
       )}
