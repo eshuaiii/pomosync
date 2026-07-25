@@ -33,6 +33,7 @@
     font-weight: 700;
     line-height: 0.9;
     color: var(--color-text);
+    font-family: var(--font-display);
     user-select: none;
 }
 
