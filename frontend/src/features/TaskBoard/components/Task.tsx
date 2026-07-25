@@ -61,17 +61,18 @@ export default function Task({
   };
 
   return (
-    <div className={`task ${completed ? "task--completed" : ""}`}>
+    <div className={`task ${completed ? "task--completed" : ""} ${canComplete ? "task--can-complete" : "task--cannot-complete" }`}>
       <input
         type="checkbox"
         checked={completed}
         disabled={!canComplete}
         onChange={handleComplete}
+        className={`${!canComplete ? "task--cannot-complete" : "" }`}
       />
 
       {isEditing ? (
         <input
-          className="task__edit-input"
+          className={`task__edit-input`}
           value={title}
           autoFocus
           onChange={(e) => setTitle(e.target.value)}
@@ -91,7 +92,7 @@ export default function Task({
         <span
           className={`task__title ${
             completed ? "task__title--completed" : ""
-          }`}
+          } ${!canComplete ? "task--cannot-complete" : "" }`}
           onDoubleClick={() => {
             if (canComplete) {
               setIsEditing(true);
@@ -118,7 +119,7 @@ export default function Task({
             },
           ]}
         >
-          <IconButton variant="tertiary">
+          <IconButton size="sm" variant="tertiary">
             <MoreVertIcon />
           </IconButton>
         </Menu>

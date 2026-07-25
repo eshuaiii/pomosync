@@ -1,5 +1,4 @@
 import "./PomoTimer.css";
-import RestartAltIcon from "@mui/icons-material/RestartAlt";
 
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import {
@@ -9,11 +8,10 @@ import {
   startTimer,
   switchTimerMode,
 } from "./services/PomoTimerSlice";
-import { formatTimerMode, formatTimerSeconds } from "../../shared/utils/formatTimer";
+import { formatTimerSeconds } from "../../shared/utils/formatTimer";
 import { usePomoTimerSync } from "./hooks/usePomoTimerSync";
 import type { TimerMode } from "@/types/Timer";
 import Button from "@/shared/components/buttons/Button";
-import IconButton from "@/shared/components/buttons/IconButton";
 import Loader from "@/shared/components/loader/SpinnerLoader";
 
 export default function PomoTimer() {
@@ -95,21 +93,19 @@ export default function PomoTimer() {
       </div>
       <div className="pomo__actions">
         <Button
-          variant="tertiary"
           onClick={handleStartPause}
         >
           {timer.isRunning ? "Pause" : "Start"}
         </Button>
-
-        <IconButton
+          
+        <Button
           onClick={handleReset}
           aria-label="Reset Timer"
           variant="tertiary"
           type="button"
           className="pomo__button pomo__reset-button">
-
-          <RestartAltIcon />
-        </IconButton>
+          Reset
+        </Button>
 
       </div>
     </div>

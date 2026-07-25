@@ -10,10 +10,11 @@
     all 0.2s
 }
 
-.task:hover {
+.task--can-complete:hover  {
   background: var(--color-accent-soft);
   border: 1.5px solid var(--color-accent-primary);
 }
+
 
 .task--completed {
   opacity: 0.7;
@@ -74,3 +75,14 @@
   outline: none;
   border-color: var(--primary);
 }
+
+
+.task--cannot-complete  {
+  cursor: not-allowed;
+}
+
+.task--cannot-complete input[type="checkbox"]{
+  cursor: not-allowed;
+}
+
+
