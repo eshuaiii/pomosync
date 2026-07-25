@@ -2,31 +2,16 @@ import "./CallSidebar.css";
 
 import { CallAvatar } from "./components/CallAvatar";
 import { CallControls } from "./components/CallControls";
-import { useAudioRoom } from "./services/useAudioRoom";
+import { useAudioRoomContext } from "./services/AudioRoomContext";
 import { useAppSelector } from "@/app/store/hooks";
-
 export const CallSidebar = () => {
-  const { joinCall, leaveCall, toggleMute, isInCall } = useAudioRoom();
-  const { participants, isMuted, isConnecting } = useAppSelector(
+  const { leaveCall, toggleMute } = useAudioRoomContext();
+  const { participants, isMuted, isInCall } = useAppSelector(
     (state) => state.audio
   );
 
-  if (isConnecting) {
-    return (
-      <div className="call-sidebar">
-        <p className="call-sidebar__status">Connecting to call...</p>
-      </div>
-    );
-  }
-
   if (!isInCall) {
-    return (
-      <div className="call-sidebar">
-        <button className="call-sidebar__join-btn" onClick={joinCall}>
-          Join Call
-        </button>
-      </div>
-    );
+    return null;
   }
 
   return (
@@ -45,7 +30,6 @@ export const CallSidebar = () => {
           />
         ))}
       </div>
-
       <CallControls
         isMuted={isMuted}
         onToggleMute={toggleMute}

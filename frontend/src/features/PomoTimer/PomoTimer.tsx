@@ -14,6 +14,7 @@ import { usePomoTimerSync } from "./hooks/usePomoTimerSync";
 import type { TimerMode } from "@/types/Timer";
 import Button from "@/shared/components/buttons/Button";
 import IconButton from "@/shared/components/buttons/IconButton";
+import Loader from "@/shared/components/loader/SpinnerLoader";
 
 export default function PomoTimer() {
   usePomoTimerSync();
@@ -43,8 +44,8 @@ export default function PomoTimer() {
 
   if (!timer) {
     return (
-      <div className="pomo">
-        <p className="pomo__loading">Loading timer...</p>
+      <div className="pomo pomo__loader">
+        <Loader />
       </div>
     );
   }
@@ -66,6 +67,32 @@ export default function PomoTimer() {
         </p>
       )}
 
+      <div className="pomo__modes">
+        <button
+          type="button"
+          className={`pomo__mode ${timer.mode === "focus" ? "pomo__mode--active" : ""
+            }`}
+          disabled={timer.isRunning}
+          onClick={() => handleModeChange("focus")}
+        >
+          Focus
+        </button>
+
+        <button
+          type="button"
+          className={`pomo__mode ${timer.mode === "break" ? "pomo__mode--active" : ""
+            }`}
+          disabled={timer.isRunning}
+          onClick={() => handleModeChange("break")}
+        >
+          Break
+        </button>
+      </div>
+      <div className="pomo__time">
+        <span>{timeDisplay.slice(0, 2)}</span>
+        <span className="pomo__time-colon">:</span>
+        <span>{timeDisplay.slice(3)}</span>
+      </div>
       <div className="pomo__actions">
         <Button
           variant="tertiary"
@@ -84,34 +111,6 @@ export default function PomoTimer() {
           <RestartAltIcon />
         </IconButton>
 
-      </div>
-      <div className="pomo__time">
-        <span>{timeDisplay.slice(0, 2)}</span>
-        <span className="pomo__time-colon">:</span>
-        <span>{timeDisplay.slice(3)}</span>
-      </div>
-
-      <div className="pomo__modes">
-        <button
-          type="button"
-          className={`pomo__mode ${timer.mode === "focus" ? "pomo__mode--active" : ""
-            }`}
-          disabled={timer.isRunning}
-          onClick={() => handleModeChange("focus")}
-        >
-          Focus
-        </button>
-
-        <button
-          type="button"
-          className={`pomo__mode ${
-            timer.mode === "break" ? "pomo__mode--active" : ""
-          }`}
-          disabled={timer.isRunning}
-          onClick={() => handleModeChange("break")}
-        >
-          Break
-        </button>
       </div>
     </div>
   );
