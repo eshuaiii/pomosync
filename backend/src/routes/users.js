@@ -22,7 +22,7 @@ router.get('/:userId', async (req, res) => {
     }
 
     const [roomsJoined, tasksCompleted, studySessions] = await Promise.all([
-      RoomMember.countDocuments({ user: user._id }),
+      RoomMember.countDocuments({ userId: user._id }),
       Task.countDocuments({ userId: user._id, status: 'completed' }),
       StudySession.aggregate([
         { $match: { userId: user._id } },
@@ -57,7 +57,7 @@ router.get('/:userId', async (req, res) => {
 });
 
 // PATCH /users/:userId
-router.patch('/:userId', async (req, res) => {
+router.patch('/:userId', async (req, res, next) => {
   try {
     if (req.params.userId !== req.user._id.toString()) {
       return res.status(403).json({
