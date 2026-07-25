@@ -7,6 +7,8 @@ import pomoTimerReducer from "@/features/PomoTimer/services/PomoTimerSlice";
 import chatReducer from "@/features/ChatBox/services/chatSlice";
 import errorReducer, { setError } from "@/app/store/errorSlice";
 import musicReducer from "@/features/SpotifyPlayer/services/musicSlice";
+import userProfileReducer from "@/features/UserProfile/services/userProfileSlice";
+import leaderboardReducer from "@/features/Leaderboard/services/leaderboardSlice";
 
 const errorMiddleware = (store: any) => (next: any) => (action: any) => {
   if (isRejectedWithValue(action)) {
@@ -24,6 +26,8 @@ export const store = configureStore({
     pomoTimer: pomoTimerReducer,
     chat: chatReducer,
     music: musicReducer,
+    userProfile: userProfileReducer,
+    leaderboard: leaderboardReducer,
     error: errorReducer,
   },
   middleware: (getDefaultMiddleware) =>
