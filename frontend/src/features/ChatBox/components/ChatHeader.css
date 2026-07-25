@@ -11,6 +11,9 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+.call-bar__participant-counter {
+  font-size: var(--font-sm);
+}
 
 .chat-header__title {
   margin: 0;
@@ -29,50 +32,10 @@
 .call-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: 0.65rem 1.25rem;
   background: var(--color-primary-light);
   border-bottom: 1px solid var(--color-border);
-}
-
-.call-bar__participants {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.call-bar__avatars {
-  display: flex;
-  align-items: center;
-}
-
-.call-bar__avatar {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid white;
-  box-shadow: var(--shadow-sm);
-  transition: transform var(--transition-fast)
-    var(--ease-snappy);
-}
-
-.call-bar__avatar:not(:first-child) {
-  margin-left: -0.45rem;
-}
-
-.call-bar__avatars:hover .call-bar__avatar {
-  transform: translateY(-2px);
-}
-
-.call-bar__avatar--more {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #eef2f7;
-  color: var(--color-text-secondary);
-  font-size: 0.75rem;
-  font-weight: 700;
 }
 
 .call-bar__button {

@@ -9,7 +9,7 @@ import type { Task as TaskType } from "@/types/Task";
 import { useAppDispatch } from "@/app/store/hooks";
 import { addTask } from "../services/TaskBoardSlice";
 import IconButton from "@/shared/components/buttons/IconButton";
-import AddIcon from '@mui/icons-material/Add';
+import AddIcon from "@mui/icons-material/Add";
 
 interface userTaskListProps {
   userName: string;
@@ -66,19 +66,28 @@ export default function UserTaskList({
           <IconButton
             disabled={isAddDisabled}
             variant="tertiary"
-            onClick={handleAddTask}>
+            onClick={handleAddTask}
+          >
             <AddIcon />
           </IconButton>
         </div>
       )}
 
-      <div className="user-task-list__task-list">
-        {tasks
-          .filter((task) => task.status !== "completed")
-          .map((task) => (
-            <Task key={task.taskId} task={task} canComplete={isCurrentUser} />
-          ))}
-      </div>
+      {tasks.length > 0 ? (
+        <div className="user-task-list__task-list">
+          {tasks
+            .filter((task) => task.status !== "completed")
+            .map((task) => (
+              <Task key={task.taskId} task={task} canComplete={isCurrentUser} />
+            ))}
+        </div>
+      ) : (
+        <div className="user-task-list__no-tasks">
+          {isCurrentUser
+            ? "Add a task to get started!"
+            : "No tasks yet."}
+        </div>
+      )}
     </div>
   );
 }
