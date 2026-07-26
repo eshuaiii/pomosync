@@ -7,6 +7,10 @@ export function formatTimerSeconds(totalSeconds: number): string {
   )}`;
 }
 
-export function formatTimerMode(mode: "focus" | "break"): string {
-  return mode === "focus" ? "Focus" : "Break";
+import type { TimerMode } from "@/types/Timer";
+
+export function formatTimerMode(mode: TimerMode): string {
+  if (mode === "break") return "Short Break";
+  if (mode === "longBreak") return "Long Break";
+  return "Focus";
 }

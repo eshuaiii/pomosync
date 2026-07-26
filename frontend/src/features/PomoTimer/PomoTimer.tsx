@@ -9,7 +9,7 @@ import {
   startTimer,
   switchTimerMode,
 } from "./services/PomoTimerSlice";
-import { formatTimerMode, formatTimerSeconds } from "../../shared/utils/formatTimer";
+import { formatTimerSeconds } from "../../shared/utils/formatTimer";
 import { usePomoTimerSync } from "./hooks/usePomoTimerSync";
 import type { TimerMode } from "@/types/Timer";
 import Button from "@/shared/components/buttons/Button";
@@ -110,7 +110,18 @@ export default function PomoTimer() {
           disabled={timer.isRunning}
           onClick={() => handleModeChange("break")}
         >
-          Break
+          Short Break
+        </button>
+
+        <button
+          type="button"
+          className={`pomo__mode ${
+            timer.mode === "longBreak" ? "pomo__mode--active" : ""
+          }`}
+          disabled={timer.isRunning}
+          onClick={() => handleModeChange("longBreak")}
+        >
+          Long Break
         </button>
       </div>
     </div>
