@@ -1,0 +1,196 @@
+.edit-profile__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(0, 0, 0, 0.5);
+    padding: 1rem;
+}
+
+.edit-profile {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+
+    background: white;
+    border-radius: 1rem;
+    padding: 2.5rem;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.edit-profile__close {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 28px;
+    height: 28px;
+
+    background: white;
+    border: 1px solid #cfcfcf;
+    border-radius: 50%;
+    color: #333;
+    cursor: pointer;
+}
+
+.edit-profile__title {
+    margin: 0 0 1.5rem;
+    font-size: 1.75rem;
+    font-weight: 800;
+    text-align: center;
+}
+
+.edit-profile__avatar-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.75rem;
+}
+
+.edit-profile__field {
+    display: block;
+    margin-bottom: 1.1rem;
+}
+
+.edit-profile__label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.4rem;
+}
+
+.edit-profile__label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.edit-profile__label-row .edit-profile__label {
+    margin-bottom: 0;
+}
+
+.edit-profile__change {
+    background: none;
+    border: none;
+    padding: 0;
+
+    color: #2f5d3f;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.edit-profile__change:disabled {
+    color: #9bb6a2;
+    cursor: not-allowed;
+}
+
+.edit-profile__input {
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    font-size: 0.95rem;
+
+    border: 1px solid #b8b8b8;
+    border-radius: 0.4rem;
+    background: #f4f6f3;
+    color: #111;
+    box-sizing: border-box;
+}
+
+.edit-profile__input:focus {
+    outline: none;
+    border-color: #2f5d3f;
+    box-shadow: 0 0 0 2px rgba(47, 93, 63, 0.2);
+}
+
+.edit-profile__input:disabled {
+    color: #7a7a7a;
+    cursor: not-allowed;
+}
+
+.edit-profile__input--muted {
+    color: #9a9a9a;
+}
+
+.edit-profile__subsection {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+}
+
+.edit-profile__hint {
+    margin: 0;
+    font-size: 0.75rem;
+    color: #777;
+}
+
+.edit-profile__error {
+    margin: 0 0 1rem;
+    color: #c0392b;
+    font-size: 0.85rem;
+}
+
+.edit-profile__success {
+    margin: 0.4rem 0 0;
+    color: #2f5d3f;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.edit-profile__divider {
+    height: 1px;
+    background: #e2e2e2;
+    margin: 0.5rem 0 1.5rem;
+}
+
+.edit-profile__danger {
+    margin-bottom: 1.5rem;
+}
+
+.edit-profile__danger-title {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.edit-profile__danger-text {
+    margin: 0 0 0.75rem;
+    font-size: 0.82rem;
+    color: #555;
+}
+
+.edit-profile__danger-row {
+    display: flex;
+    align-items: stretch;
+    gap: 0.75rem;
+}
+
+.edit-profile__delete-button {
+    color: #c0392b;
+    border-color: #c0392b;
+    white-space: nowrap;
+}
+
+.edit-profile__delete-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.edit-profile__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}

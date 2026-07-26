@@ -32,7 +32,7 @@ const userA = {
   username: 'aco',
   name: 'Alison Co',
   email: 'aco@example.com',
-  password: 'password123',
+  password: 'Password123!',
 };
 
 beforeAll(async () => {

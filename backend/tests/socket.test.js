@@ -16,14 +16,14 @@ const userA = {
   username: 'aco',
   name: 'Alison Co',
   email: 'aco@example.com',
-  password: 'password123',
+  password: 'Password123!',
 };
 
 const userB = {
   username: 'eshuai',
   name: 'Eric Shuai',
   email: 'eshuai@example.com',
-  password: 'password456',
+  password: 'Password456!',
 };
 
 beforeAll(async () => {
@@ -449,7 +449,7 @@ describe('Cross-room socket isolation', () => {
       username: 'hzhou',
       name: 'Helen Zhou',
       email: 'hzhou@example.com',
-      password: 'password789',
+      password: 'Password789!',
     };
     const { socket: socketC } = await joinRoomAndConnect(
       userC,

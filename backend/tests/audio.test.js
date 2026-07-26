@@ -19,7 +19,7 @@ const userA = {
   username: 'aco',
   name: 'Alison Co',
   email: 'aco@example.com',
-  password: 'password123',
+  password: 'Password123!',
 };
 
 beforeAll(async () => {
@@ -57,7 +57,7 @@ describe('GET /rooms/:roomId/audio/token', () => {
       username: 'eshuai',
       name: 'Eric Shuai',
       email: 'eshuai@example.com',
-      password: 'password456',
+      password: 'Password456!',
     });
 
     const res = await agentB.get(`/rooms/${roomId}/audio/token`);

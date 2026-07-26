@@ -2,6 +2,11 @@ const express = require('express');
 const passport = require('../config/passport');
 const User = require('../models/User');
 const { requireAuth } = require('../middleware/auth');
+const {
+  isValidEmail,
+  validatePassword,
+  passwordErrorMessage,
+} = require('../utils/validation');
 
 const router = express.Router();
 
@@ -16,6 +21,25 @@ router.post('/signup', async (req, res, next) => {
         error: {
           code: 'MISSING_FIELDS',
           message: 'username, name, email and password are required',
+        },
+      });
+    }
+
+    if (!isValidEmail(email)) {
+      return res.status(400).json({
+        error: {
+          code: 'INVALID_EMAIL',
+          message: 'Please enter a valid email address',
+        },
+      });
+    }
+
+    const passwordCheck = validatePassword(password);
+    if (!passwordCheck.valid) {
+      return res.status(400).json({
+        error: {
+          code: 'WEAK_PASSWORD',
+          message: passwordErrorMessage(passwordCheck.errors),
         },
       });
     }
