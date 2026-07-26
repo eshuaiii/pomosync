@@ -22,14 +22,14 @@ const userA = {
   username: 'hzhou',
   name: 'Helen Zhou',
   email: 'hzhou@example.com',
-  password: 'ubc123',
+  password: 'Password123!',
 };
 
 const userB = {
   username: 'aco',
   name: 'Alison Co',
   email: 'aco@example.com',
-  password: 'ubc234',
+  password: 'Password456!',
 };
 
 beforeAll(async () => {

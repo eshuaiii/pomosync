@@ -22,7 +22,7 @@ describe('POST /auth/signup', () => {
     username: 'aco',
     name: 'Alison Co',
     email: 'aco@example.com',
-    password: 'password123'
+    password: 'Password123!'
   };
 
   it('creates a new user and returns it without the password hash', async () => {
@@ -43,6 +43,24 @@ describe('POST /auth/signup', () => {
     const res = await request(app).post('/auth/signup').send({ email: 'a@b.com' });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('MISSING_FIELDS');
+  });
+
+  it('rejects an invalid email format', async () => {
+    const res = await request(app)
+      .post('/auth/signup')
+      .send({ ...validUser, email: 'not-an-email' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_EMAIL');
+  });
+
+  it('rejects a weak password', async () => {
+    const res = await request(app)
+      .post('/auth/signup')
+      .send({ ...validUser, password: 'weak' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('WEAK_PASSWORD');
   });
 
   it('rejects duplicate email', async () => {
@@ -71,7 +89,7 @@ describe('POST /auth/login', () => {
     username: 'aco',
     name: 'Alison Co',
     email: 'aco@example.com',
-    password: 'password123'
+    password: 'Password123!'
   };
 
   beforeEach(async () => {
@@ -100,7 +118,7 @@ describe('POST /auth/login', () => {
   it('rejects unknown email', async () => {
     const res = await request(app)
       .post('/auth/login')
-      .send({ email: 'nobody@example.com', password: 'password123' });
+      .send({ email: 'nobody@example.com', password: 'Password123!' });
 
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
@@ -112,7 +130,7 @@ describe('GET /auth/me', () => {
     username: 'aco',
     name: 'Alison Co',
     email: 'aco@example.com',
-    password: 'password123'
+    password: 'Password123!'
   };
 
   it('returns 401 when not authenticated', async () => {
@@ -136,7 +154,7 @@ describe('POST /auth/logout', () => {
     username: 'aco',
     name: 'Alison Co',
     email: 'aco@example.com',
-    password: 'password123'
+    password: 'Password123!'
   };
 
   it('destroys the session so /auth/me returns 401 after logout', async () => {

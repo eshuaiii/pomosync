@@ -1,4 +1,6 @@
 const TimerState = require('../models/TimerState');
+const StudySession = require('../models/StudySession');
+const { getActiveUserIds } = require('./presence');
 
 const {
   FOCUS_DURATION_SECONDS,

@@ -159,22 +159,43 @@ router.patch('/playback', async (req, res, next) => {
   }
 });
 
-router.patch('/playback/sync', async (req, res) => {
-  const queue = await musicService.getQueue(req.params.roomId);
+router.patch('/playback/sync', async (req, res, next) => {
+  try {
+    const queue = await musicService.getQueue(req.params.roomId);
 
-  const accessToken = await spotify.getValidAccessToken(req.user);
+    let accessToken;
+    try {
+      accessToken = await spotify.getValidAccessToken(req.user);
+    } catch (err) {
+      return res.status(401).json({
+        error: { code: err.code || 'SPOTIFY_NOT_LINKED', message: err.message },
+      });
+    }
 
-  if (queue.isPlaying && queue.currentTrack) {
-    await spotify.play(
-      accessToken,
-      [queue.currentTrack.uri],
-      req.body.deviceId
-    );
-  } else {
-    await spotify.pause(accessToken, req.body.deviceId);
+    if (queue.isPlaying && queue.currentTrack) {
+      await spotify.play(
+        accessToken,
+        [queue.currentTrack.uri],
+        req.body.deviceId
+      );
+    } else {
+      await spotify.pause(accessToken, req.body.deviceId);
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    if (err.code === 'SPOTIFY_PREMIUM_REQUIRED') {
+      return res
+        .status(403)
+        .json({ error: { code: err.code, message: err.message } });
+    }
+    if (err.code === 'SPOTIFY_NO_DEVICE') {
+      return res
+        .status(404)
+        .json({ error: { code: err.code, message: err.message } });
+    }
+    next(err);
   }
-
-  res.json({ success: true });
 });
 
 module.exports = router;
