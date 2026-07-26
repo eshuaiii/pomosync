@@ -47,8 +47,13 @@ router.get('/', async (req, res, next) => {
 // PATCH /rooms/:roomId/timer
 router.patch('/', requireTimerControl, async (req, res, next) => {
   try {
-    const { action, mode, focusDurationSeconds, breakDurationSeconds } =
-      req.body;
+    const {
+      action,
+      mode,
+      focusDurationSeconds,
+      breakDurationSeconds,
+      longBreakDurationSeconds,
+    } = req.body;
 
     if (!action || !['start', 'pause', 'reset', 'configure'].includes(action)) {
       return res.status(400).json({
@@ -60,11 +65,11 @@ router.patch('/', requireTimerControl, async (req, res, next) => {
     }
 
     if (action === 'start') {
-      if (mode && !['focus', 'break'].includes(mode)) {
+      if (mode && !['focus', 'break', 'longBreak'].includes(mode)) {
         return res.status(400).json({
           error: {
             code: 'INVALID_MODE',
-            message: 'Mode must be focus or break',
+            message: 'Mode must be focus, break, or longBreak',
           },
         });
       }
@@ -99,6 +104,7 @@ router.patch('/', requireTimerControl, async (req, res, next) => {
         const state = await timerService.configure(req.params.roomId, {
           focusDurationSeconds,
           breakDurationSeconds,
+          longBreakDurationSeconds,
         });
         return res.json(state);
       } catch (err) {

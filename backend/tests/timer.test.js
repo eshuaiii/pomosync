@@ -3,7 +3,11 @@ const { io: ioClient } = require('socket.io-client');
 const { createApp, startServer } = require('../src/app');
 const TimerState = require('../src/models/TimerState');
 const timerService = require('../src/realtime/timer');
-const { FOCUS_DURATION_SECONDS, BREAK_DURATION_SECONDS } = TimerState;
+const {
+  FOCUS_DURATION_SECONDS,
+  BREAK_DURATION_SECONDS,
+  LONG_BREAK_DURATION_SECONDS,
+} = TimerState;
 const {
   setupTestDB,
   teardownTestDB,
@@ -116,6 +120,7 @@ describe('GET /rooms/:roomId/timer', () => {
       mode: 'focus',
       focusDurationSeconds: FOCUS_DURATION_SECONDS,
       breakDurationSeconds: BREAK_DURATION_SECONDS,
+      longBreakDurationSeconds: LONG_BREAK_DURATION_SECONDS,
       remainingSeconds: FOCUS_DURATION_SECONDS,
       isRunning: false,
       startedAt: null,
@@ -162,6 +167,18 @@ describe('PATCH /rooms/:roomId/timer', () => {
     expect(res.status).toBe(200);
     expect(res.body.mode).toBe('break');
     expect(res.body.remainingSeconds).toBe(BREAK_DURATION_SECONDS);
+    expect(res.body.isRunning).toBe(true);
+  });
+
+  it('starts the timer in long break mode', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+    const res = await agent
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'longBreak' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.mode).toBe('longBreak');
+    expect(res.body.remainingSeconds).toBe(LONG_BREAK_DURATION_SECONDS);
     expect(res.body.isRunning).toBe(true);
   });
 
@@ -276,6 +293,27 @@ describe('PATCH /rooms/:roomId/timer', () => {
       .send({ action: 'reset' });
 
     expect(resetRes.body.remainingSeconds).toBe(breakDurationSeconds);
+  });
+
+  it('configures a custom long break duration and uses it when starting', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+    const longBreakDurationSeconds = 20 * 60;
+
+    const configureRes = await agent.patch(`/rooms/${roomId}/timer`).send({
+      action: 'configure',
+      longBreakDurationSeconds,
+    });
+
+    expect(configureRes.status).toBe(200);
+    expect(configureRes.body.longBreakDurationSeconds).toBe(
+      longBreakDurationSeconds
+    );
+
+    const startRes = await agent
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'longBreak' });
+
+    expect(startRes.body.remainingSeconds).toBe(longBreakDurationSeconds);
   });
 
   it('rejects configuring durations while the timer is running', async () => {

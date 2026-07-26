@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const FOCUS_DURATION_SECONDS = 25 * 60;
 const BREAK_DURATION_SECONDS = 5 * 60;
+const LONG_BREAK_DURATION_SECONDS = 15 * 60;
 const MIN_DURATION_SECONDS = 60;
 const MAX_DURATION_SECONDS = 180 * 60;
 
@@ -15,7 +16,7 @@ const timerStateSchema = new mongoose.Schema(
     },
     mode: {
       type: String,
-      enum: ['focus', 'break'],
+      enum: ['focus', 'break', 'longBreak'],
       default: 'focus',
     },
     focusDurationSeconds: {
@@ -27,6 +28,12 @@ const timerStateSchema = new mongoose.Schema(
     breakDurationSeconds: {
       type: Number,
       default: BREAK_DURATION_SECONDS,
+      min: MIN_DURATION_SECONDS,
+      max: MAX_DURATION_SECONDS,
+    },
+    longBreakDurationSeconds: {
+      type: Number,
+      default: LONG_BREAK_DURATION_SECONDS,
       min: MIN_DURATION_SECONDS,
       max: MAX_DURATION_SECONDS,
     },
@@ -46,7 +53,11 @@ timerStateSchema.statics.getDurationForMode = function (mode, durations = {}) {
   const focus = durations.focusDurationSeconds ?? FOCUS_DURATION_SECONDS;
   const breakDuration =
     durations.breakDurationSeconds ?? BREAK_DURATION_SECONDS;
-  return mode === 'break' ? breakDuration : focus;
+  const longBreakDuration =
+    durations.longBreakDurationSeconds ?? LONG_BREAK_DURATION_SECONDS;
+  if (mode === 'break') return breakDuration;
+  if (mode === 'longBreak') return longBreakDuration;
+  return focus;
 };
 
 timerStateSchema.statics.createForRoom = async function (roomId) {
@@ -55,6 +66,7 @@ timerStateSchema.statics.createForRoom = async function (roomId) {
     mode: 'focus',
     focusDurationSeconds: FOCUS_DURATION_SECONDS,
     breakDurationSeconds: BREAK_DURATION_SECONDS,
+    longBreakDurationSeconds: LONG_BREAK_DURATION_SECONDS,
     remainingSeconds: FOCUS_DURATION_SECONDS,
     isRunning: false,
     startedAt: null,
@@ -66,5 +78,6 @@ const TimerState = mongoose.model('TimerState', timerStateSchema);
 module.exports = TimerState;
 module.exports.FOCUS_DURATION_SECONDS = FOCUS_DURATION_SECONDS;
 module.exports.BREAK_DURATION_SECONDS = BREAK_DURATION_SECONDS;
+module.exports.LONG_BREAK_DURATION_SECONDS = LONG_BREAK_DURATION_SECONDS;
 module.exports.MIN_DURATION_SECONDS = MIN_DURATION_SECONDS;
 module.exports.MAX_DURATION_SECONDS = MAX_DURATION_SECONDS;

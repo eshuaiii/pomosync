@@ -3,6 +3,7 @@ const TimerState = require('../models/TimerState');
 const {
   FOCUS_DURATION_SECONDS,
   BREAK_DURATION_SECONDS,
+  LONG_BREAK_DURATION_SECONDS,
   MIN_DURATION_SECONDS,
   MAX_DURATION_SECONDS,
 } = TimerState;
@@ -10,7 +11,7 @@ const {
 let io = null;
 
 // per-room in-memory state
-// Map<roomId, { mode, focusDurationSeconds, breakDurationSeconds, remainingSeconds, isRunning, startedAt }>
+// Map<roomId, { mode, focusDurationSeconds, breakDurationSeconds, longBreakDurationSeconds, remainingSeconds, isRunning, startedAt }>
 const roomStates = new Map();
 
 // Map<roomId, intervalId>
@@ -57,6 +58,7 @@ function toResponse(roomId) {
     mode: state.mode,
     focusDurationSeconds: state.focusDurationSeconds,
     breakDurationSeconds: state.breakDurationSeconds,
+    longBreakDurationSeconds: state.longBreakDurationSeconds,
     remainingSeconds: computeLiveRemaining(state),
     isRunning: state.isRunning,
     startedAt: state.startedAt ? state.startedAt.toISOString() : null,
@@ -72,6 +74,7 @@ async function persist(roomId) {
       mode: state.mode,
       focusDurationSeconds: state.focusDurationSeconds,
       breakDurationSeconds: state.breakDurationSeconds,
+      longBreakDurationSeconds: state.longBreakDurationSeconds,
       remainingSeconds: state.remainingSeconds,
       isRunning: state.isRunning,
       startedAt: state.startedAt,
@@ -156,6 +159,8 @@ async function ensureLoaded(roomId) {
     mode: doc.mode,
     focusDurationSeconds: doc.focusDurationSeconds ?? FOCUS_DURATION_SECONDS,
     breakDurationSeconds: doc.breakDurationSeconds ?? BREAK_DURATION_SECONDS,
+    longBreakDurationSeconds:
+      doc.longBreakDurationSeconds ?? LONG_BREAK_DURATION_SECONDS,
     remainingSeconds: doc.remainingSeconds,
     isRunning: doc.isRunning,
     startedAt: doc.startedAt,
@@ -239,7 +244,7 @@ async function reset(roomId) {
 
 async function configure(
   roomId,
-  { focusDurationSeconds, breakDurationSeconds }
+  { focusDurationSeconds, breakDurationSeconds, longBreakDurationSeconds }
 ) {
   await ensureLoaded(roomId);
   const state = roomStates.get(roomId);
@@ -253,10 +258,11 @@ async function configure(
 
   const hasFocus = focusDurationSeconds !== undefined;
   const hasBreak = breakDurationSeconds !== undefined;
+  const hasLongBreak = longBreakDurationSeconds !== undefined;
 
-  if (!hasFocus && !hasBreak) {
+  if (!hasFocus && !hasBreak && !hasLongBreak) {
     const err = new Error(
-      'At least one of focusDurationSeconds or breakDurationSeconds is required'
+      'At least one of focusDurationSeconds, breakDurationSeconds, or longBreakDurationSeconds is required'
     );
     err.code = 'INVALID_DURATION';
     throw err;
@@ -273,6 +279,13 @@ async function configure(
     state.breakDurationSeconds = normalizeDuration(breakDurationSeconds);
     if (state.mode === 'break') {
       state.remainingSeconds = state.breakDurationSeconds;
+    }
+  }
+
+  if (hasLongBreak) {
+    state.longBreakDurationSeconds = normalizeDuration(longBreakDurationSeconds);
+    if (state.mode === 'longBreak') {
+      state.remainingSeconds = state.longBreakDurationSeconds;
     }
   }
 

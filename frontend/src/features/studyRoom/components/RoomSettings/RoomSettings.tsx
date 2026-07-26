@@ -35,8 +35,9 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
   const [shortBreak, setShortBreak] = useState(
     String(secondsToMinutes(timer?.breakDurationSeconds ?? 5 * 60))
   );
-  // no long break endpoint yet, so its just hardcoded for now
-  const [longBreak, setLongBreak] = useState("10");
+  const [longBreak, setLongBreak] = useState(
+    String(secondsToMinutes(timer?.longBreakDurationSeconds ?? 15 * 60))
+  );
   const [endConfirm, setEndConfirm] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -64,9 +65,11 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
 
       const focusDurationSeconds = minutesToSeconds(pomodoro);
       const breakDurationSeconds = minutesToSeconds(shortBreak);
+      const longBreakDurationSeconds = minutesToSeconds(longBreak);
       const durations: {
         focusDurationSeconds?: number;
         breakDurationSeconds?: number;
+        longBreakDurationSeconds?: number;
       } = {};
 
       if (
@@ -81,10 +84,17 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
       ) {
         durations.breakDurationSeconds = breakDurationSeconds;
       }
+      if (
+        longBreakDurationSeconds !== null &&
+        longBreakDurationSeconds !== timer?.longBreakDurationSeconds
+      ) {
+        durations.longBreakDurationSeconds = longBreakDurationSeconds;
+      }
 
       if (
         durations.focusDurationSeconds !== undefined ||
-        durations.breakDurationSeconds !== undefined
+        durations.breakDurationSeconds !== undefined ||
+        durations.longBreakDurationSeconds !== undefined
       ) {
         await dispatch(setTimerDurations(durations));
       }
