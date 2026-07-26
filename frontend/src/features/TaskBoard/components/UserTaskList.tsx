@@ -17,6 +17,12 @@ interface userTaskListProps {
   tasks: TaskType[];
 }
 
+const STATUS_ORDER = {
+  todo: 0,
+  completed: 1,
+  in_progress: 2,
+} as const;
+
 export default function UserTaskList({
   userName,
   isCurrentUser = false,
@@ -75,11 +81,11 @@ export default function UserTaskList({
 
       {tasks.length > 0 ? (
         <div className="user-task-list__task-list">
-          {tasks
-            .filter((task) => task.status !== "completed")
-            .map((task) => (
-              <Task key={task.taskId} task={task} canComplete={isCurrentUser} />
-            ))}
+          {[...tasks] // copy before sorting
+          .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
+          .map((task) => (
+            <Task key={task.taskId} task={task} canComplete={isCurrentUser} />
+          ))}
         </div>
       ) : (
         <div className="user-task-list__no-tasks">

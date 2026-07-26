@@ -147,12 +147,7 @@ const taskSlice = createSlice({
     builder
 
       .addCase(loadTasks.fulfilled, (state, action) => {
-        state.UserTasks = action.payload.map((userTask) => ({
-          ...userTask,
-          tasks: userTask.tasks.filter(
-            (t) => t.status !== "completed"
-          ),
-        }));
+        state.UserTasks = action.payload;
       })
 
       .addCase(editTask.fulfilled, (state, action) => {
