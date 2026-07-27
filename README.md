@@ -18,6 +18,27 @@ An online study platform where you study in a virtual room with friends. Users c
 4. From root directory, run: `docker compose up --build`
 5. Navigate to http://127.0.0.1:5173
 
+# Milestone 4: Beta Release
+
+For M4, we focused on polishing the overall experience, completing features that were deferred from earlier milestones, and giving the application a major visual redesign. Assessing our progress relative to our M1 design document, we are at approximately **90% complete**.
+
+We have made **no scope changes** — all functionality originally planned in M1 remains in scope, and the remaining work is UI polish and finishing touches. Our stretch goals (beyond the original M1 scope) are still in progress and planned for future work:
+
+- **Focus Mode UI** — a single, simplified view of one task
+- **Customizable UI themes**
+- **Profile picture uploading**
+
+## Milestone 4 Functionality
+
+### New functionality
+
+| Feature | Notes | How to use it |
+|---------|-------|---------------|
+| Major design overhaul | Redesigned the UI across the home page, study room, and shared components (buttons, inputs, avatars, menus) for a cleaner and more cohesive look. | Navigate through the app to see the updated design. |
+| New timer type (long break) | Added a Long Break interval to the Pomodoro timer, in addition to the existing Focus and Short Break modes. | Open the timer settings to configure the long break; it is used after the configured number of focus intervals. |
+| User profile editing | Users can edit their username, email, and password, with validation on email format and password requirements. | Click your avatar in the top-right corner → **Edit Profile** → update your details and save. |
+| Spotify player improvements | The shared song queue can now be reordered via drag and drop. | In the Spotify player queue, drag a song to a new position to reorder it. |
+| Leaderboard and points system | Users earn points for their study activity, and a leaderboard ranks users by points. | View the leaderboard and your personal stats on the home page. |
 
 # Milestone 4: Security Testing (XSS)
 
