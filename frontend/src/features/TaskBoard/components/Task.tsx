@@ -119,9 +119,7 @@ export default function Task({
             },
           ]}
         >
-          <IconButton size="sm" variant="tertiary">
             <MoreVertIcon />
-          </IconButton>
         </Menu>
       )}
     </div>

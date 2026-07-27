@@ -29,7 +29,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: 7rem;
+    font-size: 6rem;
     font-weight: 700;
     line-height: 0.9;
     color: var(--color-text);
@@ -80,7 +80,7 @@
 
 
 .pomo__mode--active {
-    color: var(--color-text);
+    color: var(--color-accent-primary);
 }
 
 .pomo__mode--active::after {
@@ -130,7 +130,7 @@
     }
 
     .pomo__time {
-        font-size: 6rem;
+        font-size: 5rem;
     }
 
     .pomo__modes {
@@ -155,7 +155,7 @@
     }
 
     .pomo__time {
-        font-size: 4.5rem;
+        font-size: 3.5rem;
     }
 
     .pomo__label {
@@ -182,7 +182,7 @@
     }
 
     .pomo__time {
-        font-size: 3.75rem;
+        font-size: 3rem;
     }
 
     .pomo__mode {

@@ -32,8 +32,8 @@
 .room-layout {
   flex: 1;
   gap: 1rem;
-  overflow: hidden;
 }
+
 .room-sidebar,
 .room-center,
 .room-right {
