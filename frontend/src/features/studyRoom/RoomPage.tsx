@@ -8,7 +8,6 @@ import ChatBox from "@/features/ChatBox/ChatBox";
 import ShareRoomCard from "./components/ShareRoom/ShareRoomCard";
 import RoomSettings from "./components/RoomSettings/RoomSettings";
 import { useStudyRoomSync } from "./hooks/useStudyRoomSync";
-import ProfileMenu from "@/features/Auth/components/ProfileMenu/ProfileMenu";
 import Button from "@/shared/components/buttons/Button";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { useNavigate } from "react-router";
@@ -73,8 +72,6 @@ export default function RoomPage() {
           <Button onClick={() => setShareRoomCard(true)}>
             Share Room
           </Button>
-
-          <ProfileMenu />
         </div>
 
       </div>

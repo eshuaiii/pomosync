@@ -1,7 +1,6 @@
 import "./HomePage.css";
 import WelcomePanel from "./components/WelcomePanel/WelcomePanel";
 import AllRoomsList from "./components/AllRoomsList/AllRoomsList";
-import ProfileMenu from "@/features/Auth/components/ProfileMenu/ProfileMenu";
 import AvatarMenu from "@/shared/components/AvatarMenu/AvatarMenu";
 import UserStatsCard from "@/features/UserProfile/components/UserStatsCard/UserStatsCard";
 import LeaderboardCard from "@/features/Leaderboard/components/LeaderboardCard/LeaderboardCard";
@@ -9,9 +8,6 @@ import LeaderboardCard from "@/features/Leaderboard/components/LeaderboardCard/L
 export default function HomePage() {
   return (
     <div className="home-page">
-      <div className="home-page__profile">
-        <ProfileMenu />
-      </div>
       <header className="home-page__header">
         <AvatarMenu />
       </header>
