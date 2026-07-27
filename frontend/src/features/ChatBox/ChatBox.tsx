@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import Draggable from "react-draggable";
 import "./ChatBox.css";
 import ChatHeader from "./components/ChatHeader";
 import ChatMessage from "./components/ChatMessage";

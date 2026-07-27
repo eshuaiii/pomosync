@@ -77,23 +77,22 @@ export default function RoomPage() {
       </div>
 
       <AudioRoomProvider>
-        <main className="room-layout">
+      <main className="room-layout">
           <aside className="room-sidebar">
-            <CallSidebar />
+          <CallSidebar />
           </aside>
 
-          <section className="room-center">
-            <PomoTimer />
-            <TaskBoard />
-          </section>
+        <section className="room-center">
+          <PomoTimer />
+          <TaskBoard />
+        </section>
 
-          <aside className="room-right">
-            <ChatBox />
-          </aside>
-        </main>
+        <aside className="room-right">
+          <ChatBox />
+        </aside>
+      </main>
       </AudioRoomProvider>
-      {/* Will be absolutely positioned later */}
-      {/* <SpotifyPlayer /> */}
+      <SpotifyPlayer roomId={roomId} />
 
       {shareRoomCard && roomCode && (
         <ShareRoomCard
