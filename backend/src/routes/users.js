@@ -19,6 +19,15 @@ router.use(requireAuth);
 
 const POINTS_PER_TASK = 1;
 
+// Only allow http(s) or same-origin relative URLs for user-supplied links so a
+// stored `javascript:`/`data:` URL can never reach an href/src on the client.
+function isSafeUrl(url) {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (trimmed === '') return true; // clearing the photo is allowed
+  return /^https?:\/\//i.test(trimmed) || /^(\/|\.\/|\.\.\/)/.test(trimmed);
+}
+
 // GET /users/:userId
 router.get('/:userId', async (req, res) => {
   try {
@@ -47,7 +56,7 @@ router.get('/:userId', async (req, res) => {
     const totalSeconds = studySessions[0]?.totalSeconds ?? 0;
     const hoursStudied = Math.round((totalSeconds / 3600) * 10) / 10; // 1 decimal place
     const points = tasksCompleted * POINTS_PER_TASK;
-
+    
     res.json({
       id: user._id,
       username: user.username,
@@ -80,7 +89,17 @@ router.patch('/:userId', async (req, res, next) => {
     const { name, profilePhoto, username, email } = req.body;
     const update = {};
     if (name !== undefined) update.name = name.trim();
-    if (profilePhoto !== undefined) update.profilePhoto = profilePhoto.trim();
+    if (profilePhoto !== undefined) {
+      if (!isSafeUrl(profilePhoto)) {
+        return res.status(400).json({
+          error: {
+            code: 'INVALID_PROFILE_PHOTO',
+            message: 'Profile photo must be a valid http(s) URL',
+          },
+        });
+      }
+      update.profilePhoto = profilePhoto.trim();
+    }
     if (username !== undefined) update.username = username.trim();
     if (email !== undefined) {
       const trimmedEmail = email.trim().toLowerCase();

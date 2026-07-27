@@ -18,6 +18,44 @@ An online study platform where you study in a virtual room with friends. Users c
 4. From root directory, run: `docker compose up --build`
 5. Navigate to http://127.0.0.1:5173
 
+
+# Milestone 4: Security Testing (XSS)
+
+For M4 we audited the application for **Cross-Site Scripting (XSS)** by attempting to inject JavaScript through text inputs in our application and then tracing where that data is rendered back to the DOM.
+
+**Summary of results:** No exploitable XSS was found. React escapes all rendered text by default, so injected scripts show up as plain text instead of running. However, we added one mitigation to a spot that puts user input into an HTML attribute (the profile photo `<img src>`) as a precaution.
+
+### Input points tested
+
+Every free-text field and the form post / endpoint it flows into:
+
+
+| #   | Input field(s)                            | Component              | Endpoint                                   | Rendered back as                            |
+| --- | ----------------------------------------- | ---------------------- | ------------------------------------------ | ------------------------------------------- |
+| 1   | Name, Email, Username, Password           | `RegisterCard`         | `POST /auth/signup`                        | Name/username shown as JSX text             |
+| 2   | Email, Password                           | `LoginCard`            | `POST /auth/login`                         | Not reflected as HTML                       |
+| 3   | Room name                                 | `CreateRoomCard`       | `POST /rooms`                              | Room name shown as JSX text                 |
+| 4   | Room code                                 | `JoinRoomCard`         | `POST /rooms/join`                         | Not reflected (validated code)              |
+| 5   | Task title (add + inline edit)            | `UserTaskList`, `Task` | `POST`/`PATCH /rooms/:roomId/tasks`        | Task title shown as JSX text                |
+| 6   | Chat message body                         | `ChatInput`            | `POST /rooms/:roomId/messages` + Socket.IO | Message body shown as JSX text              |
+| 7   | Display name, username, profile photo URL | Profile update         | `PATCH /users/:userId`                     | Name/username as text; photo as `<img src>` |
+
+### Tests attempted and results
+
+| Payload                                 | Injected into                                         | Expected sink | Result                                                                               |
+| --------------------------------------- | ----------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------ |
+| `<script>alert('xss')</script>`         | Chat body, task title, room name/code, name, username | JSX text node | **Not executed** as rendered as literal text (React escapes `<`/`>`)                 |
+| `<img src=x onerror=alert(1)>`          | Chat body, task title, room name                      | JSX text node | **Not executed** as it was rendered as literal text                                  |
+| `';alert(1);//`                         | All text fields                                       | JSX text node | **Not executed** as it was treated as data, not code                                 |
+| `javascript:alert(document.cookie)`     | Profile photo URL                                     | `<img src>`   | Not executed by `img`                                                                |
+| `<script>` payloads via error responses | Any request triggering a backend error                | Error banner  | **Not executed** as backend returns JSON, banner renders the message as escaped text |
+
+### Mitigations / changes made
+
+No working exploit was found, but we added one safeguard as a precaution:
+
+- **Server-side URL validation** — `PATCH /users/:userId` now rejects any profile photo URL that isn't `http(s)` (returns `400 INVALID_PROFILE_PHOTO`), so a `javascript:`/`data:` URL can never be stored.
+
 # Milestone 3: Alpha Release
 
 For M3, we ensured that primary features revolving around collaborative studying are working. This includes multi-room support, text chat, shared Spotify functionality (listening together, queue), and adjusting room settings. UI polish and lower priority features, like user profile and leaderboards, will come in later releases.
