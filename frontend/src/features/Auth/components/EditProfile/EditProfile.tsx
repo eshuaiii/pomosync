@@ -18,6 +18,8 @@ import {
   updateUserProfile,
 } from "../../services/authSlice";
 import "./EditProfile.css";
+import Input from "@/shared/components/input/Input";
+import IconButton from "@/shared/components/buttons/IconButton";
 
 const DELETE_CONFIRM_PHRASE = "DELETE";
 
@@ -153,14 +155,15 @@ export default function EditProfile({ onClose }: EditProfileProps) {
         aria-label="Edit Profile"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
+        <IconButton
           type="button"
+          variant="tertiary"
           className="edit-profile__close"
           onClick={onClose}
           aria-label="Close"
         >
           <CloseIcon fontSize="small" />
-        </button>
+        </IconButton>
 
         <h1 className="edit-profile__title">Edit Profile</h1>
 
@@ -170,8 +173,7 @@ export default function EditProfile({ onClose }: EditProfileProps) {
 
         <label className="edit-profile__field">
           <span className="edit-profile__label">Name</span>
-          <input
-            className="edit-profile__input"
+          <Input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -180,8 +182,7 @@ export default function EditProfile({ onClose }: EditProfileProps) {
 
         <label className="edit-profile__field">
           <span className="edit-profile__label">Username</span>
-          <input
-            className="edit-profile__input"
+          <Input
             type="text"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -206,16 +207,14 @@ export default function EditProfile({ onClose }: EditProfileProps) {
 
           {passwordOpen ? (
             <div className="edit-profile__subsection">
-              <input
-                className="edit-profile__input"
+              <Input
                 type="password"
                 placeholder="Current password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 autoComplete="current-password"
               />
-              <input
-                className="edit-profile__input"
+              <Input
                 type="password"
                 placeholder="New password"
                 value={newPassword}
@@ -235,8 +234,7 @@ export default function EditProfile({ onClose }: EditProfileProps) {
               </Button>
             </div>
           ) : (
-            <input
-              className="edit-profile__input"
+            <Input
               type="password"
               value="************"
               disabled
@@ -262,10 +260,7 @@ export default function EditProfile({ onClose }: EditProfileProps) {
               {emailEditing ? "Cancel" : "Change"}
             </button>
           </div>
-          <input
-            className={`edit-profile__input ${
-              emailEditing ? "" : "edit-profile__input--muted"
-            }`}
+          <Input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -285,16 +280,14 @@ export default function EditProfile({ onClose }: EditProfileProps) {
             database. This cannot be undone.
           </p>
           <div className="edit-profile__danger-row">
-            <input
-              className="edit-profile__input"
+            <Input
               type="text"
               placeholder={`Type "${DELETE_CONFIRM_PHRASE}" to confirm`}
               value={deleteConfirm}
               onChange={(e) => setDeleteConfirm(e.target.value)}
             />
             <Button
-              variant="secondary"
-              className="edit-profile__delete-button"
+              variant="danger"
               disabled={
                 deleting || deleteConfirm.trim() !== DELETE_CONFIRM_PHRASE
               }

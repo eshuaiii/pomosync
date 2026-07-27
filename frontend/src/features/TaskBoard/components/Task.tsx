@@ -2,11 +2,15 @@ import { useState } from "react";
 import type { Task as TaskType } from "@/types/Task";
 
 import { useAppDispatch } from "@/app/store/hooks";
+
 import { editTask, removeTask } from "../services/TaskBoardSlice";
-import DeleteIcon from '@mui/icons-material/Delete';
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
 
 import "./Task.css";
 import IconButton from "@/shared/components/buttons/IconButton";
+import Menu from "@/shared/components/menu/Menu";
 
 interface TaskProps {
   task: TaskType;
@@ -31,7 +35,7 @@ export default function Task({
       editTask({
         taskId: task.taskId,
         updates: {
-          status: completed ? "active" : "completed",
+          status: completed ? "todo" : "completed",
         },
       })
     );
@@ -57,23 +61,27 @@ export default function Task({
   };
 
   return (
-    <div className="task">
+    <div className={`task ${canComplete ? "task--can-complete" : "task--cannot-complete" }`}>
       <input
         type="checkbox"
         checked={completed}
         disabled={!canComplete}
         onChange={handleComplete}
+        className={`${!canComplete ? "task--cannot-complete" : "" } ${completed ? "task--completed" : ""}`}
       />
 
       {isEditing ? (
         <input
-          className="task__edit-input"
+          className={`task__edit-input ${completed ? "task--completed" : ""}`}
           value={title}
           autoFocus
           onChange={(e) => setTitle(e.target.value)}
           onBlur={finishEditing}
           onKeyDown={(e) => {
-            if (e.key === "Enter") finishEditing();
+            if (e.key === "Enter") {
+              finishEditing();
+            }
+
             if (e.key === "Escape") {
               setTitle(task.title);
               setIsEditing(false);
@@ -82,22 +90,37 @@ export default function Task({
         />
       ) : (
         <span
-          className={`task__title ${completed ? "task__title--completed" : ""
-            }`}
-          onDoubleClick={() => canComplete && setIsEditing(true)}
+          className={`task__title ${
+            completed ? "task__title--completed task--completed" : ""
+          } ${!canComplete ? "task--cannot-complete" : "" }`}
+          onDoubleClick={() => {
+            if (canComplete) {
+              setIsEditing(true);
+            }
+          }}
         >
           {task.title}
         </span>
       )}
 
       {canComplete && (
-        <div className="task__delete">
-          <IconButton
-            variant="tertiary"
-            onClick={() => dispatch(removeTask(task))}>
-            <DeleteIcon />
-          </IconButton>
-        </div>
+        <Menu
+          items={[
+            {
+              label: "Rename",
+              icon: <EditIcon />,
+              onClick: () => setIsEditing(true),
+            },
+            {
+              label: "Delete",
+              icon: <DeleteIcon />,
+              danger: true,
+              onClick: () => dispatch(removeTask(task)),
+            },
+          ]}
+        >
+            <MoreVertIcon />
+        </Menu>
       )}
     </div>
   );

@@ -1,5 +1,5 @@
 import SpotifyPlayer from "../SpotifyPlayer/SpotifyPlayer";
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { useAppSelector } from "@/app/store/hooks";
 import { Navigate, useParams } from "react-router";
 import { CallSidebar } from "../CallSidebar/CallSidebar";
 import PomoTimer from "../PomoTimer/PomoTimer";
@@ -8,23 +8,23 @@ import ChatBox from "@/features/ChatBox/ChatBox";
 import ShareRoomCard from "./components/ShareRoom/ShareRoomCard";
 import RoomSettings from "./components/RoomSettings/RoomSettings";
 import { useStudyRoomSync } from "./hooks/useStudyRoomSync";
-import { logoutUser } from "../Auth/services/authSlice";
-import ProfileMenu from "@/features/Auth/components/ProfileMenu/ProfileMenu";
 import Button from "@/shared/components/buttons/Button";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { useNavigate } from "react-router";
 import { useState } from "react";
-import { leaveRoom } from "./services/studyRoomApi";
+import ExitToAppIcon from "@mui/icons-material/ExitToApp";
 import IconButton from "@/shared/components/buttons/IconButton";
-import "./RoomPage.css"
+import AvatarMenu from "@/shared/components/AvatarMenu/AvatarMenu";
+import "./RoomPage.css";
+import { AudioRoomProvider } from "../CallSidebar/services/AudioRoomContext";
 
 export default function RoomPage() {
   const { roomId } = useParams();
-  const dispatch = useAppDispatch();
   const { roomCode } = useAppSelector((state) => state.studyRoom);
   const navigate = useNavigate();
   const [shareRoomCard, setShareRoomCard] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const roomName = useAppSelector((state) => state.studyRoom.roomName);
 
   // Hooks must run before any conditional return
   useStudyRoomSync(roomId);
@@ -48,14 +48,17 @@ export default function RoomPage() {
   return (
     <div className="room-page">
 
-      <div className="room-page__actions">
-        <div className="room-page__actions-left">
-          <Button className="leave-button" onClick={handleLeaveRoom}>
-            Leave Session
-          </Button>
+      <div className="room-page__header">
+        <div className="room-page__header-left">
+          <IconButton className="leave-button" onClick={handleLeaveRoom}>
+            <ExitToAppIcon className="flip-icon" />
+          </IconButton>
+          <h1 className="room-page__room-name">
+            {roomName}
+          </h1>
         </div>
 
-        <div className="room-page__actions-right">
+        <div className="room-page__header-right">
           <IconButton
             onClick={() => setSettingsOpen(true)}
             variant="tertiary"
@@ -64,29 +67,20 @@ export default function RoomPage() {
             <SettingsIcon />
           </IconButton>
 
-          <Button
-            variant="tertiary"
-            onClick={() => {
-              dispatch(logoutUser());
-              navigate("/");
-            }}
-          >
-            Logout
-          </Button>
+          <AvatarMenu />
 
           <Button onClick={() => setShareRoomCard(true)}>
             Share Room
           </Button>
-
-          <ProfileMenu />
         </div>
 
       </div>
 
+      <AudioRoomProvider>
       <main className="room-layout">
-        {/* <aside className="room-sidebar">
+          <aside className="room-sidebar">
           <CallSidebar />
-        </aside> */}
+          </aside>
 
         <section className="room-center">
           <PomoTimer />
@@ -97,13 +91,12 @@ export default function RoomPage() {
           <ChatBox />
         </aside>
       </main>
-
-      {/* Will be absolutely positioned later */}
-      {/* <SpotifyPlayer /> */}
+      </AudioRoomProvider>
+      <SpotifyPlayer roomId={roomId} />
 
       {shareRoomCard && roomCode && (
         <ShareRoomCard
-          roomCode={roomCode}
+          roomCode={roomCode ? roomCode : "Error finding Room Code"}
           onDone={() => setShareRoomCard(false)}
         />
       )}

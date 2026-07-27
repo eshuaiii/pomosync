@@ -1,0 +1,39 @@
+.user-stats-card {
+  background: var(--color-surface, #fff);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  box-shadow: var(--shadow-card, 0 4px 5.3px rgba(36, 48, 31, 0.15));
+  min-width: 240px;
+}
+
+.user-stats-card__title {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  color: var(--color-text-primary, #24301f);
+}
+
+.user-stats-card__hint {
+  margin: 0;
+  color: var(--color-text-muted, #8c9884);
+  font-size: 0.9rem;
+}
+
+.user-stats-card__grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.user-stats-card__stat dt {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary, #5b6b52);
+}
+
+.user-stats-card__stat dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--color-text-primary, #24301f);
+}

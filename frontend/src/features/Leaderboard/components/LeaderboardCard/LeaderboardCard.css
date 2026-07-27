@@ -1,0 +1,75 @@
+.leaderboard-card {
+  background: var(--color-surface, #fff);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  box-shadow: var(--shadow-card, 0 4px 5.3px rgba(36, 48, 31, 0.15));
+  min-width: 260px;
+}
+
+.leaderboard-card__title {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  color: var(--color-text-primary, #24301f);
+}
+
+.leaderboard-card__hint {
+  margin: 0;
+  color: var(--color-text-muted, #8c9884);
+  font-size: 0.9rem;
+}
+
+.leaderboard-card__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.leaderboard-card__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.leaderboard-card__rank {
+  width: 1.5rem;
+  text-align: center;
+  font-weight: 600;
+  color: var(--color-text-secondary, #5b6b52);
+}
+
+.leaderboard-card__avatar {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.leaderboard-card__identity {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.leaderboard-card__name {
+  font-weight: 600;
+  color: var(--color-text-primary, #24301f);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.leaderboard-card__username {
+  font-size: 0.8rem;
+  color: var(--color-text-muted, #8c9884);
+}
+
+.leaderboard-card__hours {
+  font-weight: 600;
+  color: var(--color-accent-primary, #3e6b47);
+  flex-shrink: 0;
+}

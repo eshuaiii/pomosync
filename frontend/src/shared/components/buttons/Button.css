@@ -3,9 +3,7 @@
     justify-content: center;
     align-items: center;
     gap: var(--space-sm);
-    font-size: var(--font-md);
     font-weight: 500;
-    padding: var(--space-sm) var(--space-md);
     border: none;
     border-radius: var(--radius-sm);
     cursor: pointer;
@@ -69,4 +67,28 @@
 
 .button--tertiary:active:not(:disabled) {
     background: var(--color-primary-lighter);
+}
+
+.button--danger {
+    background: var(--color-danger);
+    color: white;
+}
+
+.button--danger:hover:not(:disabled) {
+    background: var(--color-danger-hover);
+    box-shadow: var(--shadow-md);
+}
+
+.button--danger:active:not(:disabled) {
+    background: var(--color-danger-hover);
+}
+
+.button--md {
+  font-size: var(--font-md);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.button--sm {
+  font-size: var(--font-sm);
+  padding: 0.35rem 0.75rem;
 }

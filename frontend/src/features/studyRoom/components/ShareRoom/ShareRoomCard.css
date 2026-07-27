@@ -18,6 +18,7 @@
   background: white;
   border-radius: 0.5rem;
   border: #bbbaba 1px solid;
+  z-index: 10;
 }
 
 .share-room-card__header {
@@ -48,20 +49,6 @@
   margin: 0;
   font-size: 0.8rem;
   font-weight: 500;
-}
-
-.share-room-card__field {
-  position: relative;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.1rem 0.25rem;
-  background: white;
-  border: 2px solid #222;
-  border-radius: 0.75rem;
-  cursor: pointer;
-  text-align: left;
 }
 
 .share-room-card__field::after {
@@ -97,29 +84,13 @@
   justify-content: flex-end;
 }
 
-.share-room-card__done {
-  padding: 0.5rem 1rem;
-
-  border: none;
-  border-radius: 0.5rem;
-
-  background: #3b82f6;
-  color: white;
-
-  font-size: 0.8rem;
-  font-weight: 500;
-
-  cursor: pointer;
-
-  transition: background 0.2s ease;
+.share-room-card__field {
+  justify-content: start;
 }
 
 .share-room-card__close {
-  background-color: transparent;
-  box-shadow: none;
-  border: none;
-  color: black;
-  width: 20px;
-  align-self: flex-end;
-  cursor: pointer;
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+
 }
