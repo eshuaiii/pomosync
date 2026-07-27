@@ -14,7 +14,7 @@ An online study platform where you study in a virtual room with friends. Users c
 
 1. Inside of `backend`, make a copy of `.env.example` and rename it to `.env`
 2. Replace the API keys with the ones provided to you via email.
-3. **If you have run this Docker instance before:** There have been changes to our data structures requiring a reset of our containers. From root directory, run: `docker compose down -v`.
+3. **If you run into issues when creating multiple rooms (or have a Docker instance from Milestone2)** There have been changes to our data structures requiring a reset of our containers. From root directory, run: `docker compose down -v`.
 4. From root directory, run: `docker compose up --build`
 5. Navigate to [http://127.0.0.1:5173](http://127.0.0.1:5173)
 
