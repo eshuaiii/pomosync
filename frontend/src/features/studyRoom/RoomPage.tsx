@@ -95,7 +95,7 @@ export default function RoomPage() {
       {/* Will be absolutely positioned later */}
       {/* <SpotifyPlayer /> */}
 
-      {shareRoomCard && (
+      {shareRoomCard && roomCode && (
         <ShareRoomCard
           roomCode={roomCode ? roomCode : "Error finding Room Code"}
           onDone={() => setShareRoomCard(false)}
