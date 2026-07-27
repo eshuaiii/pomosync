@@ -16,15 +16,15 @@ An online study platform where you study in a virtual room with friends. Users c
 2. Replace the API keys with the ones provided to you via email.
 3. **If you have run this Docker instance before:** There have been changes to our data structures requiring a reset of our containers. From root directory, run: `docker compose down -v`.
 4. From root directory, run: `docker compose up --build`
-5. Navigate to http://127.0.0.1:5173
+5. Navigate to [http://127.0.0.1:5173](http://127.0.0.1:5173)
 
 # Milestone 4: Beta Release
 
 For M4, we focused on polishing the overall experience, completing features that were deferred from earlier milestones, and giving the application a major visual redesign. Assessing our progress relative to our M1 design document, we are at approximately **90% complete**.
 
-We have made **no scope changes** — all functionality originally planned in M1 remains in scope, and the remaining work is UI polish and finishing touches. Our stretch goals (beyond the original M1 scope) are still in progress and planned for future work:
+We have made **no scope changes**: all functionality originally planned in M1 remains in scope, and the remaining work is UI polish and finishing touches. Our stretch goals (beyond the original M1 scope) are still in progress and planned for future work:
 
-- **Focus Mode UI** — a single, simplified view of one task
+- **Focus Mode UI** (a single, simplified view of one task, the timer, and all participant's current task)
 - **Customizable UI themes**
 - **Profile picture uploading**
 
@@ -32,13 +32,15 @@ We have made **no scope changes** — all functionality originally planned in M1
 
 ### New functionality
 
-| Feature | Notes | How to use it |
-|---------|-------|---------------|
-| Major design overhaul | Redesigned the UI across the home page, study room, and shared components (buttons, inputs, avatars, menus) for a cleaner and more cohesive look. | Navigate through the app to see the updated design. |
-| New timer type (long break) | Added a Long Break interval to the Pomodoro timer, in addition to the existing Focus and Short Break modes. | Open the timer settings to configure the long break; it is used after the configured number of focus intervals. |
-| User profile editing | Users can edit their username, email, and password, with validation on email format and password requirements. | Click your avatar in the top-right corner → **Edit Profile** → update your details and save. |
-| Spotify player improvements | The shared song queue can now be reordered via drag and drop. | In the Spotify player queue, drag a song to a new position to reorder it. |
-| Leaderboard and points system | Users earn points for their study activity, and a leaderboard ranks users by points. | View the leaderboard and your personal stats on the home page. |
+
+| Feature                       | Notes                                                                                                                                             | How to use it                                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Major design overhaul         | Redesigned the UI across the home page, study room, and shared components (buttons, inputs, avatars, menus) for a cleaner and more cohesive look. | Navigate through the app to see the updated design.                                                             |
+| New timer type (long break)   | Added a Long Break interval to the Pomodoro timer, in addition to the existing Focus and Short Break modes.                                       | Open the timer settings to configure the long break; it is used after the configured number of focus intervals. |
+| User profile editing          | Users can edit their username, email, and password, with validation on email format and password requirements.                                    | Click your avatar in the top-right corner → **Edit Profile** → update your details and save.                    |
+| Spotify player improvements   | The shared song queue can now be reordered via drag and drop.                                                                                     | In the Spotify player queue, drag a song to a new position to reorder it.                                       |
+| Leaderboard and points system | Users earn points for their study activity, and a leaderboard ranks users by points.                                                              | View the leaderboard and your personal stats on the home page.                                                  |
+
 
 # Milestone 4: Security Testing (XSS)
 
@@ -61,7 +63,9 @@ Every free-text field and the form post / endpoint it flows into:
 | 6   | Chat message body                         | `ChatInput`            | `POST /rooms/:roomId/messages` + Socket.IO | Message body shown as JSX text              |
 | 7   | Display name, username, profile photo URL | Profile update         | `PATCH /users/:userId`                     | Name/username as text; photo as `<img src>` |
 
+
 ### Tests attempted and results
+
 
 | Payload                                 | Injected into                                         | Expected sink | Result                                                                               |
 | --------------------------------------- | ----------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------ |
@@ -70,6 +74,7 @@ Every free-text field and the form post / endpoint it flows into:
 | `';alert(1);//`                         | All text fields                                       | JSX text node | **Not executed** as it was treated as data, not code                                 |
 | `javascript:alert(document.cookie)`     | Profile photo URL                                     | `<img src>`   | Not executed by `img`                                                                |
 | `<script>` payloads via error responses | Any request triggering a backend error                | Error banner  | **Not executed** as backend returns JSON, banner renders the message as escaped text |
+
 
 ### Mitigations / changes made
 
@@ -87,26 +92,30 @@ In this milestone, users are able to log in and signup and stay logged in with a
 
 ### Non-trivial features
 
-| Feature | Status | Notes | How to use it|
-|---------|--------|-------|--------------|
-| Real-time sync: participants | Complete (backend + frontend) | Participants show up as new task boards when joining and disappear when leaving through Socket.IO.| After creating two new accounts using two seperate types of browsers, logging in, and joining the same room, the todo lists for the respective users will appear.|
-| Real-time sync: timer | Complete (backend + frontend) | Timer functionality (start/stop, focus/break, adjust timer length) sync across users using Socket.IO. Missing setting to change long timer. | Click Start/Stop in timer widget and it syncs across all users. Use Settings to change the length of timer. |
-| Real-time sync: tasks | Complete (backend + frontend) | Basic task functionality (add task, complete task) sync across users using Socket.IO which met the goals for M2. Can add UI polish, edit task, delete functionality, as well as feature to keep completed tasks visible. | Add/complete tasks and its updates reflect across all users. |
-| Real-time sync: text chat | Complete (backend + frontend) | Text chat functionality works, users can message and all users will receive message indicating sender, time sent, and message. | Once in a room, open the chat and send messages. |
-| Live audio chat | Complete (backend + frontend) | LiveKit join/mute/leave works. Audio can be heard across joined users. Can add additional presence functionality (like deafen). | Join room and enable mic to speak with others. When speaking, avatars should light up |
-| Music synchronization | Complete (backend + frontend) | Spotify SDK enables app to be recognized as Spotify device - shared queue implemented with socket events broadcasting music play/pause, skip, and adding to queue events. Can add queue reordering, volume control, and minor UI fixes. | Connect Spotify in a room and play music by adding songs to the queue |
-| Concurrent room architecture | Complete (backend + frontend) | Multi-room architecture is in place in the app. Users can join and create multiple rooms and switch between rooms. All room data, like tasks and chat, are isolated to a room. | On the home page, create multiple rooms and switch between them. |
+
+| Feature                      | Status                        | Notes                                                                                                                                                                                                                                   | How to use it                                                                                                                                                     |
+| ---------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Real-time sync: participants | Complete (backend + frontend) | Participants show up as new task boards when joining and disappear when leaving through Socket.IO.                                                                                                                                      | After creating two new accounts using two seperate types of browsers, logging in, and joining the same room, the todo lists for the respective users will appear. |
+| Real-time sync: timer        | Complete (backend + frontend) | Timer functionality (start/stop, focus/break, adjust timer length) sync across users using Socket.IO. Missing setting to change long timer.                                                                                             | Click Start/Stop in timer widget and it syncs across all users. Use Settings to change the length of timer.                                                       |
+| Real-time sync: tasks        | Complete (backend + frontend) | Basic task functionality (add task, complete task) sync across users using Socket.IO which met the goals for M2. Can add UI polish, edit task, delete functionality, as well as feature to keep completed tasks visible.                | Add/complete tasks and its updates reflect across all users.                                                                                                      |
+| Real-time sync: text chat    | Complete (backend + frontend) | Text chat functionality works, users can message and all users will receive message indicating sender, time sent, and message.                                                                                                          | Once in a room, open the chat and send messages.                                                                                                                  |
+| Live audio chat              | Complete (backend + frontend) | LiveKit join/mute/leave works. Audio can be heard across joined users. Can add additional presence functionality (like deafen).                                                                                                         | Join room and enable mic to speak with others. When speaking, avatars should light up                                                                             |
+| Music synchronization        | Complete (backend + frontend) | Spotify SDK enables app to be recognized as Spotify device - shared queue implemented with socket events broadcasting music play/pause, skip, and adding to queue events. Can add queue reordering, volume control, and minor UI fixes. | Connect Spotify in a room and play music by adding songs to the queue                                                                                             |
+| Concurrent room architecture | Complete (backend + frontend) | Multi-room architecture is in place in the app. Users can join and create multiple rooms and switch between rooms. All room data, like tasks and chat, are isolated to a room.                                                          | On the home page, create multiple rooms and switch between them.                                                                                                  |
+
 
 ### Standard features
 
-| Feature | Status | Notes | How to use it|
-|---------|--------|-------|--------------|
-| Login and sign up | Complete | Data persistency and authentication through login is complete | Register a new account on the signup page. Open a second browser or incognito window to log in with a separate account. |
-| Session management | Complete | Session restore and logout works. | Login once and refresh page to see that it keeps session active |
-| Study room dashboard | Partial | Basic cards for Timer + task view/create + chat + voice call completed. Buttons for sharing, settings, and logout/exit are also added to the UI. Layouts and designs are categorized as polish and can be done in next milestones. | Follow instructions mentioned in the non trivial features for the various features of the study room dashboard |
-| Profile editing | Not started | | |
-| Room sharing (create/join/sharing link) | Mostly completed (backend + frontend) | Users can share a room code to others to join the room. Will add link functionality in next release. | Create a room, then press Share. Copy the code, and join using a different account. |
-| Points and leaderboard | Not started | | |
+
+| Feature                                 | Status                                | Notes                                                                                                                                                                                                                              | How to use it                                                                                                           |
+| --------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Login and sign up                       | Complete                              | Data persistency and authentication through login is complete                                                                                                                                                                      | Register a new account on the signup page. Open a second browser or incognito window to log in with a separate account. |
+| Session management                      | Complete                              | Session restore and logout works.                                                                                                                                                                                                  | Login once and refresh page to see that it keeps session active                                                         |
+| Study room dashboard                    | Partial                               | Basic cards for Timer + task view/create + chat + voice call completed. Buttons for sharing, settings, and logout/exit are also added to the UI. Layouts and designs are categorized as polish and can be done in next milestones. | Follow instructions mentioned in the non trivial features for the various features of the study room dashboard          |
+| Profile editing                         | Not started                           |                                                                                                                                                                                                                                    |                                                                                                                         |
+| Room sharing (create/join/sharing link) | Mostly completed (backend + frontend) | Users can share a room code to others to join the room. Will add link functionality in next release.                                                                                                                               | Create a room, then press Share. Copy the code, and join using a different account.                                     |
+| Points and leaderboard                  | Not started                           |                                                                                                                                                                                                                                    |                                                                                                                         |
+
 
 ### Test Plan
 
@@ -122,26 +131,30 @@ At its current MVP stage, users are able to log in and signup, stay logged in wi
 
 ### Non-trivial features
 
-| Feature | Status | Notes | How to use it|
-|---------|--------|-------|--------------|
-| Real-time sync: participants | Completed (backend + frontend) | Participants show up as new task boards when joining and disappear when leaving through Socket.IO.| After creating two new accounts using two seperate types of browsers and logging in, the todo lists for the respective users will appear.|
-| Real-time sync: timer, tasks | Completed (backend + frontend) | Basic timer functionality (start/stop, focus/break) sync across users using Socket.IO which met the goals for M2.| Click Start/Stop in timer widget and it syncs across all users|
-| Real-time sync: tasks | Completed (backend + frontend) | Basic task functionality (add task, complete task) sync across users using Socket.IO which met the goals for M2.| Add/complete tasks and its updates reflect across all users|
-| Real-time sync: text chat | Not started | | |
-| Live audio chat | Partial | LiveKit join/mute/leave works. Audio can be heard across joined users. Missing webhook-based server sync and additional presence functionality (like deafen). Although only partially completed, this exploration displays that live audio is feasible, meeting our needs for M2|  Join room and enable mic to speak with others. When speaking, avatars should light up |
-| Music synchronization | Partial | Spotify API connections complete, shared queue in progress. Frontend music player only displays current music playback and controls. Although not usable yet, a strong foundation for this feature has been built | |
-| Concurrent room architecture | Not started | Currently using a single default room for MVP. | |
+
+| Feature                      | Status                         | Notes                                                                                                                                                                                                                                                                            | How to use it                                                                                                                             |
+| ---------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Real-time sync: participants | Completed (backend + frontend) | Participants show up as new task boards when joining and disappear when leaving through Socket.IO.                                                                                                                                                                               | After creating two new accounts using two seperate types of browsers and logging in, the todo lists for the respective users will appear. |
+| Real-time sync: timer, tasks | Completed (backend + frontend) | Basic timer functionality (start/stop, focus/break) sync across users using Socket.IO which met the goals for M2.                                                                                                                                                                | Click Start/Stop in timer widget and it syncs across all users                                                                            |
+| Real-time sync: tasks        | Completed (backend + frontend) | Basic task functionality (add task, complete task) sync across users using Socket.IO which met the goals for M2.                                                                                                                                                                 | Add/complete tasks and its updates reflect across all users                                                                               |
+| Real-time sync: text chat    | Not started                    |                                                                                                                                                                                                                                                                                  |                                                                                                                                           |
+| Live audio chat              | Partial                        | LiveKit join/mute/leave works. Audio can be heard across joined users. Missing webhook-based server sync and additional presence functionality (like deafen). Although only partially completed, this exploration displays that live audio is feasible, meeting our needs for M2 | Join room and enable mic to speak with others. When speaking, avatars should light up                                                     |
+| Music synchronization        | Partial                        | Spotify API connections complete, shared queue in progress. Frontend music player only displays current music playback and controls. Although not usable yet, a strong foundation for this feature has been built                                                                |                                                                                                                                           |
+| Concurrent room architecture | Not started                    | Currently using a single default room for MVP.                                                                                                                                                                                                                                   |                                                                                                                                           |
+
 
 ### Standard features
 
-| Feature | Status | Notes | How to use it|
-|---------|--------|-------|--------------|
-| Login and sign up | Completed (backend + frontend) | The data persistency and authentication through login meets our needs for M2  | Register a new account on the signup page. Open a second browser or incognito window to log in with a separate account. |
-| Session management | Completed | Session restore and logout works. The successful restoration of sessions is enough to satisfy M2's goals, alongside the ability to logout | Login once and refresh page to see that it keeps session active |
-| Study room dashboard | Partial | Basic cards for Timer + task view/create + voice call completed. Layouts and designs to do for next milestones. However, the foundational work done for the dashboard meets the goals of M2. | Follow instructions mentioned in the non trivial features for the various features of the study room dashboard |
-| Profile editing | Not started | | |
-| Room sharing (create/join/sharing link) | Not started | | |
-| Points and leaderboard | Not started | | |
+
+| Feature                                 | Status                         | Notes                                                                                                                                                                                        | How to use it                                                                                                           |
+| --------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Login and sign up                       | Completed (backend + frontend) | The data persistency and authentication through login meets our needs for M2                                                                                                                 | Register a new account on the signup page. Open a second browser or incognito window to log in with a separate account. |
+| Session management                      | Completed                      | Session restore and logout works. The successful restoration of sessions is enough to satisfy M2's goals, alongside the ability to logout                                                    | Login once and refresh page to see that it keeps session active                                                         |
+| Study room dashboard                    | Partial                        | Basic cards for Timer + task view/create + voice call completed. Layouts and designs to do for next milestones. However, the foundational work done for the dashboard meets the goals of M2. | Follow instructions mentioned in the non trivial features for the various features of the study room dashboard          |
+| Profile editing                         | Not started                    |                                                                                                                                                                                              |                                                                                                                         |
+| Room sharing (create/join/sharing link) | Not started                    |                                                                                                                                                                                              |                                                                                                                         |
+| Points and leaderboard                  | Not started                    |                                                                                                                                                                                              |                                                                                                                         |
+
 
 ### Test Plan
 
