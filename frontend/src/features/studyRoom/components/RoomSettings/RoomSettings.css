@@ -28,19 +28,6 @@
     position: absolute;
     top: 1.25rem;
     right: 1.25rem;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 28px;
-    height: 28px;
-
-    background: white;
-    border: 1px solid #cfcfcf;
-    border-radius: 0.4rem;
-    color: #333;
-    cursor: pointer;
 }
 
 .room-settings__title {
@@ -59,17 +46,6 @@
     margin-bottom: 0.4rem;
     font-size: 1rem;
     font-weight: 700;
-}
-
-.room-settings__input {
-    width: 100%;
-    padding: 0.6rem 0.75rem;
-    font-size: 0.95rem;
-
-    border: 1px solid #b8b8b8;
-    border-radius: 0.4rem;
-    background: white;
-    color: #111;
 }
 
 .room-settings__input--small {
@@ -115,16 +91,6 @@
     display: flex;
     align-items: stretch;
     gap: 0.75rem;
-}
-
-.room-settings__end-button {
-    background: #e5533c;
-    white-space: nowrap;
-}
-
-.room-settings__end-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
 }
 
 .room-settings__actions {

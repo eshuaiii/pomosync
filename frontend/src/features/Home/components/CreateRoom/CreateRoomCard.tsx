@@ -1,3 +1,4 @@
+import Button from "@/shared/components/buttons/Button";
 import "./CreateRoomCard.css";
 
 type CreateRoomCardProps = {
@@ -21,13 +22,13 @@ export default function CreateRoomCard({
         </div>
 
         <div className="create-room-card__footer">
-          <button className="create-room-card__cancel" onClick={onCancel}>
+          <Button variant="tertiary" onClick={onCancel}>
             Cancel
-          </button>
+          </Button>
 
-          <button className="create-room-card__create" onClick={onCreate}>
+          <Button onClick={onCreate}>
             Create
-          </button>
+          </Button>
         </div>
       </div>
     </div>

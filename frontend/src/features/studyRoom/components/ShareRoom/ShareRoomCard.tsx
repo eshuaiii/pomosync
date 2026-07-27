@@ -3,6 +3,8 @@ import "./ShareRoomCard.css";
 import CloseIcon from "@mui/icons-material/Close";
 import LinkIcon from "@mui/icons-material/Link";
 import { useState } from "react";
+import IconButton from "@/shared/components/buttons/IconButton";
+import Button from "@/shared/components/buttons/Button";
 
 type ShareRoomCardProps = {
   roomCode: string;
@@ -29,9 +31,9 @@ export default function ShareRoomCard({ roomCode, onDone }: ShareRoomCardProps) 
   return (
     <div className="share-room-card__backdrop" onClick={onDone}>
       <div className="share-room-card" onClick={(e) => e.stopPropagation()}>
-        <button className="share-room-card__close" onClick={onDone}>
+        <IconButton className="share-room-card__close" variant="tertiary" onClick={onDone}>
           <CloseIcon />
-        </button>
+        </IconButton>
 
         <div className="share-room-card__header">
           <h1 className="share-room-card__title">Share Room</h1>
@@ -45,7 +47,8 @@ export default function ShareRoomCard({ roomCode, onDone }: ShareRoomCardProps) 
             Send this code for others to join your room:
           </p>
 
-          <button
+          <Button
+            variant="tertiary"
             className="share-room-card__field"
             onClick={handleCopy}
             data-tooltip={tooltip}
@@ -53,11 +56,11 @@ export default function ShareRoomCard({ roomCode, onDone }: ShareRoomCardProps) 
             <LinkIcon htmlColor="black" />
 
             <span className="share-room-card__field-code">{roomCode}</span>
-          </button>
+          </Button>
         </div>
 
         <div className="share-room-card__footer">
-          <button className="share-room-card__done" onClick={onDone}>Done</button>
+          <Button onClick={onDone}>Done</Button>
         </div>
       </div>
     </div>

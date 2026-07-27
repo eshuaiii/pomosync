@@ -1,6 +1,6 @@
 .user-task-list {
   width: 320px;
-  height: 323px;
+  height: 350px;
   display: flex;
   flex-direction: column;
   background: var(--surface, #fff);

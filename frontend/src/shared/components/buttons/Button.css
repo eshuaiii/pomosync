@@ -69,6 +69,20 @@
     background: var(--color-primary-lighter);
 }
 
+.button--danger {
+    background: var(--color-danger);
+    color: white;
+}
+
+.button--danger:hover:not(:disabled) {
+    background: var(--color-danger-hover);
+    box-shadow: var(--shadow-md);
+}
+
+.button--danger:active:not(:disabled) {
+    background: var(--color-danger-hover);
+}
+
 .button--md {
   font-size: var(--font-md);
   padding: var(--space-sm) var(--space-md);

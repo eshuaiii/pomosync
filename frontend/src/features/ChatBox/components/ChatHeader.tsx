@@ -18,13 +18,12 @@ export default function ChatHeader({
   isMinimized,
   onToggleMinimize,
 }: ChatHeaderProps) {
-  const roomName = useAppSelector((state) => state.studyRoom.roomName);
 
   return (
     <div className="chat-header-container">
       {/* Main Header */}
       <header className="chat-header">
-        <h2 className="chat-header__title">{roomName}</h2>
+        <h2 className="chat-header__title">Chat</h2>
 
         <div className="chat-header__actions">
           {/* <IconButton

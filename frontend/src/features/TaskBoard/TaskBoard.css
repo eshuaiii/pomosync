@@ -32,6 +32,8 @@
 
 .other-participants__header {
   margin-bottom: 0.5rem;
+  display: flex;
+  justify-content: space-between;
 }
 
 .other-participants__flex {
@@ -42,7 +44,7 @@
 
 .other-participants__grid {
   display: inline-grid;
-  grid-template-columns: repeat(3, 320px);
+  grid-template-columns: repeat(3, 322px);
 }
 
 .no-participants-message {
@@ -51,7 +53,7 @@
 
 @media (max-width: 900px) {
   .other-participants__grid {
-    grid-template-columns: repeat(2, 323px);
+    grid-template-columns: repeat(2, 322px);
   }
 }
 

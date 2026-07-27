@@ -39,6 +39,9 @@
   --color-accent-soft: #dcead9; /* sage-100 */
   --color-accent-strong: #1f3a29; /* forest-700 */
   --color-on-accent: #ffffff; /* white */
+  --color-danger: #b84a4a;
+  --color-danger-hover: #993d3d;
+  --color-danger-light: rgba(184, 74, 74, 0.08);
 
   /* accents uses #3E6B47 (forest-500) */
   --color-accent-light: rgba(62, 107, 71, 0.08); /* forest-500 */

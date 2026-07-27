@@ -61,18 +61,18 @@ export default function Task({
   };
 
   return (
-    <div className={`task ${completed ? "task--completed" : ""} ${canComplete ? "task--can-complete" : "task--cannot-complete" }`}>
+    <div className={`task ${canComplete ? "task--can-complete" : "task--cannot-complete" }`}>
       <input
         type="checkbox"
         checked={completed}
         disabled={!canComplete}
         onChange={handleComplete}
-        className={`${!canComplete ? "task--cannot-complete" : "" }`}
+        className={`${!canComplete ? "task--cannot-complete" : "" } ${completed ? "task--completed" : ""}`}
       />
 
       {isEditing ? (
         <input
-          className={`task__edit-input`}
+          className={`task__edit-input ${completed ? "task--completed" : ""}`}
           value={title}
           autoFocus
           onChange={(e) => setTitle(e.target.value)}
@@ -91,7 +91,7 @@ export default function Task({
       ) : (
         <span
           className={`task__title ${
-            completed ? "task__title--completed" : ""
+            completed ? "task__title--completed task--completed" : ""
           } ${!canComplete ? "task--cannot-complete" : "" }`}
           onDoubleClick={() => {
             if (canComplete) {

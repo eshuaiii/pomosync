@@ -1,4 +1,6 @@
+import Input from "@/shared/components/input/Input";
 import "./JoinRoomCard.css";
+import Button from "@/shared/components/buttons/Button";
 
 type JoinRoomCardProps = {
   roomCode: string;
@@ -24,8 +26,7 @@ export default function JoinRoomCard({
           </p>
         </div>
 
-        <input
-          className="join-room-card__input"
+        <Input
           type="text"
           placeholder="Enter room code"
           value={roomCode}
@@ -33,13 +34,13 @@ export default function JoinRoomCard({
         />
 
         <div className="join-room-card__footer">
-          <button className="join-room-card__cancel" onClick={onCancel}>
+          <Button variant="tertiary" onClick={onCancel}>
             Cancel
-          </button>
+          </Button>
 
-          <button className="join-room-card__join" onClick={onJoin}>
+          <Button onClick={onJoin}>
             Join
-          </button>
+          </Button>
         </div>
       </div>
     </div>

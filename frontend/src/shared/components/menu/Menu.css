@@ -50,9 +50,15 @@
 }
 
 .menu__item--danger {
-  color: red;
+  color: var(--color-danger);
 }
+
+.menu__item--danger:hover {
+  color: var(--color-danger-hover);
+}
+
 
 .menu__item--danger:hover:not(:disabled) {
   background: rgba(220, 38, 38, 0.08);
+  color: var(--color-danger-hover);
 }

@@ -4,7 +4,7 @@
     top: 5rem;
     right: 2rem;
 
-    z-index: 100;
+    z-index: 5;
 
     width: 340px;
     height: 480px;
@@ -23,9 +23,6 @@
     box-shadow: var(--shadow-md);
 
     user-select: none;
-}
-.chat-header {
-    cursor: grab;
 }
 
 .chat-header:active {

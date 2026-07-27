@@ -42,12 +42,6 @@ export default function ChatBox() {
   }, [messages, isMinimized]);
 
   return (
-    <Draggable
-      nodeRef={dragRef}
-      handle=".chat-header"
-      cancel="button"
-      bounds={bounds}
-    >
       <div
         ref={dragRef}
         className={`chat-box${isMinimized
@@ -82,6 +76,5 @@ export default function ChatBox() {
           </>
         )}
       </div>
-    </Draggable>
   );
 }

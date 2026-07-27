@@ -55,13 +55,12 @@ export default function PomoTimer() {
       {timerExpired && (
         <p className="pomo__notice" role="status">
           Time&apos;s up!
-          <button
+          <Button
             type="button"
-            className="pomo__notice-dismiss"
             onClick={() => dispatch(clearTimerExpired())}
           >
             Dismiss
-          </button>
+          </Button>
         </p>
       )}
 

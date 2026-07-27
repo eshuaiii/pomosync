@@ -10,6 +10,8 @@ import {
   updateRoomSettings,
 } from "../../stores/studyRoomSlice";
 import "./RoomSettings.css";
+import IconButton from "@/shared/components/buttons/IconButton";
+import Input from "@/shared/components/input/Input";
 
 const END_CONFIRM_PHRASE = "END ROOM";
 
@@ -120,21 +122,21 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
         aria-label="Room Settings"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
+        <IconButton
           type="button"
+          variant="tertiary"
           className="room-settings__close"
           onClick={onClose}
           aria-label="Close settings"
         >
           <CloseIcon fontSize="small" />
-        </button>
+        </IconButton>
 
         <h1 className="room-settings__title">Room Settings</h1>
 
         <label className="room-settings__field">
           <span className="room-settings__label">Room Name</span>
-          <input
-            className="room-settings__input"
+          <Input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -143,8 +145,8 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
 
         <label className="room-settings__field">
           <span className="room-settings__label">Pomodoro Length (minutes)</span>
-          <input
-            className="room-settings__input room-settings__input--small"
+          <Input
+            className="room-settings__input--small"
             type="number"
             min={0}
             value={pomodoro}
@@ -154,8 +156,8 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
 
         <label className="room-settings__field">
           <span className="room-settings__label">Short Break Length (minutes)</span>
-          <input
-            className="room-settings__input room-settings__input--small"
+          <Input
+            className="room-settings__input--small"
             type="number"
             min={0}
             value={shortBreak}
@@ -165,8 +167,8 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
 
         <label className="room-settings__field">
           <span className="room-settings__label">Long Break Length (minutes)</span>
-          <input
-            className="room-settings__input room-settings__input--small"
+          <Input
+            className="room-settings__input--small"
             type="number"
             min={0}
             value={longBreak}
@@ -185,15 +187,13 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
             To confirm this type "{END_CONFIRM_PHRASE}"
           </p>
           <div className="room-settings__danger-row">
-            <input
-              className="room-settings__input"
+            <Input
               type="text"
               value={endConfirm}
               onChange={(e) => setEndConfirm(e.target.value)}
             />
             <Button
-              variant="primary"
-              className="room-settings__end-button"
+              variant="danger"
               disabled={endConfirm.trim() !== END_CONFIRM_PHRASE}
               onClick={handleEndRoom}
             >

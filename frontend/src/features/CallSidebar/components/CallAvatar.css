@@ -21,7 +21,6 @@
 .call-avatar--speaking {
   outline: 3px solid var(--color-accent-primary);
   outline-offset: 2px;
-  animation: speaking-pulse 1.5s infinite;
 }
 
 
