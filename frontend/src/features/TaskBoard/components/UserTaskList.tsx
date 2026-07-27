@@ -9,13 +9,19 @@ import type { Task as TaskType } from "@/types/Task";
 import { useAppDispatch } from "@/app/store/hooks";
 import { addTask } from "../services/TaskBoardSlice";
 import IconButton from "@/shared/components/buttons/IconButton";
-import AddIcon from '@mui/icons-material/Add';
+import AddIcon from "@mui/icons-material/Add";
 
 interface userTaskListProps {
   userName: string;
   isCurrentUser?: boolean;
   tasks: TaskType[];
 }
+
+const STATUS_ORDER = {
+  todo: 0,
+  completed: 1,
+  in_progress: 2,
+} as const;
 
 export default function UserTaskList({
   userName,
@@ -60,25 +66,34 @@ export default function UserTaskList({
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleAddTask()}
-            placeholder="Add Task"
+            placeholder="Add Task..."
           />
 
           <IconButton
             disabled={isAddDisabled}
             variant="tertiary"
-            onClick={handleAddTask}>
+            onClick={handleAddTask}
+          >
             <AddIcon />
           </IconButton>
         </div>
       )}
 
-      <div className="user-task-list__task-list">
-        {tasks
-          .filter((task) => task.status !== "completed")
+      {tasks.length > 0 ? (
+        <div className="user-task-list__task-list">
+          {[...tasks] // copy before sorting
+          .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
           .map((task) => (
             <Task key={task.taskId} task={task} canComplete={isCurrentUser} />
           ))}
-      </div>
+        </div>
+      ) : (
+        <div className="user-task-list__no-tasks">
+          {isCurrentUser
+            ? "Add a task to get started!"
+            : "No tasks yet."}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,28 +1,90 @@
 :root {
-  --bg: #f7f7f7;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow: rgba(0, 0, 0, 0.1) 0 10px 15px -3px,
+  /* --- old colour values --- */
+  --bg-old: #f7f7f7;
+  --border-old: #e5e4e7;
+  --code-bg-old: #f4f3ec;
+  --social-bg-old: rgba(244, 243, 236, 0.5);
+  --shadow-old: rgba(0, 0, 0, 0.1) 0 10px 15px -3px,
     rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --shadow-sm-old: rgba(0, 0, 0, 0.08) 0 2px 6px;
+  --shadow-md-old: rgba(0, 0, 0, 0.12) 0 6px 16px;
 
-  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
-  --heading: system-ui, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --color-primary-old: #2a7cf5;
+  --color-primary-hover-old: #256cd6;
+  --color-primary-light-old: rgba(42, 124, 245, 0.08);
+  --color-primary-lighter-old: rgba(42, 124, 245, 0.14);
+  --color-secondary-old: #d1d1d1;
+  --color-secondary-hover-old: rgb(218, 217, 217);
+  --color-text-old: #1f2937;
+  --color-text-secondary-old: #616161;
+  --color-border-old: #e5e7eb;
 
-  --color-primary: #2A7CF5;
-  --color-primary-hover: #256cd6;
-  --color-secondary: #d1d1d1;
-  --color-secondary-hover: rgb(218, 217, 217);
-  --color-text: #1f2937;
-  --color-text-secondary: #616161;
-  --color-border: #e5e7eb;
-  --color-primary-light: rgba(42, 124, 245, 0.08);
-  --color-primary-lighter: rgba(42, 124, 245, 0.14);
-  --shadow-sm:
-    rgba(0, 0, 0, 0.08) 0 2px 6px;
+  /* this was apparently a dark colour scheme for a light-coloured theme?? adding old for now but unsure if we need */
+  --bg-scheme-old: #16171d;
+  --border-scheme-old: #2e303a;
+  --code-bg-scheme-old: #1f2028;
+  --social-bg-scheme-old: rgba(47, 48, 58, 0.5);
+  --shadow-scheme-old: rgba(0, 0, 0, 0.4) 0 10px 15px -3px,
+    rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
 
-  --shadow-md: rgba(0, 0, 0, 0.12) 0 6px 16px;
+  /* New colours */
+  --color-background: #f1f4ec; /* sage-50 */
+  --color-surface: #ffffff; /* white */
+  --color-border: #e1e6d8; /* ink-100 */
+  --color-text-primary: #24301f; /* ink-900 */
+  --color-text-secondary: #5b6b52; /* ink-700 */
+  --color-text-muted: #8c9884; /* ink-400 */
+  --color-accent-primary: #3e6b47; /* forest-500 */
+  --color-accent-primary-hover: #2f5233; /* forest-600 */
+  --color-accent-soft: #dcead9; /* sage-100 */
+  --color-accent-strong: #1f3a29; /* forest-700 */
+  --color-on-accent: #ffffff; /* white */
+
+  /* accents uses #3E6B47 (forest-500) */
+  --color-accent-light: rgba(62, 107, 71, 0.08); /* forest-500 */
+  --color-accent-lighter: rgba(62, 107, 71, 0.14); /* forest-500 */
+
+  /* shadows uses #24301F (ink-900) */
+  --shadow-card: 0 4px 5.3px rgba(36, 48, 31, 0.15);
+  --shadow-sm: 0 2px 6px rgba(36, 48, 31, 0.08);
+  --shadow-md: 0 6px 16px rgba(36, 48, 31, 0.12);
+
+  /* Chat says we should alias new colours to the old names as */
+  --bg: var(--color-background);
+  --border: var(--color-border);
+  --code-bg: var(--color-accent-soft);
+  --social-bg: rgba(220, 234, 217, 0.5);
+  --shadow: var(--shadow-card);
+
+  --color-primary: var(--color-accent-primary);
+  --color-primary-hover: var(--color-accent-primary-hover);
+  --color-primary-light: var(--color-accent-light);
+  --color-primary-lighter: var(--color-accent-lighter);
+  --color-text: var(--color-text-primary);
+  
+  /* I don't think we have these rn but can add as we go */
+  --color-secondary: #d9e3d6;
+  --color-secondary-hover: #c9d6c5;
+
+  /* Some more old names to point to new colours */
+  --text: var(--color-text-primary);
+  --text-h: var(--color-text-primary);
+
+  /* Old fonts */
+  --sans-old: system-ui, "Segoe UI", Roboto, sans-serif;
+  --heading-old: system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono-old: ui-monospace, Consolas, monospace;
+
+  /* New fonts */
+  --font-sans: "Plus Jakarta Sans", system-ui, "Segoe UI", sans-serif;
+  --font-display: "Libre Caslon Text", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, Consolas, monospace;
+
+  /* Aliases as needed */
+  --sans: var(--font-sans);
+  --heading: var(--font-display);
+  --mono: var(--font-mono);
+
   --space-xs: 0.25rem;
   --space-sm: 0.5rem;
   --space-md: 1rem;
@@ -71,16 +133,22 @@
   /* color-scheme: light dark; */
 }
 
+/* Chat said this was a leftover bug, I'm not sure what this intention was before but I've commented it out for now:
+   Previously this media query overwrote --bg/--border/etc. with
+   dark-looking values under prefers-color-scheme: light (likely a
+   leftover bug). Those values now live as *-scheme-old above.
+   Left disabled so the new light palette stays stable. */
+/*
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow: rgba(0, 0, 0, 0.4) 0 10px 15px -3px,
-      rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+    --bg: var(--bg-scheme-old);
+    --border: var(--border-scheme-old);
+    --code-bg: var(--code-bg-scheme-old);
+    --social-bg: var(--social-bg-scheme-old);
+    --shadow: var(--shadow-scheme-old);
   }
 }
+*/
 
 html {
   font-size: 18px;
@@ -106,7 +174,7 @@ body {
 
 h1,
 h2 {
-  font-family: var(--heading);
+  font-family: var(--sans);
   font-weight: 500;
   color: var(--text-h);
 }

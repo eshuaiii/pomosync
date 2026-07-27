@@ -3,6 +3,8 @@ import "./ChatInput.css";
 import SendIcon from "@mui/icons-material/Send";
 import { useAppDispatch } from "@/app/store/hooks";
 import { postMessage } from "../services/chatSlice";
+import Button from "@/shared/components/buttons/Button";
+import IconButton from "@/shared/components/buttons/IconButton";
 
 export default function ChatInput() {
   const dispatch = useAppDispatch();
@@ -35,13 +37,14 @@ export default function ChatInput() {
         onKeyDown={handleKeyDown}
       />
 
-      <button
-        className="chat-input__send-button"
+      <IconButton
+        size="sm"
+        variant="tertiary"
         onClick={send}
         disabled={!body.trim()}
       >
         <SendIcon />
-      </button>
+      </IconButton>
     </div>
   );
 }

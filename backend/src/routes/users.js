@@ -31,7 +31,7 @@ router.get('/:userId', async (req, res) => {
     }
 
     const [roomsJoined, tasksCompleted, studySessions] = await Promise.all([
-      RoomMember.countDocuments({ user: user._id }),
+      RoomMember.countDocuments({ userId: user._id }),
       Task.countDocuments({ userId: user._id, status: 'completed' }),
       StudySession.aggregate([
         { $match: { userId: user._id } },

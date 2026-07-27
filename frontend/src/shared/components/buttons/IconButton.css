@@ -16,9 +16,7 @@
         var(--transition-shadow);
 }
 
-.icon-button .MuiSvgIcon-root {
-    font-size: 1.5rem;
-}
+
 
 .icon-button--primary {
     background: var(--color-primary);
@@ -45,12 +43,12 @@
 
 .icon-button--tertiary {
     background: transparent;
-    color: var(--color-text-secondary);
+    color: var(--color-accent-primary);
 }
 
 .icon-button--tertiary:hover:not(:disabled) {
     background: var(--color-primary-light);
-    color: var(--color-primary);
+    color: var( --color-accent-primary-hover);
     transform: translateY(-1px);
 }
 
@@ -65,4 +63,22 @@
 .icon-button:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+}
+
+.icon-button--sm {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.icon-button--sm .MuiSvgIcon-root {
+    font-size: 1rem;
+}
+
+.icon-button--md {
+    width: 2.5rem;
+    height: 2.5rem;
+}
+
+.icon-button--md .MuiSvgIcon-root{
+    font-size: 1.5rem;
 }

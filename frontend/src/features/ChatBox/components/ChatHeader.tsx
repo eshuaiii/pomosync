@@ -1,9 +1,13 @@
 import "./ChatHeader.css";
-import VolumeUpIcon from "@mui/icons-material/VolumeUp";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+
 import MinimizeIcon from "@mui/icons-material/Minimize";
 import OpenInFullIcon from "@mui/icons-material/OpenInFull";
+
+import IconButton from "@/shared/components/buttons/IconButton";
+
 import testAvatar from "@/assets/test.png";
+import { useAppSelector } from "@/app/store/hooks";
+import { JoinCallButton } from "@/features/CallSidebar/components/JoinCallButton";
 
 interface ChatHeaderProps {
   isMinimized: boolean;
@@ -14,33 +18,37 @@ export default function ChatHeader({
   isMinimized,
   onToggleMinimize,
 }: ChatHeaderProps) {
-  return (
-    <div className="chat-header">
-      <h2 className="chat-header__title">Team PomoSync</h2>
+  const roomName = useAppSelector((state) => state.studyRoom.roomName);
 
-      <div className="chat-header__right">
-        <button className="chat-header__voice">
-          <VolumeUpIcon htmlColor="black" />
-          <div className="chat-header__avatars-container">
-            <img className="chat-header__avatar" src={testAvatar} alt="" />
-            <img className="chat-header__avatar" src={testAvatar} alt="" />
-            <img className="chat-header__avatar" src={testAvatar} alt="" />
-          </div>
-        </button>
-        <MoreVertIcon />
-        <button
-          className="chat-header__minimize"
-          onClick={onToggleMinimize}
-          aria-label={isMinimized ? "Expand chat" : "Minimize chat"}
-          title={isMinimized ? "Expand chat" : "Minimize chat"}
-        >
-          {isMinimized ? (
-            <OpenInFullIcon fontSize="small" />
-          ) : (
-            <MinimizeIcon />
-          )}
-        </button>
-      </div>
+  return (
+    <div className="chat-header-container">
+      {/* Main Header */}
+      <header className="chat-header">
+        <h2 className="chat-header__title">{roomName}</h2>
+
+        <div className="chat-header__actions">
+          {/* <IconButton
+            variant="tertiary"
+            aria-label="More options"
+          >
+            <MoreVertIcon />
+          </IconButton> */}
+
+          <JoinCallButton />
+          <IconButton
+            variant="tertiary"
+            onClick={onToggleMinimize}
+            aria-label={isMinimized ? "Expand chat" : "Minimize chat"}
+          >
+            {isMinimized ? <OpenInFullIcon /> : <MinimizeIcon />}
+          </IconButton>
+        </div>
+      </header>
+
+      {/* Call Bar */}
+      {/* <div className="call-bar">
+        <JoinCallButton />
+      </div> */}
     </div>
   );
 }

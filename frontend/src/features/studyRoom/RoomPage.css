@@ -1,34 +1,39 @@
 .room-page {
-  min-height: 100vh;
-  padding: 1rem;
+  height: 100vh;
+  box-sizing: border-box;
   background: var(--bg);
-
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  overflow-y: scroll;
 }
 
-.room-page__actions {
+.room-page__header {
+  padding: 0.5rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.room-page__actions-left,
-.room-page__actions-right {
+.room-page__header-left,
+.room-page__header-right {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 
-.room-layout {
-  flex: 1;
-  display: grid;
-  gap: 2rem;
-
-  min-height: 0;
+.room-page__room-name {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-lg);
+  padding: 0.2rem 1.5rem;
 }
 
+.room-layout {
+  flex: 1;
+  gap: 1rem;
+  overflow: hidden;
+}
 .room-sidebar,
 .room-center,
 .room-right {
@@ -39,7 +44,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2rem;
+  gap: 1rem;
+}
+
+.flip-icon {
+  transform: rotate(180deg);
 }
 
 /* Add responsiveness */
