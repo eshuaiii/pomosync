@@ -11,10 +11,16 @@ import { addTask } from "../services/TaskBoardSlice";
 import { thunkErrorMessage } from "@/app/store/createAppThunk";
 import IconButton from "@/shared/components/buttons/IconButton";
 import AddIcon from "@mui/icons-material/Add";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
+import Menu from "@/shared/components/menu/Menu";
+import { transferHostDuties } from "@/features/studyRoom/stores/studyRoomSlice";
 
 interface userTaskListProps {
+  userId: string;
   userName: string;
   isCurrentUser?: boolean;
+  isHostUser?: boolean;
+  canTransferHost?: boolean;
   tasks: TaskType[];
 }
 
@@ -25,8 +31,11 @@ const STATUS_ORDER = {
 } as const;
 
 export default function UserTaskList({
+  userId,
   userName,
   isCurrentUser = false,
+  isHostUser = false,
+  canTransferHost = false,
   tasks,
 }: userTaskListProps) {
   const dispatch = useAppDispatch();
@@ -58,10 +67,29 @@ export default function UserTaskList({
         <div className="user-task-list__info">
           <h3 className="user-task-list__username">{userName}</h3>
 
-          {isCurrentUser && (
-            <span className="user-task-list__your-board-tag">You</span>
-          )}
+          <div className="user-task-list__tags">
+            {isHostUser && (
+              <span className="user-task-list__host-tag">Host</span>
+            )}
+            {isCurrentUser && (
+              <span className="user-task-list__your-board-tag">You</span>
+            )}
+          </div>
         </div>
+
+        {canTransferHost && !isCurrentUser && !isHostUser && (
+          <Menu
+            items={[
+              {
+                label: "Make host",
+                icon: <SwapHorizIcon fontSize="small" />,
+                onClick: () => dispatch(transferHostDuties(userId)),
+              },
+            ]}
+          >
+            <SwapHorizIcon fontSize="small" />
+          </Menu>
+        )}
       </div>
 
       {isCurrentUser && (

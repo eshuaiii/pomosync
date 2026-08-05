@@ -8,11 +8,13 @@ import { notify, notifyUserLeft } from "@/app/store/notificationsSlice";
 import {
   loadStudyRoom,
   setRoomAccessDenied,
+  socketHostTransferred,
+  socketRoomUpdated,
   socketParticipants,
   socketUserJoined,
   socketUserLeft,
 } from "../stores/studyRoomSlice";
-import type { Participant } from "@/types/Room";
+import type { Participant, Settings } from "@/types/Room";
 
 // Loads initial room state and subscribes to presence socket events.
 // This hook is the sole owner of the socket connection: other feature hooks
@@ -56,15 +58,28 @@ export function useStudyRoomSync(roomId: string | undefined) {
       dispatch(notifyUserLeft(data.userId));
       dispatch(socketUserLeft(data));
     };
+    const onHostTransferred = (data: { newHostId: string }) => {
+      dispatch(socketHostTransferred(data));
+    };
+    const onRoomUpdated = (data: {
+      name?: string;
+      settings?: Partial<Settings>;
+    }) => {
+      dispatch(socketRoomUpdated(data));
+    };
 
     socket.on("room:participants", onParticipants);
     socket.on("user:joined", onJoined);
     socket.on("user:left", onLeft);
+    socket.on("room:host_transferred", onHostTransferred);
+    socket.on("room:updated", onRoomUpdated);
 
     return () => {
       socket.off("room:participants", onParticipants);
       socket.off("user:joined", onJoined);
       socket.off("user:left", onLeft);
+      socket.off("room:host_transferred", onHostTransferred);
+      socket.off("room:updated", onRoomUpdated);
       detachConnectionListeners();
       disconnectSocket();
     };

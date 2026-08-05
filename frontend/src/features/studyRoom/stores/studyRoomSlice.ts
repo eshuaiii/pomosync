@@ -8,6 +8,7 @@ import {
   deleteRoom,
   getRoom,
   joinRoom,
+  transferHost,
   updateRoom,
   listRooms,
 } from "../services/studyRoomApi";
@@ -20,6 +21,8 @@ type StudyRoomState = {
   previousRoom: RoomDetails | null;
   connectionStatus: "connected" | "disconnected";
   accessDenied: boolean;
+  hostId: string | null;
+  hostControlsTimer: boolean;
 };
 
 const initialState: StudyRoomState = {
@@ -30,6 +33,8 @@ const initialState: StudyRoomState = {
   previousRoom: null,
   connectionStatus: "connected",
   accessDenied: false,
+  hostId: null,
+  hostControlsTimer: false,
 };
 
 export const fetchRooms = createAppThunk("studyRoom/fetchRooms", () =>
@@ -61,6 +66,14 @@ export const updateRoomSettings = createAppThunk(
     return updateRoom(roomId, updates);
   },
   { silent: true }
+);
+
+export const transferHostDuties = createAppThunk(
+  "studyRoom/transferHostDuties",
+  async (newHostId: string, { getState }) => {
+    const roomId = requireRoomId(getState);
+    await transferHost(roomId, newHostId);
+  }
 );
 
 export const deleteStudyRoom = createAppThunk(
@@ -120,6 +133,18 @@ const studyRoomSlice = createSlice({
     setRoomAccessDenied(state, action: PayloadAction<boolean>) {
       state.accessDenied = action.payload;
     },
+    socketHostTransferred(state, action: PayloadAction<{ newHostId: string }>) {
+      state.hostId = action.payload.newHostId;
+    },
+    socketRoomUpdated(
+      state,
+      action: PayloadAction<{ name?: string; settings?: Partial<Settings> }>
+    ) {
+      if (action.payload.name) state.roomName = action.payload.name;
+      if (action.payload.settings?.hostControlsTimer !== undefined) {
+        state.hostControlsTimer = action.payload.settings.hostControlsTimer;
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -132,10 +157,17 @@ const studyRoomSlice = createSlice({
           state.roomName = action.payload.room.name;
           state.roomCode = action.payload.room.code;
           state.participants = action.payload.members.map(normalizeParticipant);
+          const host = action.payload.room.hostId;
+          state.hostId =
+            typeof host === "string" ? host : host?._id ?? null;
+          state.hostControlsTimer =
+            action.payload.room.settings?.hostControlsTimer ?? false;
       })
       .addCase(updateRoomSettings.fulfilled, (state, action) => {
         state.roomName = action.payload.name;
         state.roomCode = action.payload.code;
+        state.hostControlsTimer =
+          action.payload.settings?.hostControlsTimer ?? state.hostControlsTimer;
         });
   },
 });
@@ -146,6 +178,8 @@ export const {
   socketUserLeft,
   setConnectionStatus,
   setRoomAccessDenied,
+  socketHostTransferred,
+  socketRoomUpdated,
 } = studyRoomSlice.actions;
 
 export default studyRoomSlice.reducer;

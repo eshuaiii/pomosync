@@ -8,7 +8,7 @@
     padding: 1.5rem;
     gap: 1rem;
     background-color: white;
-    border: 1px solid #e5e5e5;
+    box-shadow: var(--shadow-card);
     border-radius: 1rem;
 }
 

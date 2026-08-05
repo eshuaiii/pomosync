@@ -34,7 +34,13 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
   const navigate = useNavigate();
 
   const roomName = useAppSelector((state) => state.studyRoom.roomName);
+  const currentUser = useAppSelector((state) => state.auth.userProfile);
+  const hostId = useAppSelector((state) => state.studyRoom.hostId);
+  const isHost = Boolean(currentUser && hostId === currentUser._id);
   const timer = useAppSelector((state) => state.pomoTimer.timer);
+  const storedHostControlsTimer = useAppSelector(
+    (state) => state.studyRoom.hostControlsTimer
+  );
   const notificationPrefs = useAppSelector((state) => state.notifications);
 
   const [name, setName] = useState(roomName ?? "");
@@ -46,6 +52,9 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
   );
   const [longBreak, setLongBreak] = useState(
     String(secondsToMinutes(timer?.longBreakDurationSeconds ?? 15 * 60))
+  );
+  const [hostControlsTimer, setHostControlsTimer] = useState(
+    storedHostControlsTimer
   );
   const [endConfirm, setEndConfirm] = useState("");
   const [saving, setSaving] = useState(false);
@@ -72,6 +81,12 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
       const trimmedName = name.trim();
       if (trimmedName && trimmedName !== roomName) {
         await dispatch(updateRoomSettings({ name: trimmedName })).unwrap();
+      }
+
+      if (hostControlsTimer !== storedHostControlsTimer) {
+        await dispatch(
+          updateRoomSettings({ settings: { hostControlsTimer } })
+        ).unwrap();
       }
 
       const focusDurationSeconds = minutesToSeconds(pomodoro);
@@ -137,23 +152,47 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
         aria-label="Room Settings"
         onClick={(e) => e.stopPropagation()}
       >
-        <IconButton
-          type="button"
-          variant="tertiary"
-          className="room-settings__close"
-          onClick={onClose}
-          aria-label="Close settings"
-        >
-          <CloseIcon fontSize="small" />
-        </IconButton>
+        <div className="room-settings__header">
+          <div className="room-settings__header-row">
+            <h1 className="room-settings__title">Room Settings</h1>
+            <div className="room-settings__header-actions">
+              {isHost && (
+                <Button variant="primary" onClick={handleSave} disabled={saving}>
+                  Save
+                </Button>
+              )}
+              <IconButton
+                type="button"
+                variant="tertiary"
+                className="room-settings__close"
+                onClick={onClose}
+                aria-label="Close settings"
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </div>
+          </div>
+          {error && (
+            <p className="room-settings__error" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
 
-        <h1 className="room-settings__title">Room Settings</h1>
+        <div className="room-settings__body">
+        <h2 className="room-settings__section-title">Host Settings</h2>
+        <p className="room-settings__section-hint">
+          {isHost
+            ? "Applies to everyone in the room."
+            : "Only the host can edit these settings."}
+        </p>
 
         <label className="room-settings__field">
           <span className="room-settings__label">Room Name</span>
           <Input
             type="text"
             value={name}
+            disabled={!isHost}
             onChange={(e) => setName(e.target.value)}
           />
         </label>
@@ -165,6 +204,7 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
             type="number"
             min={0}
             value={pomodoro}
+            disabled={!isHost}
             onChange={handleMinutesChange(setPomodoro)}
           />
         </label>
@@ -176,6 +216,7 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
             type="number"
             min={0}
             value={shortBreak}
+            disabled={!isHost}
             onChange={handleMinutesChange(setShortBreak)}
           />
         </label>
@@ -187,8 +228,19 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
             type="number"
             min={0}
             value={longBreak}
+            disabled={!isHost}
             onChange={handleMinutesChange(setLongBreak)}
           />
+        </label>
+
+        <label className="room-settings__toggle room-settings__field">
+          <input
+            type="checkbox"
+            checked={isHost ? hostControlsTimer : storedHostControlsTimer}
+            disabled={!isHost}
+            onChange={(e) => setHostControlsTimer(e.target.checked)}
+          />
+          <span>Only the host can control the timer</span>
         </label>
 
         <div className="room-settings__notifications">
@@ -214,6 +266,7 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
           ))}
         </div>
 
+        {isHost && (
         <div className="room-settings__danger">
           <h2 className="room-settings__danger-title">End Room</h2>
           <p className="room-settings__danger-text">
@@ -239,20 +292,7 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
             </Button>
           </div>
         </div>
-
-        {error && (
-          <p className="room-settings__error" role="alert">
-            {error}
-          </p>
         )}
-
-        <div className="room-settings__actions">
-          <Button variant="secondary" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={handleSave} disabled={saving}>
-            Save
-          </Button>
         </div>
       </div>
     </div>

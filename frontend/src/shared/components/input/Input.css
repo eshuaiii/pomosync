@@ -40,9 +40,7 @@
 .input__field:focus {
     border-color: var(--color-primary);
     background-color: var(--bg);
-    box-shadow:
-        0 0 0 3px
-        rgba(0, 0, 0, 0.08);
+    box-shadow: 0 0 0 3px rgba(62, 107, 71, 0.2);
 }
 
 

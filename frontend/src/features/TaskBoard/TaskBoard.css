@@ -19,6 +19,7 @@
 
 .task-board__other-participants-board{
   background-color: white;
+  box-shadow: var(--shadow-card);
   border-radius: 16px;
   padding: 1rem;
   gap: 0.5rem;

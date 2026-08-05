@@ -30,6 +30,12 @@ export default function PomoTimer() {
     (s) => s.pomoTimer
   );
   const [focusMode, setFocusMode] = useState(false);
+  const hostId = useAppSelector((s) => s.studyRoom.hostId);
+  const hostControlsTimer = useAppSelector(
+    (s) => s.studyRoom.hostControlsTimer
+  );
+  const myId = useAppSelector((s) => s.auth.userProfile?._id);
+  const timerLocked = hostControlsTimer && myId !== hostId;
   const currentTask = useAppSelector((s) => {
     const userId = s.auth.userProfile?._id;
     if (!userId) return null;
@@ -137,10 +143,10 @@ export default function PomoTimer() {
           )}
 
           <div className="pomo-focus__controls">
-            <Button onClick={handleStartPause}>
+            <Button onClick={handleStartPause} disabled={timerLocked}>
               {timer.isRunning ? "Pause" : "Start"}
             </Button>
-            <Button variant="secondary" onClick={handleReset}>
+            <Button variant="secondary" onClick={handleReset} disabled={timerLocked}>
               Reset
             </Button>
           </div>
@@ -164,7 +170,7 @@ export default function PomoTimer() {
           type="button"
           className={`pomo__mode ${timer.mode === "focus" ? "pomo__mode--active" : ""
             }`}
-          disabled={timer.isRunning}
+          disabled={timer.isRunning || timerLocked}
           onClick={() => handleModeChange("focus")}
         >
           Focus
@@ -174,7 +180,7 @@ export default function PomoTimer() {
           type="button"
           className={`pomo__mode ${timer.mode === "break" ? "pomo__mode--active" : ""
             }`}
-          disabled={timer.isRunning}
+          disabled={timer.isRunning || timerLocked}
           onClick={() => handleModeChange("break")}
         >
           Short Break
@@ -185,7 +191,7 @@ export default function PomoTimer() {
           className={`pomo__mode ${
             timer.mode === "longBreak" ? "pomo__mode--active" : ""
           }`}
-          disabled={timer.isRunning}
+          disabled={timer.isRunning || timerLocked}
           onClick={() => handleModeChange("longBreak")}
         >
           Long Break
@@ -198,23 +204,26 @@ export default function PomoTimer() {
         <span className="pomo__time-colon">:</span>
         <span>{timeDisplay.slice(3)}</span>
       </div>
-      <div className="pomo__actions">
-        <Button
-          onClick={handleStartPause}
-        >
-          {timer.isRunning ? "Pause" : "Start"}
-        </Button>
-          
-        <Button
-          onClick={handleReset}
-          aria-label="Reset Timer"
-          variant="tertiary"
-          type="button"
-          className="pomo__button pomo__reset-button">
-          Reset
-        </Button>
+      <Tooltip
+        title={timerLocked ? "Only the host can control the timer" : ""}
+        disableHoverListener={!timerLocked}
+      >
+        <div className="pomo__actions">
+          <Button onClick={handleStartPause} disabled={timerLocked}>
+            {timer.isRunning ? "Pause" : "Start"}
+          </Button>
 
-      </div>
+          <Button
+            onClick={handleReset}
+            aria-label="Reset Timer"
+            variant="tertiary"
+            type="button"
+            disabled={timerLocked}
+            className="pomo__button pomo__reset-button">
+            Reset
+          </Button>
+        </div>
+      </Tooltip>
     </div>
   );
 }

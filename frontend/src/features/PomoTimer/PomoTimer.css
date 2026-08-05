@@ -12,7 +12,7 @@
     background: white;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-card);
     gap: 1.5rem;
 }
 

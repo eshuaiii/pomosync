@@ -14,6 +14,8 @@ export default function TaskBoard() {
   const userTasksLists = useAppSelector((state) => state.tasks.UserTasks);
   const status = useAppSelector((state) => state.tasks.status);
   const currentUser = useAppSelector((state) => state.auth.userProfile);
+  const hostId = useAppSelector((state) => state.studyRoom.hostId);
+  const iAmHost = Boolean(currentUser && hostId === currentUser._id);
   const currentBoard = userTasksLists.find(
     (list) => list.userId === currentUser?._id
   );
@@ -47,8 +49,10 @@ export default function TaskBoard() {
       {currentBoard &&
         <UserTaskList
           key={currentBoard.userId}
+          userId={currentBoard.userId}
           userName={currentBoard.name}
           isCurrentUser={currentUser?._id === currentBoard.userId}
+          isHostUser={currentBoard.userId === hostId}
           tasks={currentBoard.tasks}
         />
       }
@@ -62,8 +66,11 @@ export default function TaskBoard() {
           {participantBoards.length === 0 ? <p className="no-participants-message">No other participants</p> : participantBoards.map((userTaskList) => (
             <UserTaskList
               key={userTaskList.userId}
+              userId={userTaskList.userId}
               userName={userTaskList.name}
               isCurrentUser={currentUser?._id === userTaskList.userId}
+              isHostUser={userTaskList.userId === hostId}
+              canTransferHost={iAmHost}
               tasks={userTaskList.tasks}
             />
           ))}

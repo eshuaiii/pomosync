@@ -41,6 +41,16 @@ export async function createRoom(name?: string): Promise<RoomDetails> {
   return data.room;
 }
 
+export async function transferHost(
+  roomId: string,
+  newHostId: string
+): Promise<void> {
+  await apiFetch(`/rooms/${roomId}/host`, {
+    method: "PATCH",
+    body: JSON.stringify({ newHostId }),
+  });
+}
+
 export async function leaveRoom(roomId: string): Promise<{ message: string }> {
   return apiFetch<{ message: string }>(`/rooms/${roomId}/leave`, {
     method: "POST",

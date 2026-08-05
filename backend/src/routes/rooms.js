@@ -103,13 +103,25 @@ router.patch('/:roomId', requireRoomHost, async (req, res, next) => {
     const { name, settings } = req.body;
     const update = {};
     if (name) update.name = name.trim();
-    if (settings) update.settings = { ...settings };
+    if (settings) {
+      for (const [key, value] of Object.entries(settings)) {
+        update[`settings.${key}`] = value;
+      }
+    }
 
     const room = await Room.findOneAndUpdate(
       { _id: req.params.roomId },
       { $set: update },
       { new: true }
     );
+
+    const io = req.app.get('io');
+    if (io && room) {
+      io.to(req.params.roomId).emit('room:updated', {
+        name: room.name,
+        settings: room.settings,
+      });
+    }
 
     res.json({ room });
   } catch (err) {

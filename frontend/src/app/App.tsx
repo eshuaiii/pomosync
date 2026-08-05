@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { disconnectSocket } from "./socket";
 import { BrowserRouter, Routes, Route } from "react-router";
 
@@ -20,8 +20,12 @@ function App() {
     dispatch(fetchMe());
   }, [dispatch]);
 
+  const hadUser = useRef(false);
   useEffect(() => {
-    if (!user) {
+    if (user) {
+      hadUser.current = true;
+    } else if (hadUser.current) {
+      hadUser.current = false;
       disconnectSocket();
     }
   }, [user]);

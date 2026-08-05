@@ -7,7 +7,7 @@
   --spotify-muted: var(--color-text-muted);
   --spotify-surface: #fff;
   --spotify-panel-radius: var(--radius-lg);
-  --spotify-shadow: 0 4px 5px rgba(36, 48, 31, 0.15);
+  --spotify-shadow: var(--shadow-card);
 
   width: 100%;
   box-sizing: border-box;
