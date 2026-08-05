@@ -4,6 +4,7 @@ import { connectSocket } from "@/app/socket";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { selectRoomId } from "@/shared/utils/apiUtils";
 import {
+  clearTasks,
   loadTasks,
   socketTaskCreated,
   socketTaskUpdated,
@@ -46,6 +47,7 @@ export function useTaskBoardSync() {
       socket.off("task:deleted", onTaskDeleted);
       socket.off("user:joined", onUserJoined);
       socket.off("user:left", onUserLeft);
+      dispatch(clearTasks());
     };
   }, [roomId, dispatch]);
 }

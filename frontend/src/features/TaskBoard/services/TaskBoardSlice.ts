@@ -134,6 +134,12 @@ const taskSlice = createSlice({
       }
     },
 
+    clearTasks(state) {
+      state.UserTasks = [];
+      state.status = "loading";
+      state.error = null;
+    },
+
     socketUserLeft(state, action) {
       const { userId } = action.payload as {
         userId: string;
@@ -189,6 +195,7 @@ export const {
   socketTaskUpdated,
   socketTaskDeleted,
   socketUserLeft,
+  clearTasks,
 } = taskSlice.actions;
 
 export default taskSlice.reducer;

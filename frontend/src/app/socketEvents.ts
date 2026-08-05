@@ -17,12 +17,17 @@ const FATAL_CODES: Record<string, string> = {
 };
 
 export function attachSocketListeners(socket: Socket, dispatch: AppDispatch) {
+  let hasConnected = false;
+
   const onConnect = () => {
+    hasConnected = true;
     dispatch(setConnectionStatus("connected"));
   };
 
   const onDisconnect = () => {
-    dispatch(setConnectionStatus("disconnected"));
+    if (hasConnected) {
+      dispatch(setConnectionStatus("disconnected"));
+    }
   };
 
   const onConnectError = (err: Error) => {
@@ -31,7 +36,7 @@ export function attachSocketListeners(socket: Socket, dispatch: AppDispatch) {
       dispatch(showToast(friendly));
       dispatch(setRoomAccessDenied(true));
       socket.disconnect();
-    } else {
+    } else if (hasConnected) {
       dispatch(setConnectionStatus("disconnected"));
     }
   };

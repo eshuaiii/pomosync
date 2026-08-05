@@ -12,7 +12,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined";
 import LibraryMusicIcon from "@mui/icons-material/LibraryMusic";
 import { useNavigate } from "react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ExitToAppIcon from "@mui/icons-material/ExitToApp";
 import IconButton from "@/shared/components/buttons/IconButton";
 import Button from "@/shared/components/buttons/Button";
@@ -37,11 +37,21 @@ export default function RoomPage() {
   );
   const musicOpen = useAppSelector((state) => state.music.isPanelOpen);
   const [shareRoomCard, setShareRoomCard] = useState(false);
+  const [showReconnecting, setShowReconnecting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const roomName = useAppSelector((state) => state.studyRoom.roomName);
 
   // Hooks must run before any conditional return
   useStudyRoomSync(roomId);
+
+  useEffect(() => {
+    const disconnected = connectionStatus === "disconnected";
+    const id = window.setTimeout(
+      () => setShowReconnecting(disconnected),
+      disconnected ? 1500 : 0
+    );
+    return () => window.clearTimeout(id);
+  }, [connectionStatus]);
 
   if (!roomId) {
     return <Navigate to="/" />;
@@ -59,7 +69,7 @@ export default function RoomPage() {
 
   return (
     <div className="room-page">
-      {connectionStatus === "disconnected" && (
+      {showReconnecting && (
         <div className="room-page__reconnecting" role="status">
           Reconnecting…
         </div>

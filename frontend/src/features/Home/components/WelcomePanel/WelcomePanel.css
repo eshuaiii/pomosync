@@ -7,21 +7,22 @@
     height: fit-content;
     width: 100%;
     box-sizing: border-box;
-    padding: 2.5rem;
+    padding: 1.75rem;
     border-radius: 1rem;
-    gap: 1.5rem;
+    gap: 1rem;
     inset: 0;
 }
 
 .welcome-panel__title {
     margin: 0;
-    font-size: 3rem;
+    font-size: 2rem;
     font-weight: bold;
 }
 
 .welcome-panel__sub-title {
     margin: 0;
-    font-size: 1.2rem;
+    font-size: 1rem;
+    color: var(--color-text-secondary);
 }
 
 .welcome-panel__room-options {
@@ -33,10 +34,11 @@
 
 .rejoin-card {
     display: flex;
-    justify-content: center;
-    flex-direction: column;
+    justify-content: space-between;
+    flex-direction: row;
     align-items: center;
-    padding: 1.5rem;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
     flex: 1 1 240px;
     box-sizing: border-box;
     border-radius: 0.5rem;
@@ -47,9 +49,8 @@
     display: flex;
     justify-content: center;
     flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-    padding: 1.5rem;
+    gap: 0.6rem;
+    padding: 1rem 1.25rem;
     flex: 1 1 240px;
     box-sizing: border-box;
     border-radius: 0.5rem;
@@ -58,8 +59,11 @@
 
 .new-room__action {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
 }
 
 .new-room__divider {
@@ -69,10 +73,10 @@
 }
 @media (max-width: 640px) {
   .welcome-panel {
-    padding: 1.5rem;
+    padding: 1.25rem;
   }
 
   .welcome-panel__title {
-    font-size: 2rem;
+    font-size: 1.6rem;
   }
 }
