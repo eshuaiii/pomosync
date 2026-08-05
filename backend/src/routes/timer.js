@@ -55,11 +55,14 @@ router.patch('/', requireTimerControl, async (req, res, next) => {
       longBreakDurationSeconds,
     } = req.body;
 
-    if (!action || !['start', 'pause', 'reset', 'configure'].includes(action)) {
+    if (
+      !action ||
+      !['start', 'pause', 'reset', 'mode', 'configure'].includes(action)
+    ) {
       return res.status(400).json({
         error: {
           code: 'INVALID_ACTION',
-          message: 'Action must be start, pause, reset, or configure',
+          message: 'Action must be start, pause, reset, mode, or configure',
         },
       });
     }
@@ -92,6 +95,28 @@ router.patch('/', requireTimerControl, async (req, res, next) => {
     if (action === 'pause') {
       const state = await timerService.pause(req.params.roomId);
       return res.json(state);
+    }
+
+    if (action === 'mode') {
+      if (!mode || !['focus', 'break', 'longBreak'].includes(mode)) {
+        return res.status(400).json({
+          error: {
+            code: 'INVALID_MODE',
+            message: 'Mode must be focus, break, or longBreak',
+          },
+        });
+      }
+      try {
+        const state = await timerService.switchMode(req.params.roomId, mode);
+        return res.json(state);
+      } catch (err) {
+        if (err.code === 'TIMER_RUNNING') {
+          return res.status(400).json({
+            error: { code: err.code, message: err.message },
+          });
+        }
+        throw err;
+      }
     }
 
     if (action === 'reset') {

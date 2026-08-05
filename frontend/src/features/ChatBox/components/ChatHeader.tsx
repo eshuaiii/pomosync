@@ -1,12 +1,10 @@
 import "./ChatHeader.css";
 
-import MinimizeIcon from "@mui/icons-material/Minimize";
+import RemoveIcon from "@mui/icons-material/Remove";
 import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 
 import IconButton from "@/shared/components/buttons/IconButton";
 
-import testAvatar from "@/assets/test.png";
-import { useAppSelector } from "@/app/store/hooks";
 import { JoinCallButton } from "@/features/CallSidebar/components/JoinCallButton";
 
 interface ChatHeaderProps {
@@ -39,7 +37,7 @@ export default function ChatHeader({
             onClick={onToggleMinimize}
             aria-label={isMinimized ? "Expand chat" : "Minimize chat"}
           >
-            {isMinimized ? <OpenInFullIcon /> : <MinimizeIcon />}
+            {isMinimized ? <OpenInFullIcon /> : <RemoveIcon />}
           </IconButton>
         </div>
       </header>

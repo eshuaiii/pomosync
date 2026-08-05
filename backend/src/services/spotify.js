@@ -47,7 +47,7 @@ function decrypt(stored) {
   return decrypted.toString('utf8');
 }
 
-function buildAuthUrl() {
+function buildAuthUrl(state = '') {
   const params = new URLSearchParams({
     client_id: process.env.SPOTIFY_CLIENT_ID,
     response_type: 'code',
@@ -59,6 +59,7 @@ function buildAuthUrl() {
       'user-modify-playback-state',
       'user-read-playback-state',
     ].join(' '),
+    state,
   });
   return `${SPOTIFY_ACCOUNTS}/authorize?${params.toString()}`;
 }

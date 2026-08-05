@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { fetchUserStats } from "@/features/UserProfile/services/userProfileSlice";
+import Skeleton from "@/shared/components/skeleton/Skeleton";
 import "./UserStatsCard.css";
 
 export default function UserStatsCard() {
@@ -26,7 +27,14 @@ export default function UserStatsCard() {
       <h2 className="user-stats-card__title">Your Stats</h2>
 
       {status === "loading" && !profile && (
-        <p className="user-stats-card__hint">Loading…</p>
+        <div className="user-stats-card__grid">
+          {[0, 1, 2, 3].map((i) => (
+            <div className="user-stats-card__stat" key={i}>
+              <Skeleton width="60%" height="0.8rem" />
+              <Skeleton width="2.5rem" height="1.5rem" className="user-stats-card__skeleton-value" />
+            </div>
+          ))}
+        </div>
       )}
 
       {status === "failed" && !profile && (

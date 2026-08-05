@@ -1,5 +1,7 @@
 .pomo {
-    width: 38rem;
+    width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 0;
     margin-inline: auto;
     padding: 2rem 3rem;
     box-sizing: border-box;
@@ -35,6 +37,11 @@
     color: var(--color-text);
     font-family: var(--font-display);
     user-select: none;
+    transition: var(--transition-colors);
+}
+
+.pomo__time--running {
+    color: var(--color-warm);
 }
 
 .pomo__time-colon {
@@ -188,4 +195,9 @@
     .pomo__mode {
         font-size: 0.9rem;
     }
+}
+@media (max-width: 640px) {
+  .pomo {
+    padding: 1.5rem 1rem;
+  }
 }

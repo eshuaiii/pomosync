@@ -1,8 +1,8 @@
 .all-rooms {
     display: flex;
     flex-direction: column;
-    width: 600px;
-    max-width: calc(100vw - 2rem);
+    width: 100%;
+    box-sizing: border-box;
     padding: 2rem;
     gap: 1.5rem;
     background-color: white;
@@ -35,4 +35,37 @@
     padding: 0.75rem 1rem;
     border: 1px solid #e5e5e5;
     border-radius: 0.75rem;
+}
+.all-rooms__status {
+  color: var(--color-text-secondary);
+  font-size: var(--font-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.room-item__status {
+  color: var(--color-text-secondary);
+  font-size: var(--font-sm);
+  margin-left: auto;
+  margin-right: var(--space-md);
+}
+
+.room-item__status--active {
+  color: var(--color-warm);
+  font-weight: 600;
+}
+
+.room-item > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .all-rooms {
+    padding: 1.25rem;
+  }
 }

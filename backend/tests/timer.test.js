@@ -218,6 +218,34 @@ describe('PATCH /rooms/:roomId/timer', () => {
     expect(res.body.startedAt).toBeNull();
   });
 
+  it('switches mode without starting the timer', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+
+    const res = await agent
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'mode', mode: 'break' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.mode).toBe('break');
+    expect(res.body.remainingSeconds).toBe(BREAK_DURATION_SECONDS);
+    expect(res.body.isRunning).toBe(false);
+    expect(res.body.startedAt).toBeNull();
+  });
+
+  it('rejects switching mode while the timer is running', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+    await agent
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    const res = await agent
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'mode', mode: 'break' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('TIMER_RUNNING');
+  });
+
   it('rejects invalid actions', async () => {
     const { agent, roomId } = await createRoomAsUser(app, userA);
     const res = await agent

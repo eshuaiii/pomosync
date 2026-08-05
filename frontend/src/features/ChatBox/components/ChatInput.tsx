@@ -3,20 +3,29 @@ import "./ChatInput.css";
 import SendIcon from "@mui/icons-material/Send";
 import { useAppDispatch } from "@/app/store/hooks";
 import { postMessage } from "../services/chatSlice";
-import Button from "@/shared/components/buttons/Button";
 import IconButton from "@/shared/components/buttons/IconButton";
 
 export default function ChatInput() {
   const dispatch = useAppDispatch();
   const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
 
-  const send = () => {
+  const send = async () => {
     const trimmed = body.trim();
-    if (!trimmed) {
+    if (!trimmed || sending) {
       return;
     }
-    dispatch(postMessage({ body: trimmed }));
-    setBody("");
+    setSending(true);
+    try {
+      await dispatch(postMessage({ body: trimmed })).unwrap();
+      setBody("");
+      setSendFailed(false);
+    } catch {
+      setSendFailed(true);
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -27,24 +36,31 @@ export default function ChatInput() {
   };
 
   return (
-    <div className="chat-input__container">
-      <input
-        className="chat-input"
-        type="text"
-        placeholder="Message Chat..."
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        onKeyDown={handleKeyDown}
-      />
+    <div>
+      {sendFailed && (
+        <p className="chat-input__error" role="alert">
+          Message failed to send — try again.
+        </p>
+      )}
+      <div className="chat-input__container">
+        <input
+          className="chat-input"
+          type="text"
+          placeholder="Message Chat..."
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          onKeyDown={handleKeyDown}
+        />
 
-      <IconButton
-        size="sm"
-        variant="tertiary"
-        onClick={send}
-        disabled={!body.trim()}
-      >
-        <SendIcon />
-      </IconButton>
+        <IconButton
+          size="sm"
+          variant="tertiary"
+          onClick={send}
+          disabled={!body.trim() || sending}
+        >
+          <SendIcon />
+        </IconButton>
+      </div>
     </div>
   );
 }

@@ -1,56 +1,39 @@
-import { BASE_API_URL } from "@/shared/utils/apiUtils";
-
-const API_URL = BASE_API_URL + "/spotify";
+import { apiFetch, ApiError } from "@/shared/utils/apiFetch";
 
 export interface SpotifyTokenResponse {
   accessToken: string;
   expiresIn: number;
 }
 
-export async function getSpotifyLoginUrl(): Promise<string> {
-  const response = await fetch(`${API_URL}/login`, {
-    credentials: "include",
-  });
+export async function getSpotifyLoginUrl(returnTo?: string): Promise<string> {
+  const params = new URLSearchParams();
+  if (returnTo) params.set("returnTo", returnTo);
 
-  if (!response.ok) {
-    throw new Error("Failed to get Spotify login URL");
-  }
-
-  const data = await response.json();
+  const query = params.toString() ? `?${params}` : "";
+  const data = await apiFetch<{ redirectUrl: string }>(
+    `/spotify/login${query}`
+  );
   return data.redirectUrl;
 }
 
 export async function refreshSpotifyToken(): Promise<SpotifyTokenResponse> {
-  const response = await fetch(`${API_URL}/refresh`, {
+  return apiFetch<SpotifyTokenResponse>("/spotify/refresh", {
     method: "POST",
-    credentials: "include",
   });
-
-  if (!response.ok) {
-    throw new Error("Failed to refresh Spotify token");
-  }
-
-  return response.json() as Promise<SpotifyTokenResponse>;
 }
 
 export async function checkSpotifyLinked(): Promise<boolean> {
-  const response = await fetch(`${API_URL}/refresh`, {
-    method: "POST",
-    credentials: "include",
-  });
-
-  if (response.ok) {
+  try {
+    await apiFetch<SpotifyTokenResponse>("/spotify/refresh", {
+      method: "POST",
+    });
     return true;
-  }
-
-  if (response.status === 401) {
-    const data = await response.json().catch(() => null);
-    if (data?.error?.code === "SPOTIFY_NOT_LINKED") {
+  } catch (err) {
+    if (err instanceof ApiError && err.code === "SPOTIFY_NOT_LINKED") {
       return false;
     }
+    throw err;
   }
-
-  throw new Error("Failed to check Spotify link status");
 }
 
 export interface SearchResult {
@@ -63,16 +46,8 @@ export interface SearchResult {
 }
 
 export async function searchTracks(query: string): Promise<SearchResult[]> {
-  const res = await fetch(
-    `${API_URL}/search?q=${encodeURIComponent(query)}`,
-    { credentials: 'include' }
+  const data = await apiFetch<{ results: SearchResult[] }>(
+    `/spotify/search?q=${encodeURIComponent(query)}`
   );
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error?.message ?? 'Search failed');
-  }
-
-  const data = await res.json();
-  return data.results as SearchResult[];
+  return data.results;
 }

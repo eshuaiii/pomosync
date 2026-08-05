@@ -10,7 +10,8 @@
 
 .share-room-card {
   position: relative;
-  width: 700px;
+  width: min(700px, calc(100vw - 2rem));
+  box-sizing: border-box;
   padding: 1rem;
   display: flex;
   flex-direction: column;

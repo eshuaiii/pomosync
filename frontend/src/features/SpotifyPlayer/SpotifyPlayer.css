@@ -9,12 +9,8 @@
   --spotify-panel-radius: var(--radius-lg);
   --spotify-shadow: 0 4px 5px rgba(36, 48, 31, 0.15);
 
-  position: fixed;
-  bottom: var(--space-lg);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 100;
-  width: min(440px, calc(100vw - 2 * var(--space-md)));
+  width: 100%;
+  flex-shrink: 0;
   max-height: min(65vh, 460px);
   display: flex;
   flex-direction: column;
@@ -25,18 +21,17 @@
   overflow: hidden;
   color: var(--spotify-text);
   font-family: var(--sans);
-  /* Slide-up open — keep -50% X so centering isn't lost mid-animation */
   animation: spotify-slide-up var(--transition-slow) var(--ease-snappy);
 }
 
 @keyframes spotify-slide-up {
   from {
     opacity: 0;
-    transform: translate(-50%, 1.25rem);
+    transform: translateY(0.75rem);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translateY(0);
   }
 }
 
@@ -50,33 +45,31 @@
   }
 }
 
-/* Closed FAB — bottom-left, opposite chat */
+/* Closed state — compact bar docked at the top of the right column */
 
 .spotify-fab {
   --spotify-accent: var(--color-accent-primary);
-  position: fixed;
-  bottom: var(--space-lg);
-  left: var(--space-lg);
-  z-index: 100;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: none;
-  border-radius: 50%;
-  background: var(--spotify-accent);
-  color: #fff;
+  width: 100%;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: #fff;
+  color: var(--color-text);
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
+  justify-content: flex-start;
+  gap: var(--space-sm);
+  padding: 0.9rem 1.25rem;
+  font-family: var(--heading);
+  font-size: var(--font-md);
+  font-weight: 700;
   cursor: pointer;
   box-shadow: var(--shadow-md);
-  transition: var(--transition-transform), var(--transition-shadow);
+  transition: var(--transition-shadow);
   animation: spotify-fab-in var(--transition-normal) var(--ease-snappy);
 }
 
 .spotify-fab:hover {
-  transform: translateY(-2px);
-  background: var(--color-primary-hover);
   box-shadow: var(--shadow);
 }
 
@@ -520,4 +513,9 @@
 
 .spotify-song-card__add:hover {
   background: #cfe3cb;
+}
+
+.spotify-fab__expand {
+  margin-left: auto;
+  color: var(--color-text-secondary);
 }

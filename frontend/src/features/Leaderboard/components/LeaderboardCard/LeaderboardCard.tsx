@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { fetchLeaderboard } from "@/features/Leaderboard/services/leaderboardSlice";
-import testAvatar from "@/assets/test.png";
+import Skeleton from "@/shared/components/skeleton/Skeleton";
+import InitialsAvatar from "@/shared/components/InitialsAvatar/InitialsAvatar";
 import "./LeaderboardCard.css";
 
 /** How many rows to show on the home card — easy to change later. */
@@ -23,7 +24,15 @@ export default function LeaderboardCard() {
       <h2 className="leaderboard-card__title">Leaderboard</h2>
 
       {status === "loading" && top.length === 0 && (
-        <p className="leaderboard-card__hint">Loading…</p>
+        <ol className="leaderboard-card__list">
+          {[0, 1, 2, 3].map((i) => (
+            <li className="leaderboard-card__row" key={i}>
+              <Skeleton width="1rem" height="1rem" />
+              <Skeleton width="2rem" height="2rem" circle />
+              <Skeleton width="55%" height="0.9rem" />
+            </li>
+          ))}
+        </ol>
       )}
 
       {status === "failed" && top.length === 0 && (
@@ -35,11 +44,19 @@ export default function LeaderboardCard() {
           {top.map((entry) => (
             <li key={String(entry.userId)} className="leaderboard-card__row">
               <span className="leaderboard-card__rank">{entry.rank}</span>
-              <img
-                className="leaderboard-card__avatar"
-                src={entry.profilePhoto || testAvatar}
-                alt=""
-              />
+              {entry.profilePhoto ? (
+                <img
+                  className="leaderboard-card__avatar"
+                  src={entry.profilePhoto}
+                  alt=""
+                />
+              ) : (
+                <InitialsAvatar
+                  name={entry.name}
+                  size={36}
+                  className="leaderboard-card__avatar"
+                />
+              )}
               <div className="leaderboard-card__identity">
                 <span className="leaderboard-card__name">{entry.name}</span>
                 <span className="leaderboard-card__username">

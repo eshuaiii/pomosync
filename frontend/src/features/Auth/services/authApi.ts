@@ -1,8 +1,5 @@
 import { type UserProfile } from "@/types/UserProfile";
-import { handleResponse } from "@/shared/utils/apiUtils";
-import { BASE_API_URL } from "@/shared/utils/apiUtils";
-
-const API_URL = BASE_API_URL + "/auth";
+import { apiFetch } from "@/shared/utils/apiFetch";
 
 export async function signup(
   name: string,
@@ -10,16 +7,10 @@ export async function signup(
   username: string,
   password: string
 ): Promise<UserProfile> {
-  const response = await fetch(`${API_URL}/signup`, {
+  const data = await apiFetch<{ user: UserProfile }>("/auth/signup", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    credentials: "include",
     body: JSON.stringify({ name, email, username, password }),
   });
-
-  const data = await handleResponse<{ user: UserProfile }>(response);
   return data.user;
 }
 
@@ -27,39 +18,17 @@ export async function login(
   email: string,
   password: string
 ): Promise<UserProfile> {
-  const response = await fetch(`${API_URL}/login`, {
+  const data = await apiFetch<{ user: UserProfile }>("/auth/login", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    credentials: "include",
     body: JSON.stringify({ email, password }),
   });
-
-  const data = await handleResponse<{ user: UserProfile }>(response);
   return data.user;
 }
 
 export async function logout(): Promise<void> {
-  const response = await fetch(`${API_URL}/logout`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    credentials: "include",
-  });
-
-  await handleResponse<void>(response);
+  await apiFetch<void>("/auth/logout", { method: "POST" });
 }
 
 export async function getMe(): Promise<UserProfile> {
-  const response = await fetch(`${API_URL}/me`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    credentials: "include",
-  });
-
-  return handleResponse<UserProfile>(response);
+  return apiFetch<UserProfile>("/auth/me");
 }

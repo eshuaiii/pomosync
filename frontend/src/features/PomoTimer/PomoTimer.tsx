@@ -3,6 +3,7 @@ import "./PomoTimer.css";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import {
   clearTimerExpired,
+  loadTimer,
   pauseTimer,
   resetTimer,
   startTimer,
@@ -17,7 +18,9 @@ import Loader from "@/shared/components/loader/SpinnerLoader";
 export default function PomoTimer() {
   usePomoTimerSync();
   const dispatch = useAppDispatch();
-  const { timer, timerExpired } = useAppSelector((s) => s.pomoTimer);
+  const { timer, timerExpired, loadStatus } = useAppSelector(
+    (s) => s.pomoTimer
+  );
 
   const handleStartPause = () => {
     if (!timer) return;
@@ -43,7 +46,16 @@ export default function PomoTimer() {
   if (!timer) {
     return (
       <div className="pomo pomo__loader">
-        <Loader />
+        {loadStatus === "error" ? (
+          <div className="pomo__loading" role="alert">
+            <p>Timer unavailable.</p>
+            <Button variant="secondary" onClick={() => dispatch(loadTimer())}>
+              Retry
+            </Button>
+          </div>
+        ) : (
+          <Loader />
+        )}
       </div>
     );
   }
@@ -96,7 +108,9 @@ export default function PomoTimer() {
           Long Break
         </button>
       </div>
-      <div className="pomo__time">
+      <div
+        className={`pomo__time${timer.isRunning ? " pomo__time--running" : ""}`}
+      >
         <span>{timeDisplay.slice(0, 2)}</span>
         <span className="pomo__time-colon">:</span>
         <span>{timeDisplay.slice(3)}</span>

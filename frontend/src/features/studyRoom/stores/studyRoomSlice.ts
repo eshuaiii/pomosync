@@ -1,11 +1,8 @@
-import {
-  createAsyncThunk,
-  createSlice,
-  type PayloadAction,
-} from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 import type { Participant, Settings, RoomDetails } from "@/types/Room";
 import { requireRoomId } from "@/shared/utils/apiUtils";
+import { createAppThunk } from "@/app/store/createAppThunk";
 import {
   createRoom,
   deleteRoom,
@@ -21,6 +18,8 @@ type StudyRoomState = {
   roomCode: string | null;
   participants: Participant[];
   previousRoom: RoomDetails | null;
+  connectionStatus: "connected" | "disconnected";
+  accessDenied: boolean;
 };
 
 const initialState: StudyRoomState = {
@@ -29,68 +28,48 @@ const initialState: StudyRoomState = {
   roomCode: null,
   participants: [],
   previousRoom: null,
+  connectionStatus: "connected",
+  accessDenied: false,
 };
 
-export const fetchRooms = createAsyncThunk(
-  "studyRoom/fetchRooms",
-  async (_, { rejectWithValue }) => {
-    try {
-      return await listRooms();
-    } catch (err: any) {
-      return rejectWithValue(err.message);
-    }
-  }
+export const fetchRooms = createAppThunk("studyRoom/fetchRooms", () =>
+  listRooms()
 );
 
 // HomePage uses this, then navigates to /room/:roomId.
-export const joinStudyRoom = createAsyncThunk(
+export const joinStudyRoom = createAppThunk(
   "studyRoom/joinStudyRoom",
-  async (code: string) => {
-    return await joinRoom(code);
-  }
+  (code: string) => joinRoom(code),
+  { silent: true }
 );
 
-// TODO: be able to handle name of room
-export const createStudyRoom = createAsyncThunk(
+export const createStudyRoom = createAppThunk(
   "studyRoom/createStudyRoom",
-  async () => {
-    return await createRoom();
-  }
+  (name?: string) => createRoom(name),
+  { silent: true }
 );
 
-export const loadStudyRoom = createAsyncThunk(
+export const loadStudyRoom = createAppThunk(
   "studyRoom/loadStudyRoom",
-  async (roomId: string) => {
-    const room = await getRoom(roomId);
-    return room;
-  }
+  (roomId: string) => getRoom(roomId)
 );
 
-export const updateRoomSettings = createAsyncThunk(
+export const updateRoomSettings = createAppThunk(
   "studyRoom/updateRoomSettings",
-  async (
-    updates: { name?: string; settings?: Partial<Settings> },
-    { getState, rejectWithValue }
-  ) => {
-    try {
-      const roomId = requireRoomId(getState);
-      return await updateRoom(roomId, updates);
-    } catch (err: any) {
-      return rejectWithValue(err.message);
-    }
-  }
+  (updates: { name?: string; settings?: Partial<Settings> }, { getState }) => {
+    const roomId = requireRoomId(getState);
+    return updateRoom(roomId, updates);
+  },
+  { silent: true }
 );
 
-export const deleteStudyRoom = createAsyncThunk(
+export const deleteStudyRoom = createAppThunk(
   "studyRoom/deleteStudyRoom",
-  async (_, { getState, rejectWithValue }) => {
-    try {
-      const roomId = requireRoomId(getState);
-      await deleteRoom(roomId);
-    } catch (err: any) {
-      return rejectWithValue(err.message);
-    }
-  }
+  async (_, { getState }) => {
+    const roomId = requireRoomId(getState);
+    await deleteRoom(roomId);
+  },
+  { silent: true }
 );
 
 function normalizeParticipant(p: Participant & { _id?: string }): Participant {
@@ -132,6 +111,15 @@ const studyRoomSlice = createSlice({
         (p) => p.userId !== action.payload.userId
       );
     },
+    setConnectionStatus(
+      state,
+      action: PayloadAction<"connected" | "disconnected">
+    ) {
+      state.connectionStatus = action.payload;
+    },
+    setRoomAccessDenied(state, action: PayloadAction<boolean>) {
+      state.accessDenied = action.payload;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -152,7 +140,12 @@ const studyRoomSlice = createSlice({
   },
 });
 
-export const { socketParticipants, socketUserJoined, socketUserLeft } =
-  studyRoomSlice.actions;
+export const {
+  socketParticipants,
+  socketUserJoined,
+  socketUserLeft,
+  setConnectionStatus,
+  setRoomAccessDenied,
+} = studyRoomSlice.actions;
 
 export default studyRoomSlice.reducer;

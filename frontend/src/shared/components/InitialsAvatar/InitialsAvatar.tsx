@@ -6,6 +6,7 @@ type InitialsAvatarProps = {
   className?: string;
 };
 
+// eslint-disable-next-line react-refresh/only-export-components -- small helper shared with the avatar
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";

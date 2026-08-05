@@ -12,6 +12,7 @@ import {
   passwordErrorMessage,
   PASSWORD_REQUIREMENTS,
 } from "@/shared/utils/validation";
+import { thunkErrorMessage } from "@/app/store/createAppThunk";
 import {
   changeUserPassword,
   deleteUserAccount,
@@ -87,10 +88,8 @@ export default function EditProfile({ onClose }: EditProfileProps) {
       }
 
       onClose();
-    } catch (err: any) {
-      setError(
-        typeof err === "string" ? err : err?.message ?? "Failed to update profile"
-      );
+    } catch (err) {
+      setError(thunkErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -120,10 +119,8 @@ export default function EditProfile({ onClose }: EditProfileProps) {
       setCurrentPassword("");
       setNewPassword("");
       setPasswordOpen(false);
-    } catch (err: any) {
-      setPasswordError(
-        typeof err === "string" ? err : err?.message ?? "Failed to change password"
-      );
+    } catch (err) {
+      setPasswordError(thunkErrorMessage(err));
     } finally {
       setPasswordSaving(false);
     }
@@ -138,10 +135,8 @@ export default function EditProfile({ onClose }: EditProfileProps) {
       await dispatch(deleteUserAccount()).unwrap();
       disconnectSocket();
       navigate("/");
-    } catch (err: any) {
-      setError(
-        typeof err === "string" ? err : err?.message ?? "Failed to delete account"
-      );
+    } catch (err) {
+      setError(thunkErrorMessage(err));
       setDeleting(false);
     }
   };

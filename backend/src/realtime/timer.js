@@ -244,6 +244,25 @@ async function reset(roomId) {
   return toResponse(roomId);
 }
 
+async function switchMode(roomId, mode) {
+  await ensureLoaded(roomId);
+  const state = roomStates.get(roomId);
+  if (!state) return null;
+
+  if (state.isRunning) {
+    const err = new Error('Cannot switch modes while the timer is running');
+    err.code = 'TIMER_RUNNING';
+    throw err;
+  }
+
+  state.mode = mode;
+  state.remainingSeconds = getDurationForMode(state, mode);
+  state.startedAt = null;
+  await persist(roomId);
+  broadcast(roomId, 'timer:update');
+  return toResponse(roomId);
+}
+
 async function configure(
   roomId,
   { focusDurationSeconds, breakDurationSeconds, longBreakDurationSeconds }
@@ -302,6 +321,7 @@ module.exports = {
   start,
   pause,
   reset,
+  switchMode,
   configure,
   ensureLoaded,
   unload,

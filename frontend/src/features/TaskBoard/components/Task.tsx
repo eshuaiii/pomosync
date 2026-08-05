@@ -7,9 +7,10 @@ import { editTask, removeTask } from "../services/TaskBoardSlice";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import StarIcon from "@mui/icons-material/Star";
+import StarBorderIcon from "@mui/icons-material/StarBorder";
 
 import "./Task.css";
-import IconButton from "@/shared/components/buttons/IconButton";
 import Menu from "@/shared/components/menu/Menu";
 
 interface TaskProps {
@@ -61,7 +62,11 @@ export default function Task({
   };
 
   return (
-    <div className={`task ${canComplete ? "task--can-complete" : "task--cannot-complete" }`}>
+    <div
+      className={`task ${canComplete ? "task--can-complete" : "task--cannot-complete"}${
+        task.isCurrent && !completed ? " task--current" : ""
+      }`}
+    >
       <input
         type="checkbox"
         checked={completed}
@@ -103,9 +108,24 @@ export default function Task({
         </span>
       )}
 
+      {task.isCurrent && !completed && (
+        <StarIcon className="task__current-icon" titleAccess="Current task" />
+      )}
+
       {canComplete && (
         <Menu
           items={[
+            {
+              label: task.isCurrent ? "Unset current task" : "Set as current task",
+              icon: task.isCurrent ? <StarIcon /> : <StarBorderIcon />,
+              onClick: () =>
+                dispatch(
+                  editTask({
+                    taskId: task.taskId,
+                    updates: { isCurrent: !task.isCurrent },
+                  })
+                ),
+            },
             {
               label: "Rename",
               icon: <EditIcon />,

@@ -2,6 +2,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
+const proxyTarget = process.env.VITE_PROXY_TARGET || "http://localhost:3000";
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
@@ -11,13 +13,13 @@ export default defineConfig({
     allowedHosts: true,
     proxy: {
       "/api": {
-        target: "http://backend:3000",
+        target: proxyTarget,
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/api/, ""),
       },
       "/socket.io": {
-        target: "http://backend:3000",
+        target: proxyTarget,
         ws: true,
         changeOrigin: true,
       },

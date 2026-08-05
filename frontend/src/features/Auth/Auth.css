@@ -40,3 +40,9 @@
 .link:hover {
   text-decoration: underline;
 }
+
+.auth-card__error {
+  color: #ef4444;
+  font-size: var(--font-sm);
+  margin: 0;
+}

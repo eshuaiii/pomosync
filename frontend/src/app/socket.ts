@@ -5,6 +5,9 @@ let currentRoomId: string | null = null;
 
 export function connectSocket(roomId: string): Socket {
   if (socket && currentRoomId === roomId) {
+    if (socket.disconnected) {
+      socket.connect();
+    }
     return socket;
   }
 

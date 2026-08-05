@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent } from "react";
+import { useState, type DragEvent } from "react";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import {
   removeFromQueue,
@@ -28,9 +28,11 @@ export default function SpotifyQueue({ roomId }: Props) {
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [dropEdge, setDropEdge] = useState<DropEdge>("before"); // this is needed in the edge case (haha) when a user drags to the bottom or top of the list
 
-  useEffect(() => {
+  const [prevQueue, setPrevQueue] = useState<Track[]>(queue);
+  if (prevQueue !== queue) {
+    setPrevQueue(queue);
     setItems(queue);
-  }, [queue]);
+  }
 
   const participantById = (userId?: string) =>
     participants.find((p) => p.userId === userId);

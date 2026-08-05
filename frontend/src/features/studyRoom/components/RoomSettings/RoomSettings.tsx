@@ -3,6 +3,12 @@ import { useNavigate } from "react-router";
 import CloseIcon from "@mui/icons-material/Close";
 
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { thunkErrorMessage } from "@/app/store/createAppThunk";
+import {
+  NOTIFICATION_PREF_LABELS,
+  setNotificationPref,
+  type NotificationPrefs,
+} from "@/app/store/notificationsSlice";
 import Button from "@/shared/components/buttons/Button";
 import { setTimerDurations } from "@/features/PomoTimer/services/PomoTimerSlice";
 import {
@@ -29,6 +35,7 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
 
   const roomName = useAppSelector((state) => state.studyRoom.roomName);
   const timer = useAppSelector((state) => state.pomoTimer.timer);
+  const notificationPrefs = useAppSelector((state) => state.notifications);
 
   const [name, setName] = useState(roomName ?? "");
   const [pomodoro, setPomodoro] = useState(
@@ -42,6 +49,7 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
   );
   const [endConfirm, setEndConfirm] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleMinutesChange =
     (setter: (value: string) => void) =>
@@ -59,10 +67,11 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
 
   const handleSave = async () => {
     setSaving(true);
+    setError(null);
     try {
       const trimmedName = name.trim();
       if (trimmedName && trimmedName !== roomName) {
-        await dispatch(updateRoomSettings({ name: trimmedName }));
+        await dispatch(updateRoomSettings({ name: trimmedName })).unwrap();
       }
 
       const focusDurationSeconds = minutesToSeconds(pomodoro);
@@ -98,10 +107,12 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
         durations.breakDurationSeconds !== undefined ||
         durations.longBreakDurationSeconds !== undefined
       ) {
-        await dispatch(setTimerDurations(durations));
+        await dispatch(setTimerDurations(durations)).unwrap();
       }
 
       onClose();
+    } catch (err) {
+      setError(thunkErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -109,8 +120,12 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
 
   const handleEndRoom = async () => {
     if (endConfirm.trim() !== END_CONFIRM_PHRASE) return;
-    await dispatch(deleteStudyRoom());
-    navigate("/");
+    try {
+      await dispatch(deleteStudyRoom()).unwrap();
+      navigate("/");
+    } catch (err) {
+      setError(thunkErrorMessage(err));
+    }
   };
 
   return (
@@ -176,6 +191,29 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
           />
         </label>
 
+        <div className="room-settings__notifications">
+          <h2 className="room-settings__section-title">Notifications</h2>
+          <p className="room-settings__section-hint">
+            Only affects you, saved on this device. Applies immediately.
+          </p>
+          {(
+            Object.keys(NOTIFICATION_PREF_LABELS) as (keyof NotificationPrefs)[]
+          ).map((pref) => (
+            <label key={pref} className="room-settings__toggle">
+              <input
+                type="checkbox"
+                checked={notificationPrefs[pref]}
+                onChange={(e) =>
+                  dispatch(
+                    setNotificationPref({ pref, enabled: e.target.checked })
+                  )
+                }
+              />
+              <span>{NOTIFICATION_PREF_LABELS[pref]}</span>
+            </label>
+          ))}
+        </div>
+
         <div className="room-settings__danger">
           <h2 className="room-settings__danger-title">End Room</h2>
           <p className="room-settings__danger-text">
@@ -201,6 +239,12 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
             </Button>
           </div>
         </div>
+
+        {error && (
+          <p className="room-settings__error" role="alert">
+            {error}
+          </p>
+        )}
 
         <div className="room-settings__actions">
           <Button variant="secondary" onClick={onClose} disabled={saving}>

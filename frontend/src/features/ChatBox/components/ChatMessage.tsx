@@ -1,5 +1,5 @@
 import "./ChatMessage.css";
-import testAvatar from "@/assets/test.png";
+import InitialsAvatar from "@/shared/components/InitialsAvatar/InitialsAvatar";
 import type { ChatMessage as ChatMessageType } from "@/types/ChatMessage";
 
 interface ChatMessageProps {
@@ -12,12 +12,14 @@ function formatTimestamp(iso: string): string {
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  const day = date.toLocaleDateString();
   const time = date.toLocaleTimeString([], {
     hour: "numeric",
     minute: "2-digit",
   });
-  return `${day} • ${time}`;
+  if (date.toDateString() === new Date().toDateString()) {
+    return time;
+  }
+  return `${date.toLocaleDateString()} • ${time}`;
 }
 
 export default function ChatMessage({ message, isOwn = false }: ChatMessageProps) {
@@ -26,11 +28,19 @@ export default function ChatMessage({ message, isOwn = false }: ChatMessageProps
 
   return (
     <div className={`message${isOwn ? " message--own" : ""}`}>
-      <img
-        className="message__avatar"
-        src={user.profilePhoto ?? testAvatar}
-        alt={displayName}
-      />
+      {user.profilePhoto ? (
+        <img
+          className="message__avatar"
+          src={user.profilePhoto}
+          alt={displayName}
+        />
+      ) : (
+        <InitialsAvatar
+          name={user.name ?? user.username ?? "?"}
+          size={30}
+          className="message__avatar"
+        />
+      )}
 
       <div className="message__content">
         <div className="message__header">

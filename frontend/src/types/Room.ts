@@ -19,6 +19,7 @@ export type RoomDetails = {
   code: string;
   hostId: Participant;
   isActive: boolean;
+  activeParticipants?: number;
   settings: Settings;
 };
 

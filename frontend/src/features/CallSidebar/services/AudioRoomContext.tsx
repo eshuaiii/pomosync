@@ -43,6 +43,7 @@ export const AudioRoomProvider = ({
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components -- context hook lives beside its provider
 export const useAudioRoomContext = () => {
   const context = useContext(AudioRoomContext);
 

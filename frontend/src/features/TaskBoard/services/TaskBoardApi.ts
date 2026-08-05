@@ -1,5 +1,6 @@
 import { type UserTask, type Task } from "@/types/Task";
-import { parseError, roomBaseUrl } from "@/shared/utils/apiUtils";
+import { apiFetch } from "@/shared/utils/apiFetch";
+import { roomBasePath } from "@/shared/utils/apiUtils";
 
 function toTask(raw: Record<string, unknown>): Task {
   return {
@@ -12,18 +13,10 @@ function toTask(raw: Record<string, unknown>): Task {
 }
 
 export async function getTasks(roomId: string): Promise<UserTask[]> {
-  const response = await fetch(`${roomBaseUrl(roomId)}/tasks`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    credentials: "include",
-  });
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-  const data = await response.json();
-  return data.users as UserTask[];
+  const data = await apiFetch<{ users: UserTask[] }>(
+    `${roomBasePath(roomId)}/tasks`
+  );
+  return data.users;
 }
 
 export async function createTask(
@@ -32,19 +25,14 @@ export async function createTask(
   description?: string,
   priority?: string
 ): Promise<Task> {
-  const response = await fetch(`${roomBaseUrl(roomId)}/tasks`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    credentials: "include",
-    body: JSON.stringify({ title, description, priority }),
-  });
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-  const data = await response.json();
-  return toTask(data.task as Record<string, unknown>);
+  const data = await apiFetch<{ task: Record<string, unknown> }>(
+    `${roomBasePath(roomId)}/tasks`,
+    {
+      method: "POST",
+      body: JSON.stringify({ title, description, priority }),
+    }
+  );
+  return toTask(data.task);
 }
 
 export async function updateTask(
@@ -58,32 +46,18 @@ export async function updateTask(
     isCurrent: boolean;
   }>
 ): Promise<Task> {
-  const response = await fetch(`${roomBaseUrl(roomId)}/tasks/${taskId}`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    credentials: "include",
-    body: JSON.stringify(updates),
-  });
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-  const data = await response.json();
-  return toTask(data.task as Record<string, unknown>);
+  const data = await apiFetch<{ task: Record<string, unknown> }>(
+    `${roomBasePath(roomId)}/tasks/${taskId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(updates),
+    }
+  );
+  return toTask(data.task);
 }
 
-export async function deleteTask(roomId: string, taskId: string): Promise<String> {
-  const response = await fetch(`${roomBaseUrl(roomId)}/tasks/${taskId}`, {
+export async function deleteTask(roomId: string, taskId: string): Promise<void> {
+  await apiFetch<void>(`${roomBasePath(roomId)}/tasks/${taskId}`, {
     method: "DELETE",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    credentials: "include",
   });
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-  const data = await response.text();
-  return data;
 }

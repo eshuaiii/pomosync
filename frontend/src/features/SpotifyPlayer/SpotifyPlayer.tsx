@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import CloseIcon from "@mui/icons-material/Close";
+import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import QueueMusicIcon from "@mui/icons-material/QueueMusic";
 import SkipNextIcon from "@mui/icons-material/SkipNext";
 import PauseIcon from "@mui/icons-material/Pause";
@@ -155,6 +156,8 @@ export default function SpotifyPlayer({ roomId }: Props) {
         aria-label="Open music panel"
       >
         <LibraryMusicIcon />
+        <span>Music</span>
+        <OpenInFullIcon className="spotify-fab__expand" fontSize="small" />
       </button>
     );
   }

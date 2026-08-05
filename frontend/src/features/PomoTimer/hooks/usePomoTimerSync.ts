@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { connectSocket } from "@/app/socket";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { notify } from "@/app/store/notificationsSlice";
 import { selectRoomId } from "@/shared/utils/apiUtils";
 import type { TimerState } from "@/types/Timer";
 import {
@@ -27,8 +28,10 @@ export function usePomoTimerSync() {
     const socket = connectSocket(roomId);
 
     const onTimer = (state: TimerState) => dispatch(socketTimerState(state));
-    const onExpired = (state: TimerState) =>
+    const onExpired = (state: TimerState) => {
       dispatch(socketTimerExpired(state));
+      dispatch(notify("timerComplete", "Timer finished — nice work!"));
+    };
 
     socket.on("timer:update", onTimer);
     socket.on("timer:started", onTimer);

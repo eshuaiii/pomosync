@@ -80,6 +80,7 @@ router.post('/join', async (req, res, next) => {
     await RoomMember.findOneAndUpdate(
       { roomId: room._id, userId: req.user._id },
       {
+        $set: { isActive: true },
         $setOnInsert: {
           roomId: room._id,
           userId: req.user._id,
@@ -121,32 +122,31 @@ router.patch('/:roomId', requireRoomHost, async (req, res, next) => {
 // If last member, room becomes inactive
 router.post('/:roomId/leave', requireRoomMember, async (req, res, next) => {
   try {
-    const isHost = req.membership.role === 'host';
+    const otherActiveMember = await RoomMember.findOne({
+      roomId: req.params.roomId,
+      userId: { $ne: req.user._id },
+      isActive: true,
+    });
 
-    if (isHost) {
-      const otherMember = await RoomMember.findOne({
-        roomId: req.params.roomId,
-        userId: { $ne: req.user._id },
+    if (req.membership.role === 'host' && otherActiveMember) {
+      return res.status(400).json({
+        error: {
+          code: 'TRANSFER_HOST_FIRST',
+          message:
+            'Host cannot leave the room without transferring host or closing the room',
+        },
       });
-
-      if (otherMember) {
-        return res.status(400).json({
-          error: {
-            code: 'TRANSFER_HOST_FIRST',
-            message:
-              'Host cannot leave the room without transferring host or closing the room',
-          },
-        });
-      }
-      await Promise.all([
-        req.membership.deleteOne(),
-        Room.findByIdAndUpdate(req.params.roomId, { isActive: false }),
-      ]);
-
-      return res.json({ message: 'Room closed successfully' });
     }
 
-    await req.membership.deleteOne();
+    await req.membership.updateOne({
+      isActive: false,
+      lastVisitedAt: new Date(),
+    });
+
+    if (!otherActiveMember) {
+      await Room.findByIdAndUpdate(req.params.roomId, { isActive: false });
+    }
+
     res.json({ message: 'Left room successfully' });
   } catch (err) {
     next(err);
@@ -242,12 +242,22 @@ router.get('/', async (req, res, next) => {
       })
       .sort({ lastVisitedAt: -1, createdAt: -1 });
 
+    const roomIds = memberships.filter((m) => m.roomId).map((m) => m.roomId._id);
+    const activeCounts = await RoomMember.aggregate([
+      { $match: { roomId: { $in: roomIds }, isActive: true } },
+      { $group: { _id: '$roomId', count: { $sum: 1 } } },
+    ]);
+    const countByRoom = new Map(
+      activeCounts.map((c) => [String(c._id), c.count])
+    );
+
     const rooms = memberships
       .filter((m) => m.roomId)
       .map((m) => ({
         ...m.roomId.toJSON(),
         role: m.role,
         joinedAt: m.createdAt,
+        activeParticipants: countByRoom.get(String(m.roomId._id)) ?? 0,
       }));
 
     res.json({ rooms });
@@ -285,6 +295,7 @@ router.get('/:roomId', requireRoomMember, async (req, res, next) => {
         ...m.userId.toJSON(),
         role: m.role,
         joinedAt: m.createdAt,
+        isActive: m.isActive,
       })),
       role: req.membership.role,
     });

@@ -1,13 +1,18 @@
 import UserTaskList from "./components/UserTaskList";
 import { useTaskBoardSync } from "./hooks/useTaskBoardSync";
 
-import { useAppSelector } from "@/app/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { loadTasks } from "./services/TaskBoardSlice";
+import Button from "@/shared/components/buttons/Button";
+import Skeleton from "@/shared/components/skeleton/Skeleton";
 
 import "./TaskBoard.css";
 
 export default function TaskBoard() {
   useTaskBoardSync();
+  const dispatch = useAppDispatch();
   const userTasksLists = useAppSelector((state) => state.tasks.UserTasks);
+  const status = useAppSelector((state) => state.tasks.status);
   const currentUser = useAppSelector((state) => state.auth.userProfile);
   const currentBoard = userTasksLists.find(
     (list) => list.userId === currentUser?._id
@@ -16,6 +21,26 @@ export default function TaskBoard() {
   const participantBoards = userTasksLists.filter(
     (list) => list.userId !== currentUser?._id
   );
+
+  if (status === "error" && userTasksLists.length === 0) {
+    return (
+      <div className="task-board task-board--status" role="alert">
+        <p>Couldn't load the task boards.</p>
+        <Button variant="secondary" onClick={() => dispatch(loadTasks())}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  if (status === "loading" && userTasksLists.length === 0) {
+    return (
+      <div className="task-board">
+        <Skeleton width="min(320px, 100%)" height="100%" className="task-board__skeleton" />
+        <Skeleton height="100%" className="task-board__skeleton task-board__skeleton--wide" />
+      </div>
+    );
+  }
 
   return (
     <div className="task-board">

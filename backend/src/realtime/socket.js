@@ -1,6 +1,7 @@
 const { Server } = require('socket.io');
 const passport = require('../config/passport');
 const User = require('../models/User');
+const Room = require('../models/Room');
 const RoomMember = require('../models/RoomMember');
 const {
   addConnection,
@@ -59,10 +60,13 @@ function initSocket(server, sessionMiddleware) {
   io.on('connection', async (socket) => {
     const { user, roomId } = socket;
 
-    await RoomMember.findOneAndUpdate(
-      { roomId, userId: user._id },
-      { lastVisitedAt: new Date() }
-    );
+    await Promise.all([
+      RoomMember.findOneAndUpdate(
+        { roomId, userId: user._id },
+        { lastVisitedAt: new Date(), isActive: true }
+      ),
+      Room.findByIdAndUpdate(roomId, { isActive: true }),
+    ]);
 
     socket.join(roomId);
 

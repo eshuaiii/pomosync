@@ -28,7 +28,7 @@
     rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
 
   /* New colours */
-  --color-background: #f1f4ec; /* sage-50 */
+  --color-background: #edf1e5; /* sage-75 */
   --color-surface: #ffffff; /* white */
   --color-border: #e1e6d8; /* ink-100 */
   --color-text-primary: #24301f; /* ink-900 */
@@ -42,13 +42,15 @@
   --color-danger: #b84a4a;
   --color-danger-hover: #993d3d;
   --color-danger-light: rgba(184, 74, 74, 0.08);
+  --color-warm: #b06a2e;
+  --color-warm-soft: #f7ecdc;
 
   /* accents uses #3E6B47 (forest-500) */
   --color-accent-light: rgba(62, 107, 71, 0.08); /* forest-500 */
   --color-accent-lighter: rgba(62, 107, 71, 0.14); /* forest-500 */
 
   /* shadows uses #24301F (ink-900) */
-  --shadow-card: 0 4px 5.3px rgba(36, 48, 31, 0.15);
+  --shadow-card: 0 1px 2px rgba(36, 48, 31, 0.06), 0 6px 16px rgba(36, 48, 31, 0.12);
   --shadow-sm: 0 2px 6px rgba(36, 48, 31, 0.08);
   --shadow-md: 0 6px 16px rgba(36, 48, 31, 0.12);
 
@@ -177,8 +179,8 @@ body {
 
 h1,
 h2 {
-  font-family: var(--sans);
-  font-weight: 500;
+  font-family: var(--heading);
+  font-weight: 400;
   color: var(--text-h);
 }
 
@@ -190,32 +192,6 @@ code {
   font-size: 15px;
 }
 
-.error-banner {
-  position: fixed;
-  top: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #ef4444;
-  color: white;
-  padding: 0.75rem 1.25rem;
-  border-radius: 0.5rem;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  z-index: 9999;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  max-width: 90vw;
-}
-
-.error-banner button {
-  background: none;
-  border: none;
-  color: white;
-  cursor: pointer;
-  font-size: 1rem;
-  padding: 0;
-  line-height: 1;
-}
 
 * {
   scrollbar-width: thin;

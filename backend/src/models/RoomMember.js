@@ -17,6 +17,7 @@ const roomMemberSchema = new mongoose.Schema(
       enum: ['host', 'participant'],
       default: 'participant',
     },
+    isActive: { type: Boolean, default: true },
     lastVisitedAt: { type: Date, default: null },
   },
   { timestamps: true }

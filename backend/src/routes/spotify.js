@@ -25,28 +25,50 @@ router.get('/login', (req, res) => {
     });
   }
 
-  res.json({ redirectUrl: spotify.buildAuthUrl() });
+  const returnTo = req.query.returnTo || '/';
+  const url = spotify.buildAuthUrl(encodeURIComponent(returnTo));
+
+  res.json({ redirectUrl: url });
 });
 
 // GET /spotify/callback?code=AUTH_CODE
 router.get('/callback', async (req, res, next) => {
   try {
-    const { code, error } = req.query;
+    const { code, error, state } = req.query;
 
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
 
+    let returnTo = '/';
+    try {
+      if (state) returnTo = decodeURIComponent(state);
+    } catch {
+      returnTo = '/';
+    }
+
+    if (!returnTo.startsWith('/') || returnTo.startsWith('//')) {
+      returnTo = '/';
+    }
+
     if (error) {
       return res.redirect(
-        `${frontendUrl}/?spotify=error&reason=${encodeURIComponent(error)}`
+        `${frontendUrl}${returnTo}?spotify=error&reason=${encodeURIComponent(error)}`
       );
     }
 
     if (!code) {
-      return res.redirect(`${frontendUrl}/?spotify=error&reason=missing_code`);
+      return res.redirect(`${frontendUrl}${returnTo}?spotify=error&reason=missing_code`);
     }
 
-    const { accessToken, refreshToken, expiresIn } =
-      await spotify.exchangeCode(code);
+    let tokens;
+    try {
+      tokens = await spotify.exchangeCode(code);
+    } catch (err) {
+      console.error('Spotify code exchange failed:', err.message);
+      return res.redirect(
+        `${frontendUrl}${returnTo}?spotify=error&reason=link_failed`
+      );
+    }
+    const { accessToken, refreshToken, expiresIn } = tokens;
 
     const expiresAt = new Date(Date.now() + expiresIn * 1000);
 
@@ -55,7 +77,7 @@ router.get('/callback', async (req, res, next) => {
       spotifyRefreshToken: spotify.encrypt(refreshToken),
       spotifyTokenExpiresAt: expiresAt,
     });
-    res.redirect(`${frontendUrl}/?spotify=linked`);
+    res.redirect(`${frontendUrl}${returnTo}?spotify=linked`);
   } catch (err) {
     next(err);
   }

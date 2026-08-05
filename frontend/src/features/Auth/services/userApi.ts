@@ -1,4 +1,4 @@
-import { BASE_API_URL, handleResponse } from "@/shared/utils/apiUtils";
+import { apiFetch } from "@/shared/utils/apiFetch";
 
 export type ProfileUpdate = {
   name?: string;
@@ -19,15 +19,12 @@ export async function updateProfile(
   userId: string,
   updates: ProfileUpdate
 ): Promise<UpdatedProfile> {
-  const response = await fetch(`${BASE_API_URL}/users/${userId}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(updates),
-  });
-
-  const data = await handleResponse<{ message: string; user: UpdatedProfile }>(
-    response
+  const data = await apiFetch<{ message: string; user: UpdatedProfile }>(
+    `/users/${userId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(updates),
+    }
   );
   return data.user;
 }
@@ -37,22 +34,14 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string
 ): Promise<void> {
-  const response = await fetch(`${BASE_API_URL}/users/${userId}/password`, {
+  await apiFetch<{ message: string }>(`/users/${userId}/password`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ currentPassword, newPassword }),
   });
-
-  await handleResponse<{ message: string }>(response);
 }
 
 export async function deleteAccount(userId: string): Promise<void> {
-  const response = await fetch(`${BASE_API_URL}/users/${userId}`, {
+  await apiFetch<{ message: string }>(`/users/${userId}`, {
     method: "DELETE",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
   });
-
-  await handleResponse<{ message: string }>(response);
 }

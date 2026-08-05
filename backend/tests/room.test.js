@@ -269,9 +269,11 @@ describe('POST /rooms/:roomId/leave', () => {
     const res = await agent.post(`/rooms/${roomId}/leave`);
     expect(res.status).toBe(200);
 
-    // Room should now be inactive — non-member can't find it via join
-    const joinRes = await agent.post('/rooms/join').send({ code: 'anything' });
-    expect(joinRes.status).toBe(404);
+    const listRes = await agent.get('/rooms');
+    const room = listRes.body.rooms.find((r) => r._id === roomId);
+    expect(room).toBeDefined();
+    expect(room.isActive).toBe(false);
+    expect(room.activeParticipants).toBe(0);
   });
 });
 
@@ -356,11 +358,14 @@ describe('PATCH /rooms/:roomId/host', () => {
     expect(leaveRes.status).toBe(200);
 
     const roomsRes = await agentA.get('/rooms');
-    expect(roomsRes.body.rooms).toHaveLength(0);
+    const room = roomsRes.body.rooms.find((r) => r._id === roomId);
+    expect(room).toBeDefined();
+    expect(room.isActive).toBe(true);
+    expect(room.activeParticipants).toBe(1);
 
     const details = await agentB.get(`/rooms/${roomId}`);
     expect(details.status).toBe(200);
-    expect(details.body.members).toHaveLength(1);
+    expect(details.body.members).toHaveLength(2);
     expect(details.body.role).toBe('host');
   });
 
@@ -420,7 +425,7 @@ describe('POST /rooms/:roomId/leave (edge cases)', () => {
     expect(details.body.role).toBe('participant');
   });
 
-  it('removes the leaver from the member list', async () => {
+  it('keeps the leaver as an inactive member', async () => {
     const { agent: agentA, roomId } = await createRoomAsUser(app, userA);
     const roomRes = await agentA.get(`/rooms/${roomId}`);
     const code = roomRes.body.room.code;
@@ -429,8 +434,16 @@ describe('POST /rooms/:roomId/leave (edge cases)', () => {
     await agentB.post(`/rooms/${roomId}/leave`);
 
     const details = await agentA.get(`/rooms/${roomId}`);
-    expect(details.body.members).toHaveLength(1);
-    expect(details.body.members[0].username).toBe(userA.username);
+    expect(details.body.members).toHaveLength(2);
+    const leaver = details.body.members.find(
+      (m) => m.username === userB.username
+    );
+    expect(leaver.isActive).toBe(false);
+
+    const listRes = await agentB.get('/rooms');
+    const room = listRes.body.rooms.find((r) => r._id === roomId);
+    expect(room).toBeDefined();
+    expect(room.activeParticipants).toBe(1);
   });
 });
 

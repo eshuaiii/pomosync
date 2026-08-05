@@ -1,13 +1,14 @@
-import {   useState } from "react";
+import { useState } from "react";
 import "./UserTaskList.css";
 
 import Task from "../components/Task";
-import testProfile from "@/assets/test.png";
+import InitialsAvatar from "@/shared/components/InitialsAvatar/InitialsAvatar";
 
 import type { Task as TaskType } from "@/types/Task";
 
 import { useAppDispatch } from "@/app/store/hooks";
 import { addTask } from "../services/TaskBoardSlice";
+import { thunkErrorMessage } from "@/app/store/createAppThunk";
 import IconButton from "@/shared/components/buttons/IconButton";
 import AddIcon from "@mui/icons-material/Add";
 
@@ -29,24 +30,28 @@ export default function UserTaskList({
   tasks,
 }: userTaskListProps) {
   const dispatch = useAppDispatch();
-  const [isAdding, setIsAdding] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const [addError, setAddError] = useState<string | null>(null);
 
   const isAddDisabled = newTitle.trim().length === 0;
 
-  const handleAddTask = () => {
+  const handleAddTask = async () => {
     if (!newTitle.trim()) return;
-    dispatch(addTask({ title: newTitle }));
-    setNewTitle("");
-    setIsAdding(false);
+    try {
+      await dispatch(addTask({ title: newTitle })).unwrap();
+      setNewTitle("");
+      setAddError(null);
+    } catch (err) {
+      setAddError(thunkErrorMessage(err));
+    }
   };
 
   return (
     <div className={`user-task-list ${isCurrentUser ? "user-task-list__current" : ""}`}>
       <div className="user-task-list__header">
-        <img
-          src={testProfile}
-          alt={userName}
+        <InitialsAvatar
+          name={userName}
+          size={36}
           className="user-task-list__profile-picture"
         />
 
@@ -60,29 +65,40 @@ export default function UserTaskList({
       </div>
 
       {isCurrentUser && (
-        <div className="user-task-list__add-task">
-          <input
-            className="user-task-list__input"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleAddTask()}
-            placeholder="Add Task..."
-          />
+        <>
+          <div className="user-task-list__add-task">
+            <input
+              className="user-task-list__input"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAddTask()}
+              placeholder="Add Task..."
+            />
 
-          <IconButton
-            disabled={isAddDisabled}
-            variant="tertiary"
-            onClick={handleAddTask}
-          >
-            <AddIcon />
-          </IconButton>
-        </div>
+            <IconButton
+              disabled={isAddDisabled}
+              variant="tertiary"
+              onClick={handleAddTask}
+            >
+              <AddIcon />
+            </IconButton>
+          </div>
+          {addError && (
+            <p className="user-task-list__add-error" role="alert">
+              {addError}
+            </p>
+          )}
+        </>
       )}
 
       {tasks.length > 0 ? (
         <div className="user-task-list__task-list">
           {[...tasks] // copy before sorting
-          .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
+          .sort(
+            (a, b) =>
+              STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
+              Number(b.isCurrent) - Number(a.isCurrent)
+          )
           .map((task) => (
             <Task key={task.taskId} task={task} canComplete={isCurrentUser} />
           ))}

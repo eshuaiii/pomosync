@@ -130,7 +130,9 @@ export function useSpotifyPlayer(roomId: string | undefined) {
         try {
           const { accessToken } = await refreshSpotifyToken();
           await transferPlayback(device_id, accessToken);
-        } catch {}
+        } catch {
+          // Non-fatal: user can select this device in Spotify Connect manually.
+        }
       });
 
       player.addListener("not_ready", () => setIsReady(false));
@@ -176,7 +178,8 @@ export function useSpotifyPlayer(roomId: string | undefined) {
     setIsConnecting(true);
     setError(null);
     try {
-      const url = await getSpotifyLoginUrl();
+      const returnTo = window.location.pathname;
+      const url = await getSpotifyLoginUrl(returnTo);
       window.location.href = url;
     } catch (err) {
       setError(
@@ -205,7 +208,8 @@ export function useSpotifyPlayer(roomId: string | undefined) {
   const dismissOauthMessage = useCallback(() => setOauthMessage(null), []);
 
   useEffect(() => {
-    handleOAuthCallback();
+    const id = window.setTimeout(handleOAuthCallback, 0);
+    return () => window.clearTimeout(id);
   }, [handleOAuthCallback]);
 
   useEffect(() => {

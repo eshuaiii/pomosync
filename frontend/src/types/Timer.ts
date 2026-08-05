@@ -1,6 +1,6 @@
 export type TimerMode = "focus" | "break" | "longBreak";
 
-export type TimerAction = "start" | "pause" | "reset" | "configure";
+export type TimerAction = "start" | "pause" | "reset" | "mode" | "configure";
 
 export type TimerState = {
   mode: TimerMode;

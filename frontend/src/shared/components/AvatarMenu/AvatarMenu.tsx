@@ -7,7 +7,7 @@ import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { logoutUser } from "@/features/Auth/services/authSlice";
 import EditProfile from "@/features/Auth/components/EditProfile/EditProfile";
 import Menu from "@/shared/components/menu/Menu";
-import testAvatar from "@/assets/test.png";
+import InitialsAvatar from "@/shared/components/InitialsAvatar/InitialsAvatar";
 
 import "./AvatarMenu.css";
 
@@ -22,8 +22,6 @@ export default function AvatarMenu() {
   const [editOpen, setEditOpen] = useState(false);
 
   if (!user) return null;
-
-  const avatarSrc = user.profilePhoto || testAvatar;
 
   return (
     <>
@@ -45,11 +43,19 @@ export default function AvatarMenu() {
           },
         ]}
       >
-        <img
-          className="avatar-menu__image"
-          src={avatarSrc}
-          alt={user.name || user.username}
-        />
+        {user.profilePhoto ? (
+          <img
+            className="avatar-menu__image"
+            src={user.profilePhoto}
+            alt={user.name || user.username}
+          />
+        ) : (
+          <InitialsAvatar
+            name={user.name || user.username}
+            size={36}
+            className="avatar-menu__image"
+          />
+        )}
       </Menu>
 
       {editOpen && <EditProfile onClose={() => setEditOpen(false)} />}
