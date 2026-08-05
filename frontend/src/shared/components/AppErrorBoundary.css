@@ -17,12 +17,3 @@
   text-align: center;
   max-width: 24rem;
 }
-
-.app-error-boundary__card button {
-  background: var(--color-primary);
-  color: white;
-}
-
-.app-error-boundary__card button:hover {
-  background: var(--color-primary-hover);
-}

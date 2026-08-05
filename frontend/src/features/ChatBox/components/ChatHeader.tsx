@@ -1,21 +1,14 @@
 import "./ChatHeader.css";
 
-import RemoveIcon from "@mui/icons-material/Remove";
-import OpenInFullIcon from "@mui/icons-material/OpenInFull";
+import CloseIcon from "@mui/icons-material/Close";
 
 import IconButton from "@/shared/components/buttons/IconButton";
 
-import { JoinCallButton } from "@/features/CallSidebar/components/JoinCallButton";
-
 interface ChatHeaderProps {
-  isMinimized: boolean;
-  onToggleMinimize: () => void;
+  onClose: () => void;
 }
 
-export default function ChatHeader({
-  isMinimized,
-  onToggleMinimize,
-}: ChatHeaderProps) {
+export default function ChatHeader({ onClose }: ChatHeaderProps) {
 
   return (
     <div className="chat-header-container">
@@ -31,21 +24,16 @@ export default function ChatHeader({
             <MoreVertIcon />
           </IconButton> */}
 
-          <JoinCallButton />
           <IconButton
             variant="tertiary"
-            onClick={onToggleMinimize}
-            aria-label={isMinimized ? "Expand chat" : "Minimize chat"}
+            onClick={onClose}
+            aria-label="Close chat"
           >
-            {isMinimized ? <OpenInFullIcon /> : <RemoveIcon />}
+            <CloseIcon fontSize="small" />
           </IconButton>
         </div>
       </header>
 
-      {/* Call Bar */}
-      {/* <div className="call-bar">
-        <JoinCallButton />
-      </div> */}
     </div>
   );
 }

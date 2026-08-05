@@ -1,5 +1,6 @@
 .chat-box {
     width: 100%;
+    box-sizing: border-box;
     flex: 1;
     min-height: 10rem;
 
@@ -16,10 +17,6 @@
     box-shadow: var(--shadow-md);
 }
 
-.chat-box--minimized {
-    flex: 0 0 auto;
-    min-height: 0;
-}
 
 .chat-box__messages {
     flex: 1;
@@ -74,4 +71,24 @@
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
+}
+
+.chat-box__day-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.75rem 0;
+    color: var(--color-text-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.chat-box__day-divider::before,
+.chat-box__day-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-border);
 }

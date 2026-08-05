@@ -18,6 +18,7 @@ interface MusicState {
   isPlaying: boolean;
   isMuted: boolean;
   isLoaded: boolean;
+  isPanelOpen: boolean;
 }
 
 const initialState: MusicState = {
@@ -26,6 +27,7 @@ const initialState: MusicState = {
   isPlaying: false,
   isMuted: false,
   isLoaded: false,
+  isPanelOpen: false,
 };
 
 type QueueResponse = {
@@ -89,6 +91,9 @@ const musicSlice = createSlice({
     toggleMute(state) {
       state.isMuted = !state.isMuted;
     },
+    setMusicPanelOpen(state, action: PayloadAction<boolean>) {
+      state.isPanelOpen = action.payload;
+    },
     socketQueueUpdated(
       state,
       action: PayloadAction<{
@@ -123,6 +128,10 @@ const musicSlice = createSlice({
   },
 });
 
-export const { toggleMute, socketQueueUpdated, socketPlaybackUpdated } =
-  musicSlice.actions;
+export const {
+  toggleMute,
+  setMusicPanelOpen,
+  socketQueueUpdated,
+  socketPlaybackUpdated,
+} = musicSlice.actions;
 export default musicSlice.reducer;

@@ -1,5 +1,6 @@
 import "./PomoTimer.css";
 
+import { useEffect, useState } from "react";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import {
   clearTimerExpired,
@@ -13,7 +14,14 @@ import { formatTimerSeconds } from "../../shared/utils/formatTimer";
 import { usePomoTimerSync } from "./hooks/usePomoTimerSync";
 import type { TimerMode } from "@/types/Timer";
 import Button from "@/shared/components/buttons/Button";
+import IconButton from "@/shared/components/buttons/IconButton";
+import Tooltip from "@mui/material/Tooltip";
+import FullscreenIcon from "@mui/icons-material/Fullscreen";
+import FullscreenExitIcon from "@mui/icons-material/FullscreenExit";
+import StarIcon from "@mui/icons-material/Star";
+import StarBorderIcon from "@mui/icons-material/StarBorder";
 import Loader from "@/shared/components/loader/SpinnerLoader";
+import { formatTimerMode } from "../../shared/utils/formatTimer";
 
 export default function PomoTimer() {
   usePomoTimerSync();
@@ -21,6 +29,24 @@ export default function PomoTimer() {
   const { timer, timerExpired, loadStatus } = useAppSelector(
     (s) => s.pomoTimer
   );
+  const [focusMode, setFocusMode] = useState(false);
+  const currentTask = useAppSelector((s) => {
+    const userId = s.auth.userProfile?._id;
+    if (!userId) return null;
+    const board = s.tasks.UserTasks.find((u) => u.userId === userId);
+    return (
+      board?.tasks.find((t) => t.isCurrent && t.status !== "completed") ?? null
+    );
+  });
+
+  useEffect(() => {
+    if (!focusMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFocusMode(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [focusMode]);
 
   const handleStartPause = () => {
     if (!timer) return;
@@ -64,6 +90,63 @@ export default function PomoTimer() {
 
   return (
     <div className="pomo">
+      <Tooltip title="Focus mode">
+        <IconButton
+          variant="tertiary"
+          className="pomo__focus-toggle"
+          onClick={() => setFocusMode(true)}
+          aria-label="Enter focus mode"
+        >
+          <FullscreenIcon />
+        </IconButton>
+      </Tooltip>
+
+      {focusMode && (
+        <div className="pomo-focus" role="dialog" aria-label="Focus mode">
+          <Tooltip title="Exit focus mode (Esc)">
+            <IconButton
+              variant="tertiary"
+              className="pomo-focus__close"
+              onClick={() => setFocusMode(false)}
+              aria-label="Exit focus mode"
+            >
+              <FullscreenExitIcon />
+            </IconButton>
+          </Tooltip>
+
+          <p className="pomo-focus__mode">{formatTimerMode(timer.mode)}</p>
+
+          <div
+            className={`pomo-focus__time${
+              timer.isRunning ? " pomo-focus__time--running" : ""
+            }`}
+          >
+            {timeDisplay}
+          </div>
+
+          {currentTask ? (
+            <p className="pomo-focus__task">
+              <StarIcon className="pomo-focus__task-icon" />
+              {currentTask.title}
+            </p>
+          ) : (
+            <p className="pomo-focus__task pomo-focus__task--empty">
+              <StarBorderIcon className="pomo-focus__task-icon" />
+              Star a task to see it here
+            </p>
+          )}
+
+          <div className="pomo-focus__controls">
+            <Button onClick={handleStartPause}>
+              {timer.isRunning ? "Pause" : "Start"}
+            </Button>
+            <Button variant="secondary" onClick={handleReset}>
+              Reset
+            </Button>
+          </div>
+        </div>
+      )}
+
       {timerExpired && (
         <p className="pomo__notice" role="status">
           Time&apos;s up!

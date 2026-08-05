@@ -12,14 +12,10 @@ function formatTimestamp(iso: string): string {
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  const time = date.toLocaleTimeString([], {
+  return date.toLocaleTimeString([], {
     hour: "numeric",
     minute: "2-digit",
   });
-  if (date.toDateString() === new Date().toDateString()) {
-    return time;
-  }
-  return `${date.toLocaleDateString()} • ${time}`;
 }
 
 export default function ChatMessage({ message, isOwn = false }: ChatMessageProps) {

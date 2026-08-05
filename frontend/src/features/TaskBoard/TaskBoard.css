@@ -38,7 +38,8 @@
 }
 
 .task-board__tag {
-  /* align-self: flex-start; */
+  display: inline-flex;
+  align-items: center;
   padding: 0.2rem 0.65rem;
   border-radius: 999px;
   background: var(--color-background);
@@ -58,6 +59,7 @@
   margin-bottom: 0.5rem;
   display: flex;
   justify-content: space-between;
+  align-items: center;
 }
 
 .other-participants__flex {

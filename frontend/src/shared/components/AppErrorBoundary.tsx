@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import Button from "@/shared/components/buttons/Button";
 import "./AppErrorBoundary.css";
 
 interface Props {
@@ -30,7 +31,7 @@ export default class AppErrorBoundary extends Component<Props, State> {
               An unexpected error occurred. Reloading the page should get you
               back on track.
             </p>
-            <button onClick={() => window.location.reload()}>Reload</button>
+            <Button onClick={() => window.location.reload()}>Reload</Button>
           </div>
         </div>
       );

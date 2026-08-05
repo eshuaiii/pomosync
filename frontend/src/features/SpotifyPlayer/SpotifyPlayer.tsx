@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import CloseIcon from "@mui/icons-material/Close";
-import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import QueueMusicIcon from "@mui/icons-material/QueueMusic";
 import SkipNextIcon from "@mui/icons-material/SkipNext";
 import PauseIcon from "@mui/icons-material/Pause";
@@ -9,7 +8,7 @@ import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import VolumeOffIcon from "@mui/icons-material/VolumeOff";
 import LibraryMusicIcon from "@mui/icons-material/LibraryMusic";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
-import { addToQueue } from "./services/musicSlice";
+import { addToQueue, setMusicPanelOpen } from "./services/musicSlice";
 import { useSpotifyPlayer } from "./hooks/useSpotifyPlayer";
 import { useMusicSync } from "./hooks/useMusicSync";
 import { searchTracks, type SearchResult } from "./services/SpotifyPlayerApi";
@@ -17,6 +16,7 @@ import { parseSpotifyTrackId } from "./utils/parseSpotifyTrack";
 import SongCard from "./components/SongCard";
 import SpotifyQueue from "./components/SpotifyQueue";
 import Button from "@/shared/components/buttons/Button";
+import IconButton from "@/shared/components/buttons/IconButton";
 import "./SpotifyPlayer.css";
 
 type PanelMode = "compact" | "queue" | "search";
@@ -49,7 +49,7 @@ export default function SpotifyPlayer({ roomId }: Props) {
 
   useMusicSync(playerRef, deviceIdRef);
 
-  const [isOpen, setIsOpen] = useState(false);
+  const isOpen = useAppSelector((state) => state.music.isPanelOpen);
   const [panelMode, setPanelMode] = useState<PanelMode>("compact");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
@@ -79,13 +79,8 @@ export default function SpotifyPlayer({ roomId }: Props) {
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [isOpen, isExpanded]);
 
-  const openPanel = () => {
-    setIsOpen(true);
-    setPanelMode("compact");
-  };
-
   const closePanel = () => {
-    setIsOpen(false);
+    dispatch(setMusicPanelOpen(false));
     setPanelMode("compact");
     setSearchResults([]);
     setSearchQuery("");
@@ -146,20 +141,8 @@ export default function SpotifyPlayer({ roomId }: Props) {
     setPanelMode("queue");
   };
 
-  // Closed state as a floating button
   if (!isOpen) {
-    return (
-      <button
-        type="button"
-        className="spotify-fab"
-        onClick={openPanel}
-        aria-label="Open music panel"
-      >
-        <LibraryMusicIcon />
-        <span>Music</span>
-        <OpenInFullIcon className="spotify-fab__expand" fontSize="small" />
-      </button>
-    );
+    return null;
   }
 
   return (
@@ -173,14 +156,13 @@ export default function SpotifyPlayer({ roomId }: Props) {
     >
       <header className="spotify-player__header">
         <h2 className="spotify-player__title">Now Playing</h2>
-        <button
-          type="button"
-          className="spotify-player__close"
+        <IconButton
+          variant="tertiary"
           onClick={closePanel}
           aria-label="Close music panel"
         >
-          <CloseIcon fontSize="inherit" />
-        </button>
+          <CloseIcon fontSize="small" />
+        </IconButton>
       </header>
 
       {oauthMessage && (

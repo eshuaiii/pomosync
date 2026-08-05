@@ -4,11 +4,23 @@ import { CallAvatar } from "./components/CallAvatar";
 import { CallControls } from "./components/CallControls";
 import { useAudioRoomContext } from "./services/AudioRoomContext";
 import { useAppSelector } from "@/app/store/hooks";
+import Skeleton from "@/shared/components/skeleton/Skeleton";
 export const CallSidebar = () => {
   const { leaveCall, toggleMute } = useAudioRoomContext();
-  const { participants, isMuted, isInCall } = useAppSelector(
+  const { participants, isMuted, isInCall, isConnecting } = useAppSelector(
     (state) => state.audio
   );
+
+  if (isConnecting) {
+    return (
+      <div className="call-sidebar">
+        <div className="call-sidebar__participants">
+          <Skeleton width="3rem" height="3rem" circle />
+          <Skeleton width="3rem" height="3rem" circle />
+        </div>
+      </div>
+    );
+  }
 
   if (!isInCall) {
     return null;

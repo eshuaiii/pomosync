@@ -8,7 +8,7 @@
 }
 
 .room-page__header {
-  padding: 0.5rem;
+  padding: 0.5rem 1rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -48,6 +48,10 @@
   .room-layout {
     padding: 0 0.5rem 0.75rem;
   }
+
+  .room-page__header {
+    padding: 0.5rem;
+  }
 }
 
 .room-layout {
@@ -57,6 +61,11 @@
   align-items: stretch;
   padding: 0 1rem 1rem;
   min-height: 0;
+}
+
+.room-sidebar:empty,
+.room-right:empty {
+  display: none;
 }
 
 .room-sidebar:has(.call-sidebar) {
@@ -150,4 +159,13 @@
   align-items: center;
   justify-content: center;
   font-family: var(--sans);
+}
+
+.leave-button {
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.leave-button:hover {
+  background: var(--color-danger-hover);
 }

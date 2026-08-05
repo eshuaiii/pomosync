@@ -8,18 +8,22 @@ import ChatBox from "@/features/ChatBox/ChatBox";
 import ShareRoomCard from "./components/ShareRoom/ShareRoomCard";
 import RoomSettings from "./components/RoomSettings/RoomSettings";
 import { useStudyRoomSync } from "./hooks/useStudyRoomSync";
-import Button from "@/shared/components/buttons/Button";
 import SettingsIcon from "@mui/icons-material/Settings";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined";
+import LibraryMusicIcon from "@mui/icons-material/LibraryMusic";
 import { useNavigate } from "react-router";
 import { useState } from "react";
 import ExitToAppIcon from "@mui/icons-material/ExitToApp";
 import IconButton from "@/shared/components/buttons/IconButton";
+import Button from "@/shared/components/buttons/Button";
+import Tooltip from "@mui/material/Tooltip";
 import AvatarMenu from "@/shared/components/AvatarMenu/AvatarMenu";
 import "./RoomPage.css";
 import { AudioRoomProvider } from "../CallSidebar/services/AudioRoomContext";
+import { JoinCallButton } from "../CallSidebar/components/JoinCallButton";
 import { leaveRoom } from "./services/studyRoomApi";
 import { setChatMinimized } from "@/features/ChatBox/services/chatSlice";
+import { setMusicPanelOpen } from "@/features/SpotifyPlayer/services/musicSlice";
 
 export default function RoomPage() {
   const { roomId } = useParams();
@@ -31,6 +35,7 @@ export default function RoomPage() {
   const { isMinimized: chatMinimized, unreadCount } = useAppSelector(
     (state) => state.chat
   );
+  const musicOpen = useAppSelector((state) => state.music.isPanelOpen);
   const [shareRoomCard, setShareRoomCard] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const roomName = useAppSelector((state) => state.studyRoom.roomName);
@@ -60,11 +65,14 @@ export default function RoomPage() {
         </div>
       )}
 
+      <AudioRoomProvider>
       <div className="room-page__header">
         <div className="room-page__header-left">
-          <IconButton className="leave-button" onClick={handleLeaveRoom}>
-            <ExitToAppIcon className="flip-icon" />
-          </IconButton>
+          <Tooltip title="Leave room">
+            <IconButton className="leave-button" onClick={handleLeaveRoom}>
+              <ExitToAppIcon className="flip-icon" />
+            </IconButton>
+          </Tooltip>
           <h1 className="room-page__room-name">
             {roomName}
           </h1>
@@ -74,33 +82,46 @@ export default function RoomPage() {
         </div>
 
         <div className="room-page__header-right">
-          <IconButton
-            onClick={() => dispatch(setChatMinimized(!chatMinimized))}
-            variant="tertiary"
-            aria-label={chatMinimized ? "Expand chat" : "Minimize chat"}
-            className="room-page__chat-toggle"
-          >
-            <ChatBubbleOutlineIcon />
-            {unreadCount > 0 && (
-              <span className="room-page__chat-badge">
-                {unreadCount > 9 ? "9+" : unreadCount}
-              </span>
-            )}
-          </IconButton>
-          <IconButton
-            onClick={() => setSettingsOpen(true)}
-            variant="tertiary"
-            aria-label="Room settings"
-          >
-            <SettingsIcon />
-          </IconButton>
+          <JoinCallButton />
+          <Tooltip title={musicOpen ? "Close music" : "Open music"}>
+            <IconButton
+              onClick={() => dispatch(setMusicPanelOpen(!musicOpen))}
+              variant="tertiary"
+              aria-label={musicOpen ? "Close music panel" : "Open music panel"}
+            >
+              <LibraryMusicIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title={chatMinimized ? "Open chat" : "Close chat"}>
+            <IconButton
+              onClick={() => dispatch(setChatMinimized(!chatMinimized))}
+              variant="tertiary"
+              aria-label={chatMinimized ? "Open chat" : "Close chat"}
+              className="room-page__chat-toggle"
+            >
+              <ChatBubbleOutlineIcon />
+              {unreadCount > 0 && (
+                <span className="room-page__chat-badge">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Room settings">
+            <IconButton
+              onClick={() => setSettingsOpen(true)}
+              variant="tertiary"
+              aria-label="Room settings"
+            >
+              <SettingsIcon />
+            </IconButton>
+          </Tooltip>
 
           <AvatarMenu />
         </div>
 
       </div>
 
-      <AudioRoomProvider>
       <main className="room-layout">
           <aside className="room-sidebar">
           <CallSidebar />

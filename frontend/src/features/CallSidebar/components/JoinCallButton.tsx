@@ -1,4 +1,7 @@
-import Button from "@/shared/components/buttons/Button";
+import CallIcon from "@mui/icons-material/Call";
+import CallEndIcon from "@mui/icons-material/CallEnd";
+import IconButton from "@/shared/components/buttons/IconButton";
+import Tooltip from "@mui/material/Tooltip";
 import { useAppSelector } from "@/app/store/hooks";
 import "./JoinCallButton.css"
 import { useAudioRoomContext } from "../services/AudioRoomContext";
@@ -13,24 +16,28 @@ export const JoinCallButton = () => {
 
     return (
         isInCall ?
-            <Button
-                size="sm"
-                onClick={leaveCall}>
-                Leave Call
-            </Button>
+            <Tooltip title="Leave call">
+                <IconButton
+                    variant="tertiary"
+                    className="join-call-button--leave"
+                    onClick={leaveCall}
+                    aria-label="Leave call"
+                >
+                    <CallEndIcon />
+                </IconButton>
+            </Tooltip>
             :
-            <Button
-                size="sm"
-                disabled={isConnecting}
-                onClick={joinCall}
-            >
-                {isConnecting ? (
-                    <div className="call-sidebar__button-loader"></div>
-                ) : (
-                    "Join Call"
-                )}
-            </Button>
+            <Tooltip title={isConnecting ? "Joining call" : "Join call"}>
+                <span>
+                    <IconButton
+                        variant="tertiary"
+                        disabled={isConnecting}
+                        onClick={joinCall}
+                        aria-label={isConnecting ? "Joining call" : "Join call"}
+                    >
+                        <CallIcon />
+                    </IconButton>
+                </span>
+            </Tooltip>
     )
-
-
 };
