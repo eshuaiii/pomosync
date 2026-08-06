@@ -5,6 +5,8 @@ import { connectSocket, disconnectSocket } from "@/app/socket";
 import { attachSocketListeners } from "@/app/socketEvents";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { notify, notifyUserLeft } from "@/app/store/notificationsSlice";
+import { socketCallRoster, type CallRosterEntry } from "@/features/CallSidebar/services/audioSlice";
+import { pauseSharedPlayer } from "@/features/SpotifyPlayer/hooks/useSpotifyPlayer";
 import {
   loadStudyRoom,
   setRoomAccessDenied,
@@ -23,6 +25,7 @@ export function useStudyRoomSync(roomId: string | undefined) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const accessDenied = useAppSelector((state) => state.studyRoom.accessDenied);
+  const myUserId = useAppSelector((state) => state.auth.userProfile?._id);
 
   useEffect(() => {
     if (accessDenied) {
@@ -67,12 +70,28 @@ export function useStudyRoomSync(roomId: string | undefined) {
     }) => {
       dispatch(socketRoomUpdated(data));
     };
+    const onCallParticipants = (data: { participants: CallRosterEntry[] }) => {
+      dispatch(socketCallRoster(data.participants));
+    };
+    const onCallUserJoined = (data: CallRosterEntry) => {
+      if (data.userId !== myUserId) {
+        dispatch(notify("callActivity", `${data.name} joined the call`));
+      }
+    };
+    const onCallUserLeft = (data: CallRosterEntry) => {
+      if (data.userId !== myUserId) {
+        dispatch(notify("callActivity", `${data.name} left the call`));
+      }
+    };
 
     socket.on("room:participants", onParticipants);
     socket.on("user:joined", onJoined);
     socket.on("user:left", onLeft);
     socket.on("room:host_transferred", onHostTransferred);
     socket.on("room:updated", onRoomUpdated);
+    socket.on("call:participants", onCallParticipants);
+    socket.on("call:user_joined", onCallUserJoined);
+    socket.on("call:user_left", onCallUserLeft);
 
     return () => {
       socket.off("room:participants", onParticipants);
@@ -80,8 +99,12 @@ export function useStudyRoomSync(roomId: string | undefined) {
       socket.off("user:left", onLeft);
       socket.off("room:host_transferred", onHostTransferred);
       socket.off("room:updated", onRoomUpdated);
+      socket.off("call:participants", onCallParticipants);
+      socket.off("call:user_joined", onCallUserJoined);
+      socket.off("call:user_left", onCallUserLeft);
       detachConnectionListeners();
       disconnectSocket();
+      pauseSharedPlayer();
     };
-  }, [roomId, dispatch, navigate]);
+  }, [roomId, dispatch, navigate, myUserId]);
 }

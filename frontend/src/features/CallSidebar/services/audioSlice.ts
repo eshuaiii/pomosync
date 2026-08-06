@@ -11,10 +11,16 @@ export interface AudioParticipantState {
   isLocal: boolean;
 }
 
+export interface CallRosterEntry {
+  userId: string;
+  name: string;
+}
+
 interface AudioState {
   isInCall: boolean;
   isMuted: boolean;
   participants: AudioParticipantState[];
+  callRoster: CallRosterEntry[];
   token: string | null;
   livekitUrl: string | null;
   error: string | null;
@@ -25,6 +31,7 @@ const initialState: AudioState = {
   isInCall: false,
   isMuted: false,
   participants: [],
+  callRoster: [],
   token: null,
   livekitUrl: null,
   error: null,
@@ -76,8 +83,11 @@ const audioSlice = createSlice({
         (p) => p.userId !== action.payload
       );
     },
-    resetAudio() {
-      return initialState;
+    resetAudio(state) {
+      return { ...initialState, callRoster: state.callRoster };
+    },
+    socketCallRoster(state, action) {
+      state.callRoster = action.payload;
     },
     setIsConnecting(state, action) {
       state.isConnecting = action.payload;
@@ -104,6 +114,7 @@ export const {
   addParticipant,
   removeParticipant,
   resetAudio,
+  socketCallRoster,
   setIsConnecting,
 } = audioSlice.actions;
 

@@ -8,7 +8,7 @@ import {
 } from "livekit-client";
 import { useCallback, useRef, useEffect } from "react";
 import { showToast } from "@/app/store/toastSlice";
-import { notify } from "@/app/store/notificationsSlice";
+import { getSocket } from "@/app/socket";
 import {
   fetchToken,
   setInCall,
@@ -84,12 +84,6 @@ export function useAudioRoom() {
         RoomEvent.ParticipantConnected,
         (participant: RemoteParticipant) => {
           dispatch(addParticipant(participantToState(participant, false)));
-          dispatch(
-            notify(
-              "callActivity",
-              `${participant.name ?? participant.identity} joined the call`
-            )
-          );
         }
       );
 
@@ -97,12 +91,6 @@ export function useAudioRoom() {
         RoomEvent.ParticipantDisconnected,
         (participant: RemoteParticipant) => {
           dispatch(removeParticipant(participant.identity));
-          dispatch(
-            notify(
-              "callActivity",
-              `${participant.name ?? participant.identity} left the call`
-            )
-          );
         }
       );
 
@@ -161,6 +149,7 @@ export function useAudioRoom() {
       });
 
       room.on(RoomEvent.Disconnected, () => {
+        getSocket()?.emit("call:leave");
         dispatch(resetAudio());
         roomRef.current = null;
       });
@@ -169,6 +158,7 @@ export function useAudioRoom() {
       await room.localParticipant.setMicrophoneEnabled(true);
 
       syncAllParticipants(room);
+      getSocket()?.emit("call:join");
       dispatch(setInCall(true));
       dispatch(setMuted(false));
     } catch (err) {
@@ -200,6 +190,7 @@ export function useAudioRoom() {
         roomRef.current = null;
       }
     }
+    getSocket()?.emit("call:leave");
     dispatch(resetAudio());
   }, [dispatch]);
 

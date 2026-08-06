@@ -21,6 +21,10 @@ let sharedPlayer: Spotify.Player | null = null;
 let sharedPlayerInitPromise: Promise<Spotify.Player> | null = null;
 let onTrackEnded: ((trackId: string) => void) | null = null;
 let lastEndedTrackId: string | null = null;
+let sharedDeviceId: string | null = null;
+let sharedPlayerReady = false;
+let notifyReady: ((ready: boolean, deviceId: string | null) => void) | null =
+  null;
 
 function waitForSpotify(): Promise<typeof Spotify> {
   if (window.Spotify) return Promise.resolve(window.Spotify);
@@ -55,6 +59,10 @@ function waitForSpotify(): Promise<typeof Spotify> {
   });
 
   return sdkLoadPromise;
+}
+
+export function pauseSharedPlayer(): void {
+  sharedPlayer?.pause().catch(() => {});
 }
 
 async function transferPlayback(deviceId: string, accessToken: string) {
@@ -126,10 +134,16 @@ export function useSpotifyPlayer(roomId: string | undefined) {
   const initializePlayer = useCallback(async () => {
     if (sharedPlayer) {
       playerRef.current = sharedPlayer;
+      deviceIdRef.current = sharedDeviceId;
+      setIsReady(sharedPlayerReady);
       return;
     }
     if (sharedPlayerInitPromise) {
+      setIsConnecting(true);
       playerRef.current = await sharedPlayerInitPromise;
+      deviceIdRef.current = sharedDeviceId;
+      setIsReady(sharedPlayerReady);
+      setIsConnecting(false);
       return;
     }
 
@@ -148,10 +162,13 @@ export function useSpotifyPlayer(roomId: string | undefined) {
       });
 
       player.addListener("ready", async ({ device_id }) => {
+        sharedDeviceId = device_id;
+        sharedPlayerReady = true;
         deviceIdRef.current = device_id;
 
         setIsReady(true);
         setIsConnecting(false);
+        notifyReady?.(true, device_id);
         try {
           const { accessToken } = await refreshSpotifyToken();
           await transferPlayback(device_id, accessToken);
@@ -160,7 +177,11 @@ export function useSpotifyPlayer(roomId: string | undefined) {
         }
       });
 
-      player.addListener("not_ready", () => setIsReady(false));
+      player.addListener("not_ready", () => {
+        sharedPlayerReady = false;
+        setIsReady(false);
+        notifyReady?.(false, sharedDeviceId);
+      });
 
       player.addListener("player_state_changed", (state) => {
         if (!state) return;
@@ -245,6 +266,17 @@ export function useSpotifyPlayer(roomId: string | undefined) {
   }, [dispatch]);
 
   const dismissOauthMessage = useCallback(() => setOauthMessage(null), []);
+
+  useEffect(() => {
+    notifyReady = (ready, deviceId) => {
+      deviceIdRef.current = deviceId;
+      setIsReady(ready);
+      setIsConnecting(false);
+    };
+    return () => {
+      notifyReady = null;
+    };
+  }, []);
 
   useEffect(() => {
     const id = window.setTimeout(handleOAuthCallback, 0);

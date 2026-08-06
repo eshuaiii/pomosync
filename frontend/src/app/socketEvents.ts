@@ -9,6 +9,7 @@ import {
 import { loadTasks } from "@/features/TaskBoard/services/TaskBoardSlice";
 import { loadMessages } from "@/features/ChatBox/services/chatSlice";
 import { loadTimer } from "@/features/PomoTimer/services/PomoTimerSlice";
+import { pauseSharedPlayer } from "@/features/SpotifyPlayer/hooks/useSpotifyPlayer";
 
 const FATAL_CODES: Record<string, string> = {
   UNAUTHENTICATED: "You need to be logged in to join this room.",
@@ -26,6 +27,7 @@ export function attachSocketListeners(socket: Socket, dispatch: AppDispatch) {
 
   const onDisconnect = () => {
     if (hasConnected) {
+      pauseSharedPlayer();
       dispatch(setConnectionStatus("disconnected"));
     }
   };

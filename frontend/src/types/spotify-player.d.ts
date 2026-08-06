@@ -1,6 +1,7 @@
 declare namespace Spotify {
   interface WebPlaybackTrack {
     id: string | null;
+    uri: string;
     name: string;
     artists: { name: string }[];
     album: { images: { url: string }[] };

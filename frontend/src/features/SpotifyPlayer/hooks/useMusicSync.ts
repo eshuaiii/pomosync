@@ -62,7 +62,19 @@ export function useMusicSync(
       const player = playerRef.current;
       if (!player || !deviceIdRef.current) return;
 
-      await dispatch(syncPlayback({ roomId, deviceId: deviceIdRef.current }));
+      const state = await player.getCurrentState();
+      const localUri = state?.track_window.current_track?.uri ?? null;
+      const targetUri = payload.currentTrack?.uri ?? null;
+
+      if (targetUri && localUri === targetUri) {
+        if (payload.isPlaying) {
+          await player.resume();
+        } else {
+          await player.pause();
+        }
+      } else {
+        await dispatch(syncPlayback({ roomId, deviceId: deviceIdRef.current }));
+      }
 
       player.setVolume(isMutedRef.current ? 0 : 0.5);
     };

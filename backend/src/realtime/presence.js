@@ -49,9 +49,44 @@ function isUserActive(roomId, userId) {
   return activeRooms.get(roomId)?.has(userId.toString()) ?? false;
 }
 
+// users currently in the audio call per room
+// Map<roomId, Map<userId, { name }>>
+const callRooms = new Map();
+
+function joinCallRoster(roomId, userId, name) {
+  const key = userId.toString();
+  if (!callRooms.has(roomId)) {
+    callRooms.set(roomId, new Map());
+  }
+  const room = callRooms.get(roomId);
+  if (room.has(key)) return false;
+  room.set(key, { name });
+  return true;
+}
+
+function leaveCallRoster(roomId, userId) {
+  const key = userId.toString();
+  const room = callRooms.get(roomId);
+  if (!room || !room.has(key)) return false;
+  room.delete(key);
+  if (room.size === 0) {
+    callRooms.delete(roomId);
+  }
+  return true;
+}
+
+function getCallRoster(roomId) {
+  return Array.from(callRooms.get(roomId)?.entries() ?? []).map(
+    ([userId, entry]) => ({ userId, name: entry.name })
+  );
+}
+
 module.exports = {
   addConnection,
   removeConnection,
   getActiveUserIds,
   isUserActive,
+  joinCallRoster,
+  leaveCallRoster,
+  getCallRoster,
 };

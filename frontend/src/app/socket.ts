@@ -25,6 +25,10 @@ export function connectSocket(roomId: string): Socket {
   return socket;
 }
 
+export function getSocket(): Socket | null {
+  return socket;
+}
+
 export function disconnectSocket(): void {
   socket?.disconnect();
   socket = null;

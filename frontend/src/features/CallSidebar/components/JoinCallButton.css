@@ -1,3 +1,30 @@
+.join-call {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.join-call__roster {
+  display: flex;
+  align-items: center;
+}
+
+.join-call__roster .initials-avatar {
+  margin-left: -0.4rem;
+  border: 2px solid var(--color-surface, #fff);
+  box-sizing: content-box;
+}
+
+.join-call__roster .initials-avatar:first-child {
+  margin-left: 0;
+}
+
+.join-call__more {
+  margin-left: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
 .join-call-button--leave {
   color: var(--color-danger);
 }

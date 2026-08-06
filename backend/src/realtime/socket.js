@@ -1,4 +1,5 @@
 const { Server } = require('socket.io');
+const { isValidObjectId } = require('mongoose');
 const passport = require('../config/passport');
 const User = require('../models/User');
 const Room = require('../models/Room');
@@ -7,6 +8,9 @@ const {
   addConnection,
   removeConnection,
   getActiveUserIds,
+  joinCallRoster,
+  leaveCallRoster,
+  getCallRoster,
 } = require('./presence');
 const timerService = require('./timer');
 const musicService = require('./music');
@@ -41,6 +45,9 @@ function initSocket(server, sessionMiddleware) {
     try {
       const roomId = socket.handshake.query.roomId;
       if (!roomId) return next(new Error('ROOM_REQUIRED'));
+      if (!isValidObjectId(roomId)) {
+        return next(new Error('NOT_A_MEMBER'));
+      }
 
       const membership = await RoomMember.findOne({
         roomId,
@@ -59,6 +66,30 @@ function initSocket(server, sessionMiddleware) {
 
   io.on('connection', async (socket) => {
     const { user, roomId } = socket;
+
+    socket.on('call:join', () => {
+      if (joinCallRoster(roomId, user._id, user.name)) {
+        io.to(roomId).emit('call:user_joined', {
+          userId: user._id,
+          name: user.name,
+        });
+        io.to(roomId).emit('call:participants', {
+          participants: getCallRoster(roomId),
+        });
+      }
+    });
+
+    socket.on('call:leave', () => {
+      if (leaveCallRoster(roomId, user._id)) {
+        io.to(roomId).emit('call:user_left', {
+          userId: user._id,
+          name: user.name,
+        });
+        io.to(roomId).emit('call:participants', {
+          participants: getCallRoster(roomId),
+        });
+      }
+    });
 
     await Promise.all([
       RoomMember.findOneAndUpdate(
@@ -93,11 +124,22 @@ function initSocket(server, sessionMiddleware) {
     );
     socket.emit('room:participants', { participants: activeUsers });
     socket.emit('timer:update', timerService.toResponse(roomId));
+    socket.emit('call:participants', { participants: getCallRoster(roomId) });
 
     socket.on('disconnect', (reason) => {
       const wentOffline = removeConnection(roomId, user._id, socket.id);
       if (wentOffline) {
         io.to(roomId).emit('user:left', { userId: user._id });
+
+        if (leaveCallRoster(roomId, user._id)) {
+          io.to(roomId).emit('call:user_left', {
+            userId: user._id,
+            name: user.name,
+          });
+          io.to(roomId).emit('call:participants', {
+            participants: getCallRoster(roomId),
+          });
+        }
 
         const remaining = getActiveUserIds(roomId);
         if (remaining.length === 0) {
