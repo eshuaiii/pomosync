@@ -19,6 +19,8 @@ const SDK_LOAD_TIMEOUT_MS = 10000;
 let sdkLoadPromise: Promise<typeof Spotify> | null = null;
 let sharedPlayer: Spotify.Player | null = null;
 let sharedPlayerInitPromise: Promise<Spotify.Player> | null = null;
+let onTrackEnded: ((trackId: string) => void) | null = null;
+let lastEndedTrackId: string | null = null;
 
 function waitForSpotify(): Promise<typeof Spotify> {
   if (window.Spotify) return Promise.resolve(window.Spotify);
@@ -79,6 +81,29 @@ export function useSpotifyPlayer(roomId: string | undefined) {
 
   const playerRef = useRef<Spotify.Player | null>(null);
   const deviceIdRef = useRef<string | null>(null);
+  const roomIdRef = useRef(roomId);
+
+  useEffect(() => {
+    roomIdRef.current = roomId;
+  }, [roomId]);
+
+  useEffect(() => {
+    onTrackEnded = (trackId: string) => {
+      const currentRoomId = roomIdRef.current;
+      if (currentRoomId) {
+        dispatch(
+          controlPlayback({
+            roomId: currentRoomId,
+            action: "skip",
+            endedTrackId: trackId,
+          })
+        );
+      }
+    };
+    return () => {
+      onTrackEnded = null;
+    };
+  }, [dispatch]);
 
   const handleOAuthCallback = useCallback(() => {
     const params = new URLSearchParams(window.location.search);
@@ -139,6 +164,20 @@ export function useSpotifyPlayer(roomId: string | undefined) {
 
       player.addListener("player_state_changed", (state) => {
         if (!state) return;
+        const current = state.track_window.current_track;
+        if (!state.paused) {
+          lastEndedTrackId = null;
+          return;
+        }
+        if (
+          state.position === 0 &&
+          current?.id &&
+          current.id !== lastEndedTrackId &&
+          state.track_window.previous_tracks.some((t) => t.id === current.id)
+        ) {
+          lastEndedTrackId = current.id;
+          onTrackEnded?.(current.id);
+        }
       });
 
       const onPlayerError = ({ message }: { message: string }) => {

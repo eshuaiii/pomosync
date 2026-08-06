@@ -139,7 +139,7 @@ router.patch('/playback', async (req, res, next) => {
     } else if (action === 'pause') {
       await musicService.setPlayback(req.params.roomId, false);
     } else {
-      await musicService.skipToNext(req.params.roomId);
+      await musicService.skipToNext(req.params.roomId, req.body.endedTrackId);
     }
 
     const queue = await musicService.getQueue(req.params.roomId);

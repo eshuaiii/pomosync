@@ -1,5 +1,6 @@
 declare namespace Spotify {
   interface WebPlaybackTrack {
+    id: string | null;
     name: string;
     artists: { name: string }[];
     album: { images: { url: string }[] };
@@ -7,8 +8,10 @@ declare namespace Spotify {
 
   interface WebPlaybackState {
     paused: boolean;
+    position: number;
     track_window: {
       current_track: WebPlaybackTrack | null;
+      previous_tracks: WebPlaybackTrack[];
     };
   }
 

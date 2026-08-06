@@ -27,7 +27,7 @@ const initialState: MusicState = {
   isPlaying: false,
   isMuted: false,
   isLoaded: false,
-  isPanelOpen: false,
+  isPanelOpen: true,
 };
 
 type QueueResponse = {
@@ -68,10 +68,18 @@ export const reorderQueue = createAppThunk(
 
 export const controlPlayback = createAppThunk(
   "music/controlPlayback",
-  ({ roomId, action }: { roomId: string; action: "play" | "pause" | "skip" }) =>
+  ({
+    roomId,
+    action,
+    endedTrackId,
+  }: {
+    roomId: string;
+    action: "play" | "pause" | "skip";
+    endedTrackId?: string;
+  }) =>
     apiFetch(`/rooms/${roomId}/music/playback`, {
       method: "PATCH",
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, endedTrackId }),
     })
 );
 

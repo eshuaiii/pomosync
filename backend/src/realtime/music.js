@@ -213,10 +213,18 @@ async function setPlayback(roomId, isPlaying) {
   return toResponse(roomId);
 }
 
-async function skipToNext(roomId) {
+async function skipToNext(roomId, endedTrackId) {
   await ensureLoaded(roomId);
   const state = roomQueues.get(roomId);
   if (!state) throw new Error('Queue state not found for room ' + roomId);
+
+  if (endedTrackId) {
+    const current =
+      state.currentIndex >= 0 ? state.tracks[state.currentIndex] : null;
+    if (!current || current.trackId !== endedTrackId) {
+      return toResponse(roomId);
+    }
+  }
 
   if (state.currentIndex >= 0 && state.currentIndex < state.tracks.length) {
     state.tracks.splice(state.currentIndex, 1);
