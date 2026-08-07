@@ -49,7 +49,6 @@ function isUserActive(roomId, userId) {
   return activeRooms.get(roomId)?.has(userId.toString()) ?? false;
 }
 
-// users currently in the audio call per room
 // Map<roomId, Map<userId, { name }>>
 const callRooms = new Map();
 

@@ -106,17 +106,8 @@ router.patch('/', requireTimerControl, async (req, res, next) => {
           },
         });
       }
-      try {
-        const state = await timerService.switchMode(req.params.roomId, mode);
-        return res.json(state);
-      } catch (err) {
-        if (err.code === 'TIMER_RUNNING') {
-          return res.status(400).json({
-            error: { code: err.code, message: err.message },
-          });
-        }
-        throw err;
-      }
+      const state = await timerService.switchMode(req.params.roomId, mode);
+      return res.json(state);
     }
 
     if (action === 'reset') {
@@ -125,21 +116,12 @@ router.patch('/', requireTimerControl, async (req, res, next) => {
     }
 
     if (action === 'configure') {
-      try {
-        const state = await timerService.configure(req.params.roomId, {
-          focusDurationSeconds,
-          breakDurationSeconds,
-          longBreakDurationSeconds,
-        });
-        return res.json(state);
-      } catch (err) {
-        if (err.code === 'TIMER_RUNNING' || err.code === 'INVALID_DURATION') {
-          return res.status(400).json({
-            error: { code: err.code, message: err.message },
-          });
-        }
-        throw err;
-      }
+      const state = await timerService.configure(req.params.roomId, {
+        focusDurationSeconds,
+        breakDurationSeconds,
+        longBreakDurationSeconds,
+      });
+      return res.json(state);
     }
   } catch (err) {
     next(err);

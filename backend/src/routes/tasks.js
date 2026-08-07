@@ -135,7 +135,7 @@ router.patch('/:taskId', async (req, res, next) => {
     if (priority !== undefined) task.priority = priority;
     if (task.status === 'completed') task.isCurrent = false;
 
-    if (task.isCurrent) {
+    if (isCurrent === true) {
       await Task.updateMany(
         {
           roomId: req.params.roomId,

@@ -10,6 +10,21 @@ interface TaskState {
   error: string | null;
 }
 
+function applyUpdatedTask(state: TaskState, updated: Task) {
+  const list = state.UserTasks.find((u) => u.userId === updated.userId);
+  if (!list) return;
+
+  const taskIndex = list.tasks.findIndex((t) => t.taskId === updated.taskId);
+  if (taskIndex === -1) return;
+
+  list.tasks[taskIndex] = updated;
+  if (updated.isCurrent) {
+    list.tasks.forEach((t) => {
+      if (t.taskId !== updated.taskId) t.isCurrent = false;
+    });
+  }
+}
+
 const initialState: TaskState = {
   UserTasks: [],
   status: "idle",
@@ -97,24 +112,7 @@ const taskSlice = createSlice({
     socketTaskUpdated(state, action) {
       const updated: Task = action.payload;
 
-      const list = state.UserTasks.find(
-        (u) => u.userId === updated.userId
-      );
-
-      if (!list) return;
-
-      const taskIndex = list.tasks.findIndex(
-        (t) => t.taskId === updated.taskId
-      );
-
-      if (taskIndex === -1) return;
-
-      list.tasks[taskIndex] = updated;
-      if (updated.isCurrent) {
-        list.tasks.forEach((t) => {
-          if (t.taskId !== updated.taskId) t.isCurrent = false;
-        });
-      }
+      applyUpdatedTask(state, updated);
     },
 
     socketTaskDeleted(state, action) {
@@ -166,26 +164,7 @@ const taskSlice = createSlice({
         state.error = action.payload?.message ?? "Failed to load tasks";
       })
       .addCase(editTask.fulfilled, (state, action) => {
-        const updated = action.payload;
-
-        const list = state.UserTasks.find(
-          (u) => u.userId === updated.userId
-        );
-
-        if (!list) return;
-
-        const taskIndex = list.tasks.findIndex(
-          (t) => t.taskId === updated.taskId
-        );
-
-        if (taskIndex === -1) return;
-
-        list.tasks[taskIndex] = updated;
-        if (updated.isCurrent) {
-          list.tasks.forEach((t) => {
-            if (t.taskId !== updated.taskId) t.isCurrent = false;
-          });
-        }
+        applyUpdatedTask(state, action.payload);
       });
   },
 });

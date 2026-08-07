@@ -1,44 +1,15 @@
-import { useState, useEffect } from "react";
-import { listRooms } from "@/features/studyRoom/services/studyRoomApi";
 import { useNavigate } from "react-router";
-import type { RoomDetails } from "@/types/Room";
+import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { fetchRooms } from "@/features/studyRoom/stores/studyRoomSlice";
 import "./AllRoomsList.css"
 import Button from "@/shared/components/buttons/Button";
 import Skeleton from "@/shared/components/skeleton/Skeleton";
 
-type LoadStatus = "loading" | "error" | "idle";
-
 export default function AllRoomsList() {
-  const [focusRooms, setFocusRooms] = useState<RoomDetails[]>([]);
-  const [status, setStatus] = useState<LoadStatus>("loading");
-  const [reloadKey, setReloadKey] = useState(0);
-
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      try {
-        const rooms = await listRooms();
-        if (cancelled) return;
-        setFocusRooms(rooms);
-        setStatus("idle");
-      } catch {
-        if (!cancelled) setStatus("error");
-      }
-    }
-
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
-
-  const retry = () => {
-    setStatus("loading");
-    setReloadKey((key) => key + 1);
-  };
+  const focusRooms = useAppSelector((state) => state.studyRoom.rooms);
+  const status = useAppSelector((state) => state.studyRoom.roomsStatus);
 
   return (
     <div className="all-rooms">
@@ -58,7 +29,7 @@ export default function AllRoomsList() {
       {status === "error" && (
         <div className="all-rooms__status" role="alert">
           <p>Couldn't load your rooms.</p>
-          <Button variant="secondary" onClick={retry}>
+          <Button variant="secondary" onClick={() => dispatch(fetchRooms())}>
             Retry
           </Button>
         </div>

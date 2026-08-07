@@ -10,7 +10,10 @@ import {
   startTimer,
   switchTimerMode,
 } from "./services/PomoTimerSlice";
-import { formatTimerSeconds } from "../../shared/utils/formatTimer";
+import {
+  formatTimerMode,
+  formatTimerSeconds,
+} from "../../shared/utils/formatTimer";
 import { usePomoTimerSync } from "./hooks/usePomoTimerSync";
 import type { TimerMode } from "@/types/Timer";
 import Button from "@/shared/components/buttons/Button";
@@ -21,7 +24,6 @@ import FullscreenExitIcon from "@mui/icons-material/FullscreenExit";
 import StarIcon from "@mui/icons-material/Star";
 import StarBorderIcon from "@mui/icons-material/StarBorder";
 import Loader from "@/shared/components/loader/SpinnerLoader";
-import { formatTimerMode } from "../../shared/utils/formatTimer";
 
 export default function PomoTimer() {
   usePomoTimerSync();

@@ -15,7 +15,7 @@
 }
 
 .chat-input__error {
-    color: #ef4444;
+    color: var(--color-error);
     font-size: 0.75rem;
     margin: 0;
     padding: 0.25rem 1.25rem 0;

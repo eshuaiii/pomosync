@@ -8,6 +8,7 @@ import {
   deleteRoom,
   getRoom,
   joinRoom,
+  leaveRoom,
   transferHost,
   updateRoom,
   listRooms,
@@ -18,9 +19,10 @@ type StudyRoomState = {
   roomName: string | null;
   roomCode: string | null;
   participants: Participant[];
+  rooms: RoomDetails[];
+  roomsStatus: "loading" | "error" | "idle";
   previousRoom: RoomDetails | null;
   connectionStatus: "connected" | "disconnected";
-  accessDenied: boolean;
   hostId: string | null;
   hostControlsTimer: boolean;
 };
@@ -30,9 +32,10 @@ const initialState: StudyRoomState = {
   roomName: null,
   roomCode: null,
   participants: [],
+  rooms: [],
+  roomsStatus: "loading",
   previousRoom: null,
   connectionStatus: "connected",
-  accessDenied: false,
   hostId: null,
   hostControlsTimer: false,
 };
@@ -64,6 +67,15 @@ export const updateRoomSettings = createAppThunk(
   (updates: { name?: string; settings?: Partial<Settings> }, { getState }) => {
     const roomId = requireRoomId(getState);
     return updateRoom(roomId, updates);
+  },
+  { silent: true }
+);
+
+export const leaveStudyRoom = createAppThunk(
+  "studyRoom/leaveStudyRoom",
+  async (_, { getState }) => {
+    const roomId = requireRoomId(getState);
+    await leaveRoom(roomId);
   },
   { silent: true }
 );
@@ -130,9 +142,6 @@ const studyRoomSlice = createSlice({
     ) {
       state.connectionStatus = action.payload;
     },
-    setRoomAccessDenied(state, action: PayloadAction<boolean>) {
-      state.accessDenied = action.payload;
-    },
     socketHostTransferred(state, action: PayloadAction<{ newHostId: string }>) {
       state.hostId = action.payload.newHostId;
     },
@@ -149,8 +158,16 @@ const studyRoomSlice = createSlice({
   extraReducers: (builder) => {
     builder
       
+      .addCase(fetchRooms.pending, (state) => {
+        state.roomsStatus = "loading";
+      })
       .addCase(fetchRooms.fulfilled, (state, action) => {
+        state.rooms = action.payload;
+        state.roomsStatus = "idle";
         state.previousRoom = action.payload[0] ?? null;
+      })
+      .addCase(fetchRooms.rejected, (state) => {
+        state.roomsStatus = "error";
       })
       .addCase(loadStudyRoom.fulfilled, (state, action) => {
           state.roomId = action.payload.room._id;
@@ -177,7 +194,6 @@ export const {
   socketUserJoined,
   socketUserLeft,
   setConnectionStatus,
-  setRoomAccessDenied,
   socketHostTransferred,
   socketRoomUpdated,
 } = studyRoomSlice.actions;

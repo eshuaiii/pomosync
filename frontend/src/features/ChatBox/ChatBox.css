@@ -48,10 +48,6 @@
         height: 420px;
         max-height: 60vh;
     }
-
-    .chat-box--minimized {
-        height: auto;
-    }
 }
 
 .chat-box__skeletons {

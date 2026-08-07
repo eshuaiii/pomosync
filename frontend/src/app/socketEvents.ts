@@ -4,7 +4,6 @@ import { showToast } from "@/app/store/toastSlice";
 import {
   loadStudyRoom,
   setConnectionStatus,
-  setRoomAccessDenied,
 } from "@/features/studyRoom/stores/studyRoomSlice";
 import { loadTasks } from "@/features/TaskBoard/services/TaskBoardSlice";
 import { loadMessages } from "@/features/ChatBox/services/chatSlice";
@@ -17,7 +16,12 @@ const FATAL_CODES: Record<string, string> = {
   NOT_A_MEMBER: "You're not a member of this room.",
 };
 
-export function attachSocketListeners(socket: Socket, dispatch: AppDispatch) {
+export function attachSocketListeners(
+  socket: Socket,
+  dispatch: AppDispatch,
+  roomId: string,
+  onAccessDenied: () => void
+) {
   let hasConnected = false;
 
   const onConnect = () => {
@@ -36,18 +40,15 @@ export function attachSocketListeners(socket: Socket, dispatch: AppDispatch) {
     const friendly = FATAL_CODES[err.message];
     if (friendly) {
       dispatch(showToast(friendly));
-      dispatch(setRoomAccessDenied(true));
       socket.disconnect();
+      onAccessDenied();
     } else if (hasConnected) {
       dispatch(setConnectionStatus("disconnected"));
     }
   };
 
   const onReconnect = () => {
-    const roomId = (socket.io.opts.query as { roomId?: string })?.roomId;
-    if (roomId) {
-      dispatch(loadStudyRoom(roomId));
-    }
+    dispatch(loadStudyRoom(roomId));
     dispatch(loadTasks());
     dispatch(loadMessages());
     dispatch(loadTimer());

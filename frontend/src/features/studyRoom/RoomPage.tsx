@@ -21,8 +21,8 @@ import AvatarMenu from "@/shared/components/AvatarMenu/AvatarMenu";
 import "./RoomPage.css";
 import { AudioRoomProvider } from "../CallSidebar/services/AudioRoomContext";
 import { JoinCallButton } from "../CallSidebar/components/JoinCallButton";
-import { leaveRoom } from "./services/studyRoomApi";
-import { ApiError } from "@/shared/utils/apiFetch";
+import { leaveStudyRoom } from "./stores/studyRoomSlice";
+import { thunkErrorCode } from "@/app/store/createAppThunk";
 import { showToast } from "@/app/store/toastSlice";
 import { setChatMinimized } from "@/features/ChatBox/services/chatSlice";
 import { setMusicPanelOpen } from "@/features/SpotifyPlayer/services/musicSlice";
@@ -61,10 +61,10 @@ export default function RoomPage() {
 
   const handleLeaveRoom = async () => {
     try {
-      await leaveRoom(roomId);
+      await dispatch(leaveStudyRoom()).unwrap();
       navigate("/");
     } catch (error) {
-      if (error instanceof ApiError && error.code === "TRANSFER_HOST_FIRST") {
+      if (thunkErrorCode(error) === "TRANSFER_HOST_FIRST") {
         dispatch(
           showToast(
             "You're the host — make another participant host before leaving, or end the room in settings."

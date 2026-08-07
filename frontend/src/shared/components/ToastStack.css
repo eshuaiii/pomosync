@@ -23,7 +23,7 @@
 }
 
 .toast--error {
-  background: #ef4444;
+  background: var(--color-error);
 }
 
 .toast--success {

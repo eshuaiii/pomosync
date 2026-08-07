@@ -45,7 +45,7 @@
 
 
 .join-room-card__error {
-  color: #ef4444;
+  color: var(--color-error);
   font-size: var(--font-sm);
   margin: var(--space-sm) 0 0;
 }

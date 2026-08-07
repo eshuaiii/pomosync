@@ -56,7 +56,7 @@ export default function UserTaskList({
   };
 
   return (
-    <div className={`user-task-list ${isCurrentUser ? "user-task-list__current" : ""}`}>
+    <div className="user-task-list">
       <div className="user-task-list__header">
         <InitialsAvatar
           name={userName}

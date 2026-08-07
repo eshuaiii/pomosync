@@ -64,6 +64,11 @@ function createApp(mongoUri) {
   });
 
   app.use((err, req, res, next) => {
+    if (err.status && err.code) {
+      return res.status(err.status).json({
+        error: { code: err.code, message: err.message },
+      });
+    }
     console.error(err.stack);
     res.status(500).json({
       error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' },

@@ -76,14 +76,3 @@ export const notifyChatMessage =
     dispatch(showToast(`${message.user.name ?? "Someone"}: ${body}`, "info"));
   };
 
-export const notifyUserLeft =
-  (userId: string) => (dispatch: AppDispatch, getState: () => RootState) => {
-    const state = getState();
-    if (!state.notifications.roomPresence) return;
-    const participant = state.studyRoom.participants.find(
-      (p) => p.userId === userId
-    );
-    dispatch(
-      showToast(`${participant?.name ?? "Someone"} left the room`, "info")
-    );
-  };

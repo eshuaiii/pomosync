@@ -51,7 +51,7 @@
 }
 
 .input__field--error {
-    border-color: #ef4444;
+    border-color: var(--color-error);
 }
 
 
@@ -71,5 +71,5 @@
 
 
 .input__message--error {
-    color: #ef4444;
+    color: var(--color-error);
 }

@@ -79,14 +79,16 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
     setError(null);
     try {
       const trimmedName = name.trim();
+      const updates: { name?: string; settings?: { hostControlsTimer: boolean } } =
+        {};
       if (trimmedName && trimmedName !== roomName) {
-        await dispatch(updateRoomSettings({ name: trimmedName })).unwrap();
+        updates.name = trimmedName;
       }
-
       if (hostControlsTimer !== storedHostControlsTimer) {
-        await dispatch(
-          updateRoomSettings({ settings: { hostControlsTimer } })
-        ).unwrap();
+        updates.settings = { hostControlsTimer };
+      }
+      if (updates.name || updates.settings) {
+        await dispatch(updateRoomSettings(updates)).unwrap();
       }
 
       const focusDurationSeconds = minutesToSeconds(pomodoro);

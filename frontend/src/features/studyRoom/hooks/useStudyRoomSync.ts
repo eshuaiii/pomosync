@@ -1,15 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 
 import { connectSocket, disconnectSocket } from "@/app/socket";
 import { attachSocketListeners } from "@/app/socketEvents";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
-import { notify, notifyUserLeft } from "@/app/store/notificationsSlice";
+import { notify } from "@/app/store/notificationsSlice";
 import { socketCallRoster, type CallRosterEntry } from "@/features/CallSidebar/services/audioSlice";
 import { pauseSharedPlayer } from "@/features/SpotifyPlayer/hooks/useSpotifyPlayer";
 import {
   loadStudyRoom,
-  setRoomAccessDenied,
   socketHostTransferred,
   socketRoomUpdated,
   socketParticipants,
@@ -24,15 +23,12 @@ import type { Participant, Settings } from "@/types/Room";
 export function useStudyRoomSync(roomId: string | undefined) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const accessDenied = useAppSelector((state) => state.studyRoom.accessDenied);
   const myUserId = useAppSelector((state) => state.auth.userProfile?._id);
+  const myUserIdRef = useRef(myUserId);
 
   useEffect(() => {
-    if (accessDenied) {
-      dispatch(setRoomAccessDenied(false));
-      navigate("/");
-    }
-  }, [accessDenied, dispatch, navigate]);
+    myUserIdRef.current = myUserId;
+  }, [myUserId]);
 
   useEffect(() => {
     if (!roomId) {
@@ -47,7 +43,12 @@ export function useStudyRoomSync(roomId: string | undefined) {
     });
 
     const socket = connectSocket(roomId);
-    const detachConnectionListeners = attachSocketListeners(socket, dispatch);
+    const detachConnectionListeners = attachSocketListeners(
+      socket,
+      dispatch,
+      roomId,
+      () => navigate("/")
+    );
 
     const onParticipants = (data: { participants: Participant[] }) =>
       dispatch(socketParticipants(data));
@@ -57,8 +58,8 @@ export function useStudyRoomSync(roomId: string | undefined) {
         notify("roomPresence", `${participant.name ?? "Someone"} joined the room`)
       );
     };
-    const onLeft = (data: { userId: string }) => {
-      dispatch(notifyUserLeft(data.userId));
+    const onLeft = (data: { userId: string; name?: string }) => {
+      dispatch(notify("roomPresence", `${data.name ?? "Someone"} left the room`));
       dispatch(socketUserLeft(data));
     };
     const onHostTransferred = (data: { newHostId: string }) => {
@@ -74,12 +75,12 @@ export function useStudyRoomSync(roomId: string | undefined) {
       dispatch(socketCallRoster(data.participants));
     };
     const onCallUserJoined = (data: CallRosterEntry) => {
-      if (data.userId !== myUserId) {
+      if (data.userId !== myUserIdRef.current) {
         dispatch(notify("callActivity", `${data.name} joined the call`));
       }
     };
     const onCallUserLeft = (data: CallRosterEntry) => {
-      if (data.userId !== myUserId) {
+      if (data.userId !== myUserIdRef.current) {
         dispatch(notify("callActivity", `${data.name} left the call`));
       }
     };
@@ -106,5 +107,5 @@ export function useStudyRoomSync(roomId: string | undefined) {
       disconnectSocket();
       pauseSharedPlayer();
     };
-  }, [roomId, dispatch, navigate, myUserId]);
+  }, [roomId, dispatch, navigate]);
 }

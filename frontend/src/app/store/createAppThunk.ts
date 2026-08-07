@@ -7,7 +7,7 @@ export interface ThunkError {
   silent: boolean;
 }
 
-export function isThunkError(err: unknown): err is ThunkError {
+function isThunkError(err: unknown): err is ThunkError {
   return (
     typeof err === "object" && err !== null && "message" in err && "silent" in err
   );

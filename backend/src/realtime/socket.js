@@ -67,27 +67,22 @@ function initSocket(server, sessionMiddleware) {
   io.on('connection', async (socket) => {
     const { user, roomId } = socket;
 
+    const broadcastCallChange = (event) => {
+      io.to(roomId).emit(event, { userId: user._id, name: user.name });
+      io.to(roomId).emit('call:participants', {
+        participants: getCallRoster(roomId),
+      });
+    };
+
     socket.on('call:join', () => {
       if (joinCallRoster(roomId, user._id, user.name)) {
-        io.to(roomId).emit('call:user_joined', {
-          userId: user._id,
-          name: user.name,
-        });
-        io.to(roomId).emit('call:participants', {
-          participants: getCallRoster(roomId),
-        });
+        broadcastCallChange('call:user_joined');
       }
     });
 
     socket.on('call:leave', () => {
       if (leaveCallRoster(roomId, user._id)) {
-        io.to(roomId).emit('call:user_left', {
-          userId: user._id,
-          name: user.name,
-        });
-        io.to(roomId).emit('call:participants', {
-          participants: getCallRoster(roomId),
-        });
+        broadcastCallChange('call:user_left');
       }
     });
 
@@ -96,7 +91,7 @@ function initSocket(server, sessionMiddleware) {
         { roomId, userId: user._id },
         { lastVisitedAt: new Date(), isActive: true }
       ),
-      Room.findByIdAndUpdate(roomId, { isActive: true }),
+      Room.updateOne({ _id: roomId, isActive: false }, { isActive: true }),
     ]);
 
     socket.join(roomId);
@@ -129,16 +124,10 @@ function initSocket(server, sessionMiddleware) {
     socket.on('disconnect', (reason) => {
       const wentOffline = removeConnection(roomId, user._id, socket.id);
       if (wentOffline) {
-        io.to(roomId).emit('user:left', { userId: user._id });
+        io.to(roomId).emit('user:left', { userId: user._id, name: user.name });
 
         if (leaveCallRoster(roomId, user._id)) {
-          io.to(roomId).emit('call:user_left', {
-            userId: user._id,
-            name: user.name,
-          });
-          io.to(roomId).emit('call:participants', {
-            participants: getCallRoster(roomId),
-          });
+          broadcastCallChange('call:user_left');
         }
 
         const remaining = getActiveUserIds(roomId);

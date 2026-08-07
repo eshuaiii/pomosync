@@ -34,6 +34,7 @@ function normalizeDuration(value) {
       `Duration must be an integer between ${MIN_DURATION_SECONDS} and ${MAX_DURATION_SECONDS} seconds`
     );
     err.code = 'INVALID_DURATION';
+    err.status = 400;
     throw err;
   }
   return seconds;
@@ -252,6 +253,7 @@ async function switchMode(roomId, mode) {
   if (state.isRunning) {
     const err = new Error('Cannot switch modes while the timer is running');
     err.code = 'TIMER_RUNNING';
+    err.status = 400;
     throw err;
   }
 
@@ -274,6 +276,7 @@ async function configure(
   if (state.isRunning) {
     const err = new Error('Cannot change durations while the timer is running');
     err.code = 'TIMER_RUNNING';
+    err.status = 400;
     throw err;
   }
 
@@ -286,6 +289,7 @@ async function configure(
       'At least one of focusDurationSeconds, breakDurationSeconds, or longBreakDurationSeconds is required'
     );
     err.code = 'INVALID_DURATION';
+    err.status = 400;
     throw err;
   }
 

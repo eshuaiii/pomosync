@@ -57,8 +57,6 @@ export default function ChatBox() {
   return (
       <div className="chat-box">
         <ChatHeader onClose={() => dispatch(setChatMinimized(true))} />
-
-        <>
             <div className="chat-box__messages">
               {loadStatus === "loading" && messages.length === 0 && (
                 <div className="chat-box__skeletons">
@@ -102,7 +100,6 @@ export default function ChatBox() {
             </div>
 
             <ChatInput />
-          </>
-      </div>
+        </div>
   );
 }

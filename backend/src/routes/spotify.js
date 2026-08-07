@@ -26,7 +26,7 @@ router.get('/login', (req, res) => {
   }
 
   const returnTo = req.query.returnTo || '/';
-  const url = spotify.buildAuthUrl(encodeURIComponent(returnTo));
+  const url = spotify.buildAuthUrl(returnTo);
 
   res.json({ redirectUrl: url });
 });
@@ -38,12 +38,7 @@ router.get('/callback', async (req, res, next) => {
 
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
 
-    let returnTo = '/';
-    try {
-      if (state) returnTo = decodeURIComponent(state);
-    } catch {
-      returnTo = '/';
-    }
+    let returnTo = state || '/';
 
     if (!returnTo.startsWith('/') || returnTo.startsWith('//')) {
       returnTo = '/';

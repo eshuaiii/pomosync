@@ -69,26 +69,6 @@
   color: var(--spotify-text);
 }
 
-.spotify-player__close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--spotify-text);
-  font-size: 0.85rem;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  transition: var(--transition-colors);
-}
-
-.spotify-player__close:hover {
-  background: rgba(36, 48, 31, 0.08);
-}
-
 /* Status / connect / errors */
 
 .spotify-player__setup {

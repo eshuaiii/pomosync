@@ -19,10 +19,8 @@ import type { ThunkError } from "@/app/store/createAppThunk";
 
 const errorMiddleware: Middleware = (store) => (next) => (action) => {
   if (isRejectedWithValue(action)) {
-    const payload = action.payload as ThunkError | string | undefined;
-    if (typeof payload === "string") {
-      store.dispatch(showToast(payload));
-    } else if (payload && !payload.silent) {
+    const payload = action.payload as ThunkError | undefined;
+    if (payload && !payload.silent) {
       store.dispatch(showToast(payload.message));
     }
   }
