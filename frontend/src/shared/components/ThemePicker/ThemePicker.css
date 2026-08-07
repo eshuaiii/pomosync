@@ -1,0 +1,108 @@
+.theme-picker__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(0, 0, 0, 0.5);
+    padding: 1rem;
+}
+
+.theme-picker {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+
+    background: var(--color-surface);
+    border-radius: 1rem;
+    padding: 2rem 2.5rem 2.5rem;
+    box-shadow: var(--shadow-lg);
+}
+
+.theme-picker__close {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+}
+
+.theme-picker__title {
+    margin: 0 0 0.4rem;
+    font-size: 1.75rem;
+    font-weight: 800;
+    text-align: center;
+}
+
+.theme-picker__hint {
+    margin: 0 0 1.5rem;
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+    text-align: center;
+}
+
+.theme-picker__options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+}
+
+@media (max-width: 480px) {
+    .theme-picker__options {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.theme-picker__option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+
+    padding: 0.75rem 0.5rem;
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    transition: var(--transition-colors);
+}
+
+.theme-picker__option:hover {
+    background: var(--color-accent-light);
+}
+
+.theme-picker__option--selected {
+    border-color: var(--color-accent-primary);
+    background: var(--color-accent-light);
+}
+
+.theme-picker__swatch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.theme-picker__swatch-accent {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    color: white;
+    font-size: 1rem;
+}
+
+.theme-picker__label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}

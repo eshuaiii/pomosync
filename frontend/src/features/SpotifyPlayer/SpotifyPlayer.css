@@ -470,6 +470,6 @@
 }
 
 .spotify-song-card__add:hover {
-  background: #cfe3cb;
+  background: var(--color-secondary-hover);
 }
 

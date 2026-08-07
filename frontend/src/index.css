@@ -48,6 +48,7 @@
   /* accents uses #3E6B47 (forest-500) */
   --color-accent-light: rgba(62, 107, 71, 0.08); /* forest-500 */
   --color-accent-lighter: rgba(62, 107, 71, 0.14); /* forest-500 */
+  --color-accent-ring: rgba(62, 107, 71, 0.2); /* forest-500, focus rings */
 
   /* shadows uses #24301F (ink-900) */
   --shadow-card: 0 1px 2px rgba(36, 48, 31, 0.06), 0 6px 16px rgba(36, 48, 31, 0.12);

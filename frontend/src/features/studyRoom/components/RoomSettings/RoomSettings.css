@@ -81,7 +81,7 @@
 .room-settings__input:focus {
     outline: none;
     border-color: #4a7bff;
-    box-shadow: 0 0 0 2px rgba(62, 107, 71, 0.2);
+    box-shadow: 0 0 0 2px var(--color-accent-ring);
 }
 
 .room-settings__danger {

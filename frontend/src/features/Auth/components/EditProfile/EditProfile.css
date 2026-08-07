@@ -73,14 +73,14 @@
     border: none;
     padding: 0;
 
-    color: #2f5d3f;
+    color: var(--color-accent-primary);
     font-size: 0.9rem;
     font-weight: 700;
     cursor: pointer;
 }
 
 .edit-profile__change:disabled {
-    color: #9bb6a2;
+    color: var(--color-text-muted);
     cursor: not-allowed;
 }
 
@@ -105,7 +105,7 @@
 
 .edit-profile__success {
     margin: 0.4rem 0 0;
-    color: #2f5d3f;
+    color: var(--color-accent-primary);
     font-size: 0.82rem;
     font-weight: 600;
 }

@@ -14,6 +14,7 @@ import userProfileReducer from "@/features/UserProfile/services/userProfileSlice
 import leaderboardReducer from "@/features/Leaderboard/services/leaderboardSlice";
 import toastReducer, { showToast } from "@/app/store/toastSlice";
 import notificationsReducer from "@/app/store/notificationsSlice";
+import themeReducer from "@/app/store/themeSlice";
 import type { ThunkError } from "@/app/store/createAppThunk";
 
 const errorMiddleware: Middleware = (store) => (next) => (action) => {
@@ -41,6 +42,7 @@ export const store = configureStore({
     leaderboard: leaderboardReducer,
     toasts: toastReducer,
     notifications: notificationsReducer,
+    theme: themeReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(errorMiddleware),

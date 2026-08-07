@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import PersonIcon from "@mui/icons-material/Person";
+import PaletteIcon from "@mui/icons-material/Palette";
 import LogoutIcon from "@mui/icons-material/Logout";
 
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
@@ -8,6 +9,7 @@ import { logoutUser } from "@/features/Auth/services/authSlice";
 import EditProfile from "@/features/Auth/components/EditProfile/EditProfile";
 import Menu from "@/shared/components/menu/Menu";
 import InitialsAvatar from "@/shared/components/InitialsAvatar/InitialsAvatar";
+import ThemePicker from "@/shared/components/ThemePicker/ThemePicker";
 
 import "./AvatarMenu.css";
 
@@ -20,6 +22,7 @@ export default function AvatarMenu() {
   const navigate = useNavigate();
   const user = useAppSelector((state) => state.auth.userProfile);
   const [editOpen, setEditOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
 
   if (!user) return null;
 
@@ -31,6 +34,11 @@ export default function AvatarMenu() {
             label: "Edit Profile",
             icon: <PersonIcon fontSize="small" />,
             onClick: () => setEditOpen(true),
+          },
+          {
+            label: "Theme",
+            icon: <PaletteIcon fontSize="small" />,
+            onClick: () => setThemeOpen(true),
           },
           {
             label: "Log out",
@@ -59,6 +67,7 @@ export default function AvatarMenu() {
       </Menu>
 
       {editOpen && <EditProfile onClose={() => setEditOpen(false)} />}
+      {themeOpen && <ThemePicker onClose={() => setThemeOpen(false)} />}
     </>
   );
 }
