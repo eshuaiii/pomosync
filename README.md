@@ -8,7 +8,6 @@
 
 ## Project Description
 
-[TODO: UPDATE]
 An online study platform where you study in a virtual room with friends. Users can see live tasks and todos from peers in the session, listen to music together, and set a shared pomodoro timer.
 
 ## Goals
@@ -35,24 +34,26 @@ Moreover, we wanted to push ourselves to implement additional stretch goals. Not
 - Room security: participant limits, rotating join codes, kick features
 - Adding playlists to music player
 
+
+
 ## Key Features
 
 - Single-page room dashboard to view participants studying with you, their tasks, and a timer.
 
-Single-page room dashboard to view participants studying with you, their tasks, and a timer.
+![Single-page room dashboard to view participants studying with you, their tasks, and a timer.](doc/readme-1.png)
 
 - Live synchronization between users for tasks, timers, and other functionality
 
-Live synchronization between users for tasks, timers, and other functionality
+![Live synchronization between users for tasks, timers, and other functionality](doc/readme-2.gif)
 
 - Live audio and text chat
 
-Live text chat
-Live audio chat
+![Live text chat](doc/readme-3-1.png)
+![Live audio chat](doc/readme-3-2.png)
 
 - Share rooms via code or link
 
-Share rooms via code or link
+![Share rooms via code or link](doc/readme-4.png)
 
 ## Non-Trivial Features
 
@@ -68,6 +69,8 @@ Share rooms via code or link
 | Concurrent room architecture | Complete | Multi-room architecture is in place in the app. Users can join and create multiple rooms and switch between rooms. All room data, like tasks and chat, are isolated to a room.                                           |
 
 
+
+
 ## Instructions
 
 1. Inside of `backend`, make a copy of `.env.example` and rename it to `.env`
@@ -75,6 +78,8 @@ Share rooms via code or link
 3. **If you have run this Docker instance before:** There have been changes to our data structures requiring a reset of our containers. From root directory, run: `docker compose down -v`.
 4. From root directory, run: `docker compose up --build`
 5. Navigate to [http://127.0.0.1:5173](http://127.0.0.1:5173)
+
+
 
 # Mielstone 5: Final Release
 
@@ -92,6 +97,9 @@ For our final release, we closed remaining functionality gaps and delivered stre
 | Further design cleanup                     | Additional UI polish across the app for a cleaner, more cohesive experience.                                                                                                                                      | Navigate through the home page and study room to see the updated design.                                                                                                                   |
 | Stretch goal: Customizable themes          | Users can switch colour themes across the app.                                                                                                                                                                    | Open the theme picker in Profile and select a theme; it applies immediately.                                                                                                               |
 | Stretch goal: Dedicated focus screen       | A simplified focus view that shows only the timer and the user’s current task.                                                                                                                                    | In the study room, click the focus mode button on the timer; press **Escape** or exit to return to the full room.                                                                          |
+| A fun easter egg :)                        | See for yourself!                                                                                                                                                                                                 | Hold t and press anywhere on the screen.                                                                                                                                                   |
+
+
 
 
 # Milestone 4: Beta Release
@@ -104,7 +112,11 @@ We have made **no scope changes**: all functionality originally planned in M1 re
 - **Customizable UI themes**
 - **Profile picture uploading**
 
+
+
 ## Milestone 4 Functionality
+
+
 
 ### New functionality
 
@@ -116,6 +128,8 @@ We have made **no scope changes**: all functionality originally planned in M1 re
 | User profile editing          | Users can edit their username, email, and password, with validation on email format and password requirements.                                    | Click your avatar in the top-right corner → **Edit Profile** → update your details and save.                    |
 | Spotify player improvements   | The shared song queue can now be reordered via drag and drop.                                                                                     | In the Spotify player queue, drag a song to a new position to reorder it.                                       |
 | Leaderboard and points system | Users earn points for their study activity, and a leaderboard ranks users by points.                                                              | View the leaderboard and your personal stats on the home page.                                                  |
+
+
 
 
 # Milestone 4: Security Testing (XSS)
@@ -140,6 +154,8 @@ Every free-text field and the form post / endpoint it flows into:
 | 7   | Display name, username, profile photo URL | Profile update         | `PATCH /users/:userId`                     | Name/username as text; photo as `<img src>` |
 
 
+
+
 ### Tests attempted and results
 
 
@@ -152,11 +168,15 @@ Every free-text field and the form post / endpoint it flows into:
 | `<script>` payloads via error responses | Any request triggering a backend error                | Error banner  | **Not executed** as backend returns JSON, banner renders the message as escaped text |
 
 
+
+
 ### Mitigations / changes made
 
 No working exploit was found, but we added one safeguard as a precaution:
 
 - **Server-side URL validation** — `PATCH /users/:userId` now rejects any profile photo URL that isn't `http(s)` (returns `400 INVALID_PROFILE_PHOTO`), so a `javascript:`/`data:` URL can never be stored.
+
+
 
 # Milestone 3: Alpha Release
 
@@ -165,6 +185,8 @@ For M3, we ensured that primary features revolving around collaborative studying
 In this milestone, users are able to log in and signup and stay logged in with a login session (standard feature). Users can create or join a room, view a list of rooms that they are currently in, and quickly rejoin a room they were last part of (non-trivial + standard feature). They are also able to add and complete tasks on their own task board and view synced tasks that others have added to their boards (non-trivial feature). Users can start and stop a synced Pomodoro timer, switch between Study/Focus modes, and change the length of the Focus and Short Break times (non-trivial feature). Users can communicate through live text and audio chat (non-trivial + standard feature). Users can add songs to a shared queue and listen to music synced with everyone in the room using the Spotify player built in the app, and can play/pause, skip, and mute the player (non-trivial feature). Profile, leaderboard, and overall UI fixes are deferred to next milestones.
 
 ## Milestone 3 Functionality
+
+
 
 ### Non-trivial features
 
@@ -180,6 +202,8 @@ In this milestone, users are able to log in and signup and stay logged in with a
 | Concurrent room architecture | Complete (backend + frontend) | Multi-room architecture is in place in the app. Users can join and create multiple rooms and switch between rooms. All room data, like tasks and chat, are isolated to a room.                                                          | On the home page, create multiple rooms and switch between them.                                                                                                  |
 
 
+
+
 ### Standard features
 
 
@@ -193,6 +217,8 @@ In this milestone, users are able to log in and signup and stay logged in with a
 | Points and leaderboard                  | Not started                           |                                                                                                                                                                                                                                    |                                                                                                                         |
 
 
+
+
 ### Test Plan
 
 Find it under /doc: [M3 Test Plan](doc/m3-test-plan.md)
@@ -204,6 +230,8 @@ For M2, we prioritized a single-room collaborative study experience (auth, timer
 At its current MVP stage, users are able to log in and signup, stay logged in with a login session, and enter a shared default study room as standard features. They are also able to add and complete tasks on their own task board and view synced tasks that others have added to their boards, one of our non trivial features. Another non trivial feature is that users can start and stop a synced Pomodoro timer, and switch between Study/Focus modes. Scaffolding for music and audio chat exist but are not yet fully implemented. Text chat, multi-room support, dashboard, profile, and leaderboard are deferred to next milestones.
 
 ## Milestone 2 Functionality
+
+
 
 ### Non-trivial features
 
@@ -219,6 +247,8 @@ At its current MVP stage, users are able to log in and signup, stay logged in wi
 | Concurrent room architecture | Not started                    | Currently using a single default room for MVP.                                                                                                                                                                                                                                   |                                                                                                                                           |
 
 
+
+
 ### Standard features
 
 
@@ -230,6 +260,8 @@ At its current MVP stage, users are able to log in and signup, stay logged in wi
 | Profile editing                         | Not started                    |                                                                                                                                                                                              |                                                                                                                         |
 | Room sharing (create/join/sharing link) | Not started                    |                                                                                                                                                                                              |                                                                                                                         |
 | Points and leaderboard                  | Not started                    |                                                                                                                                                                                              |                                                                                                                         |
+
+
 
 
 ### Test Plan
