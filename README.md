@@ -40,20 +40,20 @@ Moreover, we wanted to push ourselves to implement additional stretch goals. Not
 
 - Single-page room dashboard to view participants studying with you, their tasks, and a timer.
 
-![Single-page room dashboard to view participants studying with you, their tasks, and a timer.](doc/readme-1.png)
+<img src="doc/readme-1.png" alt="Single-page room dashboard to view participants studying with you, their tasks, and a timer." width="600" />
 
 - Live synchronization between users for tasks, timers, and other functionality
 
-![Live synchronization between users for tasks, timers, and other functionality](doc/readme-2.gif)
+<img src="doc/readme-2.gif" alt="Live synchronization between users for tasks, timers, and other functionality" width="600" />
 
 - Live audio and text chat
 
-![Live text chat](doc/readme-3-1.png)
-![Live audio chat](doc/readme-3-2.png)
+<img src="doc/readme-3-1.png" alt="Live text chat" width="300" />
+<img src="doc/readme-3-2.png" alt="Live audio chat" width="200" />
 
 - Share rooms via code or link
 
-![Share rooms via code or link](doc/readme-4.png)
+<img src="doc/readme-4.png" alt="Share rooms via code or link" width="400" />
 
 ## Non-Trivial Features
 
