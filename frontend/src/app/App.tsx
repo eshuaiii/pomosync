@@ -8,6 +8,7 @@ import { fetchMe } from "@/features/Auth/services/authSlice";
 import AuthPage from "@/features/Auth/AuthPage";
 import RoomPage from "@/features/studyRoom/RoomPage";
 import HomePage from "@/features/Home/HomePage";
+import JoinViaLink from "@/features/Home/components/JoinViaLink";
 import ToastStack from "@/shared/components/ToastStack";
 import AppErrorBoundary from "@/shared/components/AppErrorBoundary";
 import NotFoundPage from "@/shared/components/NotFoundPage";
@@ -37,6 +38,7 @@ function App() {
         <Routes>
           <Route path="/" element={user ? <HomePage /> : <AuthPage />} />
           <Route path="/room/:roomId" element={<RoomPage />} />
+          <Route path="/join/:code" element={<JoinViaLink />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AppErrorBoundary>

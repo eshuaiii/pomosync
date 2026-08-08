@@ -39,7 +39,7 @@ export default function ChatInput() {
     <div>
       {sendFailed && (
         <p className="chat-input__error" role="alert">
-          Message failed to send — try again.
+          Message failed to send. Try again.
         </p>
       )}
       <div className="chat-input__container">

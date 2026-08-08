@@ -67,7 +67,7 @@ export default function RoomPage() {
       if (thunkErrorCode(error) === "TRANSFER_HOST_FIRST") {
         dispatch(
           showToast(
-            "You're the host — make another participant host before leaving, or end the room in settings."
+            "You're the host. Make another participant host before leaving, or end the room in settings."
           )
         );
       } else {

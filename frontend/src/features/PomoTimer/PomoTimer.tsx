@@ -1,6 +1,6 @@
 import "./PomoTimer.css";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import {
   clearTimerExpired,

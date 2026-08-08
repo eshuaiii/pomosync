@@ -7,24 +7,21 @@ import {
   refreshSpotifyToken,
 } from "../services/SpotifyPlayerApi";
 
-export interface CurrentTrack {
-  title: string;
-  artist: string;
-  albumImage: string | null;
-}
-
 const SDK_SCRIPT_URL = "https://sdk.scdn.co/spotify-player.js";
 const SDK_LOAD_TIMEOUT_MS = 10000;
+const RECREATE_READY_TIMEOUT_MS = 10000;
 
 let sdkLoadPromise: Promise<typeof Spotify> | null = null;
 let sharedPlayer: Spotify.Player | null = null;
 let sharedPlayerInitPromise: Promise<Spotify.Player> | null = null;
-let onTrackEnded: ((trackId: string) => void) | null = null;
-let lastEndedTrackId: string | null = null;
 let sharedDeviceId: string | null = null;
 let sharedPlayerReady = false;
+let lastEndedTrackId: string | null = null;
+let onTrackEnded: ((trackId: string) => void) | null = null;
 let notifyReady: ((ready: boolean, deviceId: string | null) => void) | null =
   null;
+let notifyError: ((message: string) => void) | null = null;
+let readyWaiters: ((deviceId: string) => void)[] = [];
 
 function waitForSpotify(): Promise<typeof Spotify> {
   if (window.Spotify) return Promise.resolve(window.Spotify);
@@ -76,6 +73,134 @@ async function transferPlayback(deviceId: string, accessToken: string) {
   });
 }
 
+async function createSharedPlayer(): Promise<Spotify.Player> {
+  const SpotifySDK = await waitForSpotify();
+  const player = new SpotifySDK.Player({
+    name: "Study Room Player",
+    getOAuthToken: (cb) => {
+      refreshSpotifyToken()
+        .then(({ accessToken }) => cb(accessToken))
+        .catch(() => notifyError?.("Failed to refresh Spotify token"));
+    },
+  });
+
+  player.addListener("ready", async ({ device_id }) => {
+    sharedDeviceId = device_id;
+    sharedPlayerReady = true;
+    notifyReady?.(true, device_id);
+    const waiters = readyWaiters;
+    readyWaiters = [];
+    waiters.forEach((resolve) => resolve(device_id));
+    try {
+      const { accessToken } = await refreshSpotifyToken();
+      await transferPlayback(device_id, accessToken);
+    } catch {
+      // Non-fatal: user can select this device in Spotify Connect manually.
+    }
+  });
+
+  player.addListener("not_ready", () => {
+    sharedPlayerReady = false;
+    notifyReady?.(false, sharedDeviceId);
+  });
+
+  player.addListener("player_state_changed", (state) => {
+    if (!state) return;
+    const current = state.track_window.current_track;
+    if (!state.paused) {
+      lastEndedTrackId = null;
+      return;
+    }
+    if (
+      state.position === 0 &&
+      current?.id &&
+      current.id !== lastEndedTrackId &&
+      state.track_window.previous_tracks.some((t) => t.id === current.id)
+    ) {
+      lastEndedTrackId = current.id;
+      onTrackEnded?.(current.id);
+    }
+  });
+
+  const onPlayerError = ({ message }: { message: string }) => {
+    notifyError?.(message);
+  };
+  player.addListener("initialization_error", onPlayerError);
+  player.addListener("authentication_error", onPlayerError);
+  player.addListener("account_error", onPlayerError);
+
+  sharedPlayer = player;
+  const connected = await player.connect();
+  if (!connected) {
+    notifyError?.(
+      "Could not connect the Spotify player. Try disabling ad blockers and refresh."
+    );
+  }
+
+  return player;
+}
+
+function ensureSharedPlayer(): Promise<Spotify.Player> {
+  if (sharedPlayer) return Promise.resolve(sharedPlayer);
+  if (!sharedPlayerInitPromise) {
+    sharedPlayerInitPromise = createSharedPlayer().catch((err) => {
+      sharedPlayer = null;
+      sharedPlayerInitPromise = null;
+      throw err;
+    });
+  }
+  return sharedPlayerInitPromise;
+}
+
+function destroySharedPlayer() {
+  sharedPlayer?.disconnect();
+  sharedPlayer = null;
+  sharedPlayerInitPromise = null;
+  sharedDeviceId = null;
+  sharedPlayerReady = false;
+  lastEndedTrackId = null;
+  readyWaiters = [];
+}
+
+function waitForReady(timeoutMs: number): Promise<string | null> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => {
+      readyWaiters = readyWaiters.filter((w) => w !== onReady);
+      resolve(null);
+    }, timeoutMs);
+    const onReady = (deviceId: string) => {
+      window.clearTimeout(timer);
+      resolve(deviceId);
+    };
+    readyWaiters.push(onReady);
+  });
+}
+
+async function recreateSharedPlayer(): Promise<string | null> {
+  destroySharedPlayer();
+  const readyPromise = waitForReady(RECREATE_READY_TIMEOUT_MS);
+  try {
+    await ensureSharedPlayer();
+  } catch {
+    return null;
+  }
+  return readyPromise;
+}
+
+// Recovery ladder for a device Spotify no longer recognizes: reconnecting the
+// live instance re-registers it far more reliably than creating a second
+// player in the same page, so a full recreate is the last resort.
+export async function reviveSharedPlayer(): Promise<string | null> {
+  if (sharedPlayer) {
+    sharedPlayerReady = false;
+    const readyPromise = waitForReady(5000);
+    sharedPlayer.connect();
+    const deviceId = await readyPromise;
+    if (deviceId) return deviceId;
+  }
+  return recreateSharedPlayer();
+}
+
 export function useSpotifyPlayer(roomId: string | undefined) {
   const dispatch = useAppDispatch();
   const isMuted = useAppSelector((state) => state.music.isMuted);
@@ -94,6 +219,22 @@ export function useSpotifyPlayer(roomId: string | undefined) {
   useEffect(() => {
     roomIdRef.current = roomId;
   }, [roomId]);
+
+  useEffect(() => {
+    notifyReady = (ready, deviceId) => {
+      deviceIdRef.current = deviceId;
+      setIsReady(ready);
+      setIsConnecting(false);
+    };
+    notifyError = (message) => {
+      setError(message);
+      setIsConnecting(false);
+    };
+    return () => {
+      notifyReady = null;
+      notifyError = null;
+    };
+  }, []);
 
   useEffect(() => {
     onTrackEnded = (trackId: string) => {
@@ -136,100 +277,23 @@ export function useSpotifyPlayer(roomId: string | undefined) {
       playerRef.current = sharedPlayer;
       deviceIdRef.current = sharedDeviceId;
       setIsReady(sharedPlayerReady);
+      if (!sharedPlayerReady) {
+        setIsConnecting(true);
+        sharedPlayer.connect();
+      }
       return;
     }
-    if (sharedPlayerInitPromise) {
-      setIsConnecting(true);
-      playerRef.current = await sharedPlayerInitPromise;
-      deviceIdRef.current = sharedDeviceId;
-      setIsReady(sharedPlayerReady);
-      setIsConnecting(false);
-      return;
-    }
-
     setIsConnecting(true);
     setError(null);
-
-    sharedPlayerInitPromise = (async () => {
-      const SpotifySDK = await waitForSpotify();
-      const player = new SpotifySDK.Player({
-        name: "Study Room Player",
-        getOAuthToken: (cb) => {
-          refreshSpotifyToken()
-            .then(({ accessToken }) => cb(accessToken))
-            .catch(() => setError("Failed to refresh Spotify token"));
-        },
-      });
-
-      player.addListener("ready", async ({ device_id }) => {
-        sharedDeviceId = device_id;
-        sharedPlayerReady = true;
-        deviceIdRef.current = device_id;
-
-        setIsReady(true);
-        setIsConnecting(false);
-        notifyReady?.(true, device_id);
-        try {
-          const { accessToken } = await refreshSpotifyToken();
-          await transferPlayback(device_id, accessToken);
-        } catch {
-          // Non-fatal: user can select this device in Spotify Connect manually.
-        }
-      });
-
-      player.addListener("not_ready", () => {
-        sharedPlayerReady = false;
-        setIsReady(false);
-        notifyReady?.(false, sharedDeviceId);
-      });
-
-      player.addListener("player_state_changed", (state) => {
-        if (!state) return;
-        const current = state.track_window.current_track;
-        if (!state.paused) {
-          lastEndedTrackId = null;
-          return;
-        }
-        if (
-          state.position === 0 &&
-          current?.id &&
-          current.id !== lastEndedTrackId &&
-          state.track_window.previous_tracks.some((t) => t.id === current.id)
-        ) {
-          lastEndedTrackId = current.id;
-          onTrackEnded?.(current.id);
-        }
-      });
-
-      const onPlayerError = ({ message }: { message: string }) => {
-        setError(message);
-        setIsConnecting(false);
-      };
-
-      player.addListener("initialization_error", onPlayerError);
-      player.addListener("authentication_error", onPlayerError);
-      player.addListener("account_error", onPlayerError);
-
-      sharedPlayer = player;
-      const connected = await player.connect();
-      if (!connected) {
-        setError(
-          "Could not connect the Spotify player. Try disabling ad blockers and refresh."
-        );
-        setIsConnecting(false);
-      }
-
-      return player;
-    })();
-
     try {
-      playerRef.current = await sharedPlayerInitPromise;
+      playerRef.current = await ensureSharedPlayer();
+      deviceIdRef.current = sharedDeviceId;
+      setIsReady(sharedPlayerReady);
     } catch (err) {
-      sharedPlayer = null;
-      sharedPlayerInitPromise = null;
       setError(
         err instanceof Error ? err.message : "Failed to initialize player"
       );
+    } finally {
       setIsConnecting(false);
     }
   }, []);
@@ -268,17 +332,6 @@ export function useSpotifyPlayer(roomId: string | undefined) {
   const dismissOauthMessage = useCallback(() => setOauthMessage(null), []);
 
   useEffect(() => {
-    notifyReady = (ready, deviceId) => {
-      deviceIdRef.current = deviceId;
-      setIsReady(ready);
-      setIsConnecting(false);
-    };
-    return () => {
-      notifyReady = null;
-    };
-  }, []);
-
-  useEffect(() => {
     const id = window.setTimeout(handleOAuthCallback, 0);
     return () => window.clearTimeout(id);
   }, [handleOAuthCallback]);
@@ -310,6 +363,7 @@ export function useSpotifyPlayer(roomId: string | undefined) {
     return () => {
       cancelled = true;
       playerRef.current = null;
+      pauseSharedPlayer();
     };
   }, [initializePlayer]);
 

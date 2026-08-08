@@ -5,6 +5,7 @@ jest.mock('../src/services/spotify', () => {
     getValidAccessToken: jest.fn(),
     searchTracks: jest.fn(),
     getTrack: jest.fn(),
+    getPlaylistFull: jest.fn(),
     play: jest.fn(),
     pause: jest.fn(),
   };
@@ -901,7 +902,8 @@ describe('PATCH /rooms/:roomId/music/playback/sync', () => {
     expect(spotify.play).toHaveBeenCalledWith(
       'access-token',
       [trackA.uri],
-      deviceId
+      deviceId,
+      expect.any(Number)
     );
     expect(spotify.pause).not.toHaveBeenCalled();
   });
@@ -1112,5 +1114,145 @@ describe('Cross-room music isolation', () => {
 
     forceClose(socketOne);
     forceClose(socketTwo);
+  });
+});
+
+describe('Playlist context with queue priority', () => {
+  const playlist = {
+    uri: 'spotify:playlist:pl-1',
+    name: 'Focus Mix',
+    image: 'https://img/pl.jpg',
+    owner: 'Tester',
+    tracks: [
+      { trackId: 'ctx-1', title: 'Ctx One', artist: 'A', albumImage: null, uri: 'spotify:track:ctx-1' },
+      { trackId: 'ctx-2', title: 'Ctx Two', artist: 'A', albumImage: null, uri: 'spotify:track:ctx-2' },
+      { trackId: 'ctx-3', title: 'Ctx Three', artist: 'A', albumImage: null, uri: 'spotify:track:ctx-3' },
+    ],
+  };
+
+  it('plays queued tracks before continuing the playlist', async () => {
+    spotify.getValidAccessToken.mockResolvedValue('access-token');
+    spotify.getPlaylistFull.mockResolvedValue(playlist);
+    spotify.getTrack.mockResolvedValue(trackA);
+    spotify.play.mockResolvedValue(undefined);
+    spotify.pause.mockResolvedValue(undefined);
+
+    const { socket, agent, user, roomId } = await createRoomAndConnect(userA);
+    await linkSpotify(user._id);
+
+    const start = await agent
+      .patch(`/rooms/${roomId}/music/playback`)
+      .send({ action: 'playlist', playlistId: 'pl-1' });
+    expect(start.status).toBe(200);
+    expect(start.body.currentTrack.trackId).toBe('ctx-1');
+    expect(start.body.isPlaying).toBe(true);
+    expect(start.body.context.name).toBe('Focus Mix');
+
+    await agent
+      .post(`/rooms/${roomId}/music/queue`)
+      .send({ trackId: trackA.trackId, uri: trackA.uri });
+
+    let queue = await agent.get(`/rooms/${roomId}/music/queue`);
+    expect(queue.body.currentTrack.trackId).toBe('ctx-1');
+    expect(queue.body.queue.map((t) => t.trackId)).toEqual([trackA.trackId]);
+
+    const afterEnd = await agent
+      .patch(`/rooms/${roomId}/music/playback`)
+      .send({ action: 'skip', endedTrackId: 'ctx-1' });
+    expect(afterEnd.body.currentTrack.trackId).toBe(trackA.trackId);
+
+    const backToContext = await agent
+      .patch(`/rooms/${roomId}/music/playback`)
+      .send({ action: 'skip', endedTrackId: trackA.trackId });
+    expect(backToContext.body.currentTrack.trackId).toBe('ctx-2');
+
+    const third = await agent
+      .patch(`/rooms/${roomId}/music/playback`)
+      .send({ action: 'skip' });
+    expect(third.body.currentTrack.trackId).toBe('ctx-3');
+
+    const done = await agent
+      .patch(`/rooms/${roomId}/music/playback`)
+      .send({ action: 'skip' });
+    expect(done.body.currentTrack).toBeNull();
+    expect(done.body.isPlaying).toBe(false);
+
+    forceClose(socket);
+  });
+
+  it('tracks playback position across pause and resume', async () => {
+    spotify.getValidAccessToken.mockResolvedValue('access-token');
+    spotify.getPlaylistFull.mockResolvedValue(playlist);
+    spotify.play.mockResolvedValue(undefined);
+    spotify.pause.mockResolvedValue(undefined);
+
+    const { socket, agent, user, roomId } = await createRoomAndConnect(userA);
+    await linkSpotify(user._id);
+
+    await agent
+      .patch(`/rooms/${roomId}/music/playback`)
+      .send({ action: 'playlist', playlistId: 'pl-1' });
+
+    const started = await agent.get(`/rooms/${roomId}/music/queue`);
+    expect(started.body.positionMs).toBeGreaterThanOrEqual(0);
+    expect(started.body.positionMs).toBeLessThan(2000);
+
+    await agent
+      .patch(`/rooms/${roomId}/music/playback`)
+      .send({ action: 'pause' });
+
+    const paused1 = await agent.get(`/rooms/${roomId}/music/queue`);
+    const paused2 = await agent.get(`/rooms/${roomId}/music/queue`);
+    expect(paused2.body.positionMs).toBe(paused1.body.positionMs);
+
+    await agent.patch(`/rooms/${roomId}/music/playback`).send({ action: 'play' });
+    const resumed = await agent.get(`/rooms/${roomId}/music/queue`);
+    expect(resumed.body.positionMs).toBeGreaterThanOrEqual(
+      paused1.body.positionMs
+    );
+
+    forceClose(socket);
+  });
+
+  it('ignores stale endedTrackId reports in context mode', async () => {
+    spotify.getValidAccessToken.mockResolvedValue('access-token');
+    spotify.getPlaylistFull.mockResolvedValue(playlist);
+    spotify.play.mockResolvedValue(undefined);
+
+    const { socket, agent, user, roomId } = await createRoomAndConnect(userA);
+    await linkSpotify(user._id);
+
+    await agent
+      .patch(`/rooms/${roomId}/music/playback`)
+      .send({ action: 'playlist', playlistId: 'pl-1' });
+
+    const stale = await agent
+      .patch(`/rooms/${roomId}/music/playback`)
+      .send({ action: 'skip', endedTrackId: 'ctx-99' });
+    expect(stale.body.currentTrack.trackId).toBe('ctx-1');
+
+    forceClose(socket);
+  });
+
+  it('rejects playlist action without playlistId and empty playlists', async () => {
+    spotify.getValidAccessToken.mockResolvedValue('access-token');
+    spotify.getPlaylistFull.mockResolvedValue({ ...playlist, tracks: [] });
+
+    const { socket, agent, user, roomId } = await createRoomAndConnect(userA);
+    await linkSpotify(user._id);
+
+    const missing = await agent
+      .patch(`/rooms/${roomId}/music/playback`)
+      .send({ action: 'playlist' });
+    expect(missing.status).toBe(400);
+    expect(missing.body.error.code).toBe('MISSING_PLAYLIST_ID');
+
+    const empty = await agent
+      .patch(`/rooms/${roomId}/music/playback`)
+      .send({ action: 'playlist', playlistId: 'pl-1' });
+    expect(empty.status).toBe(400);
+    expect(empty.body.error.code).toBe('PLAYLIST_EMPTY');
+
+    forceClose(socket);
   });
 });

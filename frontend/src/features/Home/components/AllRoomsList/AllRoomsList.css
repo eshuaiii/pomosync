@@ -55,12 +55,14 @@
   font-size: var(--font-sm);
   margin-left: auto;
   margin-right: var(--space-md);
+  white-space: nowrap;
 }
 
 .room-item__status--active {
   color: var(--color-warm);
   font-weight: 600;
 }
+
 
 .room-item > span:first-child {
   min-width: 0;

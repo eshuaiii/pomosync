@@ -8,6 +8,10 @@
  */
 
 :root[data-theme="pink"] {
+  /* Amber (--color-warm) sits too close to the rose accent in both hue and
+     lightness, so pink swaps it for an ochre gold. The other themes keep the
+     default amber, which contrasts cleanly with their accents. */
+  --color-warm: #8f6420;
   --color-background: #f6ecf0;
   --color-border: #e8dae1;
   --color-text-primary: #331f2a;

@@ -151,7 +151,8 @@ async function getValidAccessToken(user) {
   }
 
   const isExpired =
-    !user.spotifyTokenExpiresAt || new Date() >= user.spotifyTokenExpiresAt;
+    !user.spotifyTokenExpiresAt ||
+    Date.now() >= user.spotifyTokenExpiresAt.getTime() - 60 * 1000;
 
   if (!isExpired && user.spotifyAccessToken) {
     return decrypt(user.spotifyAccessToken);
@@ -197,8 +198,80 @@ async function searchTracks(accessToken, query) {
   }));
 }
 
-async function play(accessToken, uris, deviceId) {
-  const body = uris ? JSON.stringify({ uris }) : undefined;
+async function searchPlaylists(accessToken, query) {
+  const params = new URLSearchParams({ q: query, type: 'playlist', limit: 10 });
+  const res = await fetch(`${SPOTIFY_API}/search?${params}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  const data = await res.json();
+  if (res.status === 401) {
+    const err = new Error('Spotify token expired');
+    err.code = 'SPOTIFY_TOKEN_EXPIRED';
+    err.status = 401;
+    throw err;
+  }
+  if (!res.ok) {
+    throw new Error(data.error?.message || 'Spotify search failed');
+  }
+
+  return data.playlists.items.filter(Boolean).map((playlist) => ({
+    playlistId: playlist.id,
+    name: playlist.name,
+    owner: playlist.owner?.display_name || '',
+    image: playlist.images?.[0]?.url || null,
+    uri: playlist.uri,
+  }));
+}
+
+async function getPlaylistFull(accessToken, playlistId) {
+  const metaRes = await fetch(
+    `${SPOTIFY_API}/playlists/${playlistId}?fields=name,uri,images,owner(display_name)`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  const meta = await metaRes.json();
+  if (!metaRes.ok) {
+    const err = new Error(meta.error?.message || 'Playlist not found');
+    err.code = 'PLAYLIST_NOT_FOUND';
+    err.status = 404;
+    throw err;
+  }
+
+  const tracks = [];
+  let url = `${SPOTIFY_API}/playlists/${playlistId}/tracks?limit=100&fields=next,items(track(id,name,uri,artists(name),album(images)))`;
+  while (url && tracks.length < 200) {
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    const data = await res.json();
+    if (!res.ok) break;
+    for (const item of data.items) {
+      const track = item?.track;
+      if (!track?.id) continue;
+      tracks.push({
+        trackId: track.id,
+        title: track.name,
+        artist: track.artists.map((a) => a.name).join(', '),
+        albumImage: track.album?.images?.[0]?.url || null,
+        uri: track.uri,
+      });
+    }
+    url = data.next;
+  }
+
+  return {
+    uri: meta.uri,
+    name: meta.name,
+    image: meta.images?.[0]?.url || null,
+    owner: meta.owner?.display_name || '',
+    tracks,
+  };
+}
+
+async function play(accessToken, uris, deviceId, positionMs = 0) {
+  const body = uris
+    ? JSON.stringify({ uris, position_ms: Math.max(0, Math.round(positionMs)) })
+    : undefined;
   const res = await fetch(
     `${SPOTIFY_API}/me/player/play?device_id=${deviceId}`,
     {
@@ -276,6 +349,8 @@ module.exports = {
   refreshAccessToken,
   getValidAccessToken,
   searchTracks,
+  searchPlaylists,
+  getPlaylistFull,
   play,
   pause,
   skipToNext,

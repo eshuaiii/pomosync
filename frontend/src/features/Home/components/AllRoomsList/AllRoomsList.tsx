@@ -37,7 +37,7 @@ export default function AllRoomsList() {
 
       {status === "idle" && focusRooms.length === 0 && (
         <p className="all-rooms__status">
-          No rooms yet — create one to get started!
+          No rooms yet. Create one to get started!
         </p>
       )}
 

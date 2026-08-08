@@ -30,7 +30,7 @@ export function usePomoTimerSync() {
     const onTimer = (state: TimerState) => dispatch(socketTimerState(state));
     const onExpired = (state: TimerState) => {
       dispatch(socketTimerExpired(state));
-      dispatch(notify("timerComplete", "Timer finished — nice work!"));
+      dispatch(notify("timerComplete", "Timer finished. Nice work!"));
     };
 
     socket.on("timer:update", onTimer);

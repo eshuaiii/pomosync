@@ -21,6 +21,9 @@ export default function SpotifyQueue({ roomId }: Props) {
   const queue = useAppSelector((state) => state.music.queue);
   const currentTrack = useAppSelector((state) => state.music.currentTrack);
   const participants = useAppSelector((state) => state.studyRoom.participants);
+  const memberDirectory = useAppSelector(
+    (state) => state.studyRoom.memberDirectory
+  );
 
   // NOTE: we keep a local items state so that we can first show the user's change while requesting the server to update the queue.
   const [items, setItems] = useState<Track[]>(queue);
@@ -35,6 +38,7 @@ export default function SpotifyQueue({ roomId }: Props) {
   }
 
   const participantById = (userId?: string) =>
+    (userId ? memberDirectory[userId] : undefined) ??
     participants.find((p) => p.userId === userId);
 
   const handleDragStart = (index: number) => (e: DragEvent) => {

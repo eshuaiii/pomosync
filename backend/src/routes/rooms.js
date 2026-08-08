@@ -1,6 +1,7 @@
 const express = require('express');
 const Room = require('../models/Room');
 const { requireAuth } = require('../middleware/auth');
+const { rateLimit } = require('../middleware/rateLimit');
 const { requireRoomMember, requireRoomHost } = require('../middleware/room');
 const RoomMember = require('../models/RoomMember');
 const TimerState = require('../models/TimerState');
@@ -53,7 +54,7 @@ router.post('/', async (req, res, next) => {
 
 // POST /rooms/join
 // join room via code. If already a member, just returns the room
-router.post('/join', async (req, res, next) => {
+router.post('/join', rateLimit(), async (req, res, next) => {
   try {
     const { code } = req.body;
 
@@ -77,20 +78,121 @@ router.post('/join', async (req, res, next) => {
       });
     }
 
-    await RoomMember.findOneAndUpdate(
-      { roomId: room._id, userId: req.user._id },
-      {
-        $set: { isActive: true },
-        $setOnInsert: {
-          roomId: room._id,
-          userId: req.user._id,
-          role: 'participant',
-        },
-      },
-      { upsert: true, new: true }
-    );
+    const membership = await RoomMember.findOne({
+      roomId: room._id,
+      userId: req.user._id,
+    });
+
+    if (membership) {
+      await membership.updateOne({ isActive: true });
+    } else {
+      if (room.codeExpiresAt && room.codeExpiresAt < new Date()) {
+        return res.status(404).json({
+          error: {
+            code: 'CODE_EXPIRED',
+            message: 'This code has expired. Ask the host for the current one.',
+          },
+        });
+      }
+
+      const memberCount = await RoomMember.countDocuments({ roomId: room._id });
+      if (memberCount >= Room.MAX_MEMBERS) {
+        return res.status(403).json({
+          error: {
+            code: 'ROOM_FULL',
+            message: `This room is full (max ${Room.MAX_MEMBERS} members)`,
+          },
+        });
+      }
+      await RoomMember.create({
+        roomId: room._id,
+        userId: req.user._id,
+        role: 'participant',
+      });
+
+      const io = req.app.get('io');
+      if (io) {
+        io.to(String(room._id)).emit('room:updated', {
+          memberCount: memberCount + 1,
+        });
+      }
+    }
 
     res.json({ room });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /rooms/:roomId/code
+// Rotate the join code immediately (host only)
+router.post('/:roomId/code', requireRoomHost, async (req, res, next) => {
+  try {
+    const room = await Room.rotateCode(req.params.roomId);
+    if (!room) {
+      return res.status(404).json({
+        error: { code: 'ROOM_NOT_FOUND', message: 'Room not found' },
+      });
+    }
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(req.params.roomId).emit('room:updated', {
+        code: room.code,
+        codeExpiresAt: room.codeExpiresAt,
+      });
+    }
+
+    res.json({ code: room.code, codeExpiresAt: room.codeExpiresAt });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /rooms/:roomId/members/:userId
+// Remove a member from the room (host only)
+router.delete('/:roomId/members/:userId', requireRoomHost, async (req, res, next) => {
+  try {
+    if (String(req.user._id) === req.params.userId) {
+      return res.status(400).json({
+        error: {
+          code: 'CANNOT_KICK_SELF',
+          message: 'You cannot remove yourself. Leave or end the room instead.',
+        },
+      });
+    }
+
+    const removed = await RoomMember.findOneAndDelete({
+      roomId: req.params.roomId,
+      userId: req.params.userId,
+    });
+
+    if (!removed) {
+      return res.status(404).json({
+        error: {
+          code: 'MEMBER_NOT_FOUND',
+          message: 'That user is not a member of this room',
+        },
+      });
+    }
+
+    const io = req.app.get('io');
+    if (io) {
+      const sockets = await io.in(req.params.roomId).fetchSockets();
+      for (const socket of sockets) {
+        if (String(socket.user?._id) === req.params.userId) {
+          socket.emit('room:kicked', { roomId: req.params.roomId });
+          socket.disconnect(true);
+        }
+      }
+
+      const memberCount = await RoomMember.countDocuments({
+        roomId: req.params.roomId,
+      });
+      io.to(req.params.roomId).emit('room:updated', { memberCount });
+    }
+
+    res.json({ message: 'Member removed' });
   } catch (err) {
     next(err);
   }
@@ -282,7 +384,7 @@ router.get('/', async (req, res, next) => {
 // room details, online participants, and timer state
 router.get('/:roomId', requireRoomMember, async (req, res, next) => {
   try {
-    const room = await Room.findById(req.params.roomId).populate(
+    let room = await Room.findById(req.params.roomId).populate(
       'hostId',
       'name username'
     );
@@ -294,6 +396,23 @@ router.get('/:roomId', requireRoomMember, async (req, res, next) => {
           message: 'Room not found',
         },
       });
+    }
+
+    if (room.codeExpiresAt && room.codeExpiresAt < new Date()) {
+      const rotated = await Room.rotateCode(room._id, true);
+      room = await Room.findById(req.params.roomId).populate(
+        'hostId',
+        'name username'
+      );
+      if (rotated) {
+        const io = req.app.get('io');
+        if (io) {
+          io.to(req.params.roomId).emit('room:updated', {
+            code: room.code,
+            codeExpiresAt: room.codeExpiresAt,
+          });
+        }
+      }
     }
 
     const members = await RoomMember.find({ roomId: room._id }).populate(
@@ -310,6 +429,7 @@ router.get('/:roomId', requireRoomMember, async (req, res, next) => {
         isActive: m.isActive,
       })),
       role: req.membership.role,
+      maxMembers: Room.MAX_MEMBERS,
     });
   } catch (err) {
     next(err);

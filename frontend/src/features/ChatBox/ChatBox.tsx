@@ -73,7 +73,7 @@ export default function ChatBox() {
               )}
               {loadStatus !== "loading" && messages.length === 0 && (
                 <p className="chat-box__empty">
-                  No messages yet — say hi to your room!
+                  No messages yet. Say hi to your room!
                 </p>
               )}
               {messages.map((message, i) => {

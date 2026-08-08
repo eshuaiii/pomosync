@@ -15,6 +15,8 @@ export default function TaskBoard() {
   const status = useAppSelector((state) => state.tasks.status);
   const currentUser = useAppSelector((state) => state.auth.userProfile);
   const hostId = useAppSelector((state) => state.studyRoom.hostId);
+  const memberCount = useAppSelector((state) => state.studyRoom.memberCount);
+  const maxMembers = useAppSelector((state) => state.studyRoom.maxMembers);
   const iAmHost = Boolean(currentUser && hostId === currentUser._id);
   const currentBoard = userTasksLists.find(
     (list) => list.userId === currentUser?._id
@@ -60,6 +62,11 @@ export default function TaskBoard() {
         <div className="other-participants__header">
           <h3 className="other-participants__title">Participants</h3>
           <span className="task-board__tag">{userTasksLists.length - 1} other participant{(userTasksLists.length - 1 === 1 )  ? "" : "s"}</span>
+          {memberCount !== null && maxMembers !== null && (
+            <span className="task-board__capacity">
+              {memberCount}/{maxMembers} members
+            </span>
+          )}
         </div>
         {/* If more than 4 participants, then we can use the grid styling?*/}
         <div className={`other-participants ${participantBoards.length - 1 > 3 ? "other-participants__grid" : "other-participants__flex"}`}> 

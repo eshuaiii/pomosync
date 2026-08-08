@@ -159,17 +159,11 @@
 */
 
 html {
-  font-size: 18px;
+  font-size: 16px;
   font-family: var(--sans);
   line-height: 1.45;
   color: var(--text);
   background: var(--bg);
-}
-
-@media (max-width: 1024px) {
-  html {
-    font-size: 16px;
-  }
 }
 
 body {

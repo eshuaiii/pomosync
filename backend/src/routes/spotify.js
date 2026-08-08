@@ -90,16 +90,16 @@ router.post('/refresh', async (req, res, next) => {
       });
     }
 
-    const { accessToken, expiresIn } = await spotify.refreshAccessToken(
-      req.user.spotifyRefreshToken
-    );
-
-    const expiresAt = new Date(Date.now() + expiresIn * 1000);
-
-    await req.user.updateOne({
-      spotifyAccessToken: spotify.encrypt(accessToken),
-      spotifyTokenExpiresAt: expiresAt,
-    });
+    const accessToken = await spotify.getValidAccessToken(req.user);
+    const fresh = await require('../models/User')
+      .findById(req.user._id)
+      .select('spotifyTokenExpiresAt');
+    const expiresIn = fresh?.spotifyTokenExpiresAt
+      ? Math.max(
+          60,
+          Math.floor((fresh.spotifyTokenExpiresAt.getTime() - Date.now()) / 1000)
+        )
+      : 3600;
 
     res.json({ accessToken, expiresIn });
   } catch (err) {
@@ -123,6 +123,39 @@ router.get('/search', async (req, res, next) => {
 
     const accessToken = await spotify.getValidAccessToken(req.user);
     const results = await spotify.searchTracks(accessToken, q.trim());
+
+    res.json({ query: q.trim(), results });
+  } catch (err) {
+    if (err.code === 'SPOTIFY_NOT_LINKED') {
+      return res
+        .status(401)
+        .json({ error: { code: err.code, message: err.message } });
+    }
+    if (err.code === 'SPOTIFY_TOKEN_EXPIRED') {
+      return res
+        .status(401)
+        .json({ error: { code: err.code, message: err.message } });
+    }
+    next(err);
+  }
+});
+
+// GET /spotify/playlists?q=SEARCH_TERM
+router.get('/playlists', async (req, res, next) => {
+  try {
+    const { q } = req.query;
+
+    if (!q || !q.trim()) {
+      return res.status(400).json({
+        error: {
+          code: 'MISSING_QUERY',
+          message: 'Search query is required',
+        },
+      });
+    }
+
+    const accessToken = await spotify.getValidAccessToken(req.user);
+    const results = await spotify.searchPlaylists(accessToken, q.trim());
 
     res.json({ query: q.trim(), results });
   } catch (err) {

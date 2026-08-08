@@ -133,7 +133,7 @@ function initSocket(server, sessionMiddleware) {
         const remaining = getActiveUserIds(roomId);
         if (remaining.length === 0) {
           timerService.unload(roomId);
-          musicService.unload(roomId);
+          musicService.unload(roomId).catch(() => {});
         }
       }
     });

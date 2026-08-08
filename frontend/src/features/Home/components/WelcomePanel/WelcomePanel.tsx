@@ -50,7 +50,7 @@ export default function WelcomePanel() {
     } catch (err) {
       setJoinError(
         thunkErrorCode(err) === "ROOM_NOT_FOUND"
-          ? "Room not found — double-check the code."
+          ? "Room not found. Double-check the code."
           : thunkErrorMessage(err)
       );
     } finally {

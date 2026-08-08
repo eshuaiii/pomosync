@@ -17,6 +17,7 @@ export type RoomDetails = {
   _id: string;
   name: string;
   code: string;
+  codeExpiresAt?: string;
   hostId: string | { _id: string; name?: string; username?: string };
   isActive: boolean;
   activeParticipants?: number;
@@ -28,4 +29,5 @@ export type RoomFullDetails = {
   room: RoomDetails;
   members: Participant[];
   role: Role;
+  maxMembers?: number;
 };

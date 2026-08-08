@@ -292,7 +292,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-md) var(--space-xs);
+  padding: var(--space-sm) var(--space-md) var(--space-xs);
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -519,3 +519,96 @@
 .spotify-player--docked .spotify-player__track-info {
   max-width: 180px;
 }
+
+.spotify-player__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.spotify-player__deafened {
+  color: var(--color-warm);
+  background: var(--color-warm-soft);
+}
+
+.spotify-player__deafen-hint {
+  margin: 0;
+  padding: 0.4rem 1rem;
+  font-size: var(--font-sm);
+  color: var(--color-warm);
+  background: var(--color-warm-soft);
+}
+
+.spotify-player__playlist {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0;
+}
+
+.spotify-player__playlist-art {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.4rem;
+  object-fit: cover;
+  flex: none;
+}
+
+.spotify-player__playlist-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.spotify-player__playlist-name {
+  font-weight: 600;
+  font-size: var(--font-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spotify-player__playlist-owner {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spotify-player__tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 var(--space-md) var(--space-xs);
+}
+
+.spotify-player__tab {
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-secondary);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.spotify-player__tab--active {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-primary);
+  color: var(--color-accent-primary);
+}
+
+.spotify-player__context-chip {
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 12rem;
+}
+

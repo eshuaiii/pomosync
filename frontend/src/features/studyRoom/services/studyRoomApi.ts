@@ -51,6 +51,22 @@ export async function transferHost(
   });
 }
 
+export async function resetCode(
+  roomId: string
+): Promise<{ code: string; codeExpiresAt: string }> {
+  return apiFetch<{ code: string; codeExpiresAt: string }>(
+    `/rooms/${roomId}/code`,
+    { method: "POST" }
+  );
+}
+
+export async function removeMember(
+  roomId: string,
+  userId: string
+): Promise<void> {
+  await apiFetch(`/rooms/${roomId}/members/${userId}`, { method: "DELETE" });
+}
+
 export async function leaveRoom(roomId: string): Promise<{ message: string }> {
   return apiFetch<{ message: string }>(`/rooms/${roomId}/leave`, {
     method: "POST",

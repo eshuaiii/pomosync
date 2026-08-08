@@ -12,27 +12,38 @@ export interface Track {
   addedAt?: string;
 }
 
+export interface PlaylistContext {
+  uri: string;
+  name: string;
+  image: string | null;
+}
+
 interface MusicState {
   currentTrack: Track | null;
   queue: Track[];
+  context: PlaylistContext | null;
   isPlaying: boolean;
   isMuted: boolean;
   isLoaded: boolean;
   isPanelOpen: boolean;
+  isDeafened: boolean;
 }
 
 const initialState: MusicState = {
   currentTrack: null,
   queue: [],
+  context: null,
   isPlaying: false,
   isMuted: false,
   isLoaded: false,
   isPanelOpen: true,
+  isDeafened: false,
 };
 
 type QueueResponse = {
   currentTrack: Track | null;
   queue: Track[];
+  context: PlaylistContext | null;
   isPlaying: boolean;
 };
 
@@ -72,14 +83,16 @@ export const controlPlayback = createAppThunk(
     roomId,
     action,
     endedTrackId,
+    playlistId,
   }: {
     roomId: string;
-    action: "play" | "pause" | "skip";
+    action: "play" | "pause" | "skip" | "playlist";
     endedTrackId?: string;
+    playlistId?: string;
   }) =>
     apiFetch(`/rooms/${roomId}/music/playback`, {
       method: "PATCH",
-      body: JSON.stringify({ action, endedTrackId }),
+      body: JSON.stringify({ action, endedTrackId, playlistId }),
     })
 );
 
@@ -89,7 +102,8 @@ export const syncPlayback = createAppThunk(
     apiFetch(`/rooms/${roomId}/music/playback/sync`, {
       method: "PATCH",
       body: JSON.stringify({ deviceId }),
-    })
+    }),
+  { silent: true }
 );
 
 const musicSlice = createSlice({
@@ -102,16 +116,21 @@ const musicSlice = createSlice({
     setMusicPanelOpen(state, action: PayloadAction<boolean>) {
       state.isPanelOpen = action.payload;
     },
+    setDeafened(state, action: PayloadAction<boolean>) {
+      state.isDeafened = action.payload;
+    },
     socketQueueUpdated(
       state,
       action: PayloadAction<{
         currentTrack: Track | null;
         queue: Track[];
+        context?: PlaylistContext | null;
         isPlaying: boolean;
       }>
     ) {
       state.currentTrack = action.payload.currentTrack;
       state.queue = action.payload.queue;
+      state.context = action.payload.context ?? null;
       state.isPlaying = action.payload.isPlaying;
       state.isLoaded = true;
     },
@@ -120,16 +139,19 @@ const musicSlice = createSlice({
       action: PayloadAction<{
         isPlaying: boolean;
         currentTrack: Track | null;
+        context?: PlaylistContext | null;
       }>
     ) {
       state.isPlaying = action.payload.isPlaying;
       state.currentTrack = action.payload.currentTrack;
+      state.context = action.payload.context ?? null;
     },
   },
   extraReducers: (builder) => {
     builder.addCase(fetchQueue.fulfilled, (state, action) => {
       state.currentTrack = action.payload.currentTrack;
       state.queue = action.payload.queue;
+      state.context = action.payload.context ?? null;
       state.isPlaying = action.payload.isPlaying;
       state.isLoaded = true;
     });
@@ -139,6 +161,7 @@ const musicSlice = createSlice({
 export const {
   toggleMute,
   setMusicPanelOpen,
+  setDeafened,
   socketQueueUpdated,
   socketPlaybackUpdated,
 } = musicSlice.actions;

@@ -53,6 +53,10 @@ declare namespace Spotify {
     ): boolean;
     addListener(event: string, cb: (...args: never[]) => void): boolean;
 
+    removeListener(
+      event: "ready",
+      cb?: (data: { device_id: string }) => void
+    ): boolean;
     removeListener(event: string, cb?: (...args: never[]) => void): boolean;
   }
 }

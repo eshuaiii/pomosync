@@ -12,8 +12,9 @@ import { thunkErrorMessage } from "@/app/store/createAppThunk";
 import IconButton from "@/shared/components/buttons/IconButton";
 import AddIcon from "@mui/icons-material/Add";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
+import PersonRemoveIcon from "@mui/icons-material/PersonRemove";
 import Menu from "@/shared/components/menu/Menu";
-import { transferHostDuties } from "@/features/studyRoom/stores/studyRoomSlice";
+import { kickMember, transferHostDuties } from "@/features/studyRoom/stores/studyRoomSlice";
 
 interface userTaskListProps {
   userId: string;
@@ -84,6 +85,11 @@ export default function UserTaskList({
                 label: "Make host",
                 icon: <SwapHorizIcon fontSize="small" />,
                 onClick: () => dispatch(transferHostDuties(userId)),
+              },
+              {
+                label: "Remove from room",
+                icon: <PersonRemoveIcon fontSize="small" />,
+                onClick: () => dispatch(kickMember(userId)),
               },
             ]}
           >

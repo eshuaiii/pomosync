@@ -5,6 +5,7 @@ import { connectSocket, disconnectSocket } from "@/app/socket";
 import { attachSocketListeners } from "@/app/socketEvents";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { notify } from "@/app/store/notificationsSlice";
+import { showToast } from "@/app/store/toastSlice";
 import { socketCallRoster, type CallRosterEntry } from "@/features/CallSidebar/services/audioSlice";
 import { pauseSharedPlayer } from "@/features/SpotifyPlayer/hooks/useSpotifyPlayer";
 import {
@@ -68,8 +69,15 @@ export function useStudyRoomSync(roomId: string | undefined) {
     const onRoomUpdated = (data: {
       name?: string;
       settings?: Partial<Settings>;
+      memberCount?: number;
+      code?: string;
+      codeExpiresAt?: string;
     }) => {
       dispatch(socketRoomUpdated(data));
+    };
+    const onKicked = () => {
+      dispatch(showToast("You were removed from the room"));
+      navigate("/");
     };
     const onCallParticipants = (data: { participants: CallRosterEntry[] }) => {
       dispatch(socketCallRoster(data.participants));
@@ -90,6 +98,7 @@ export function useStudyRoomSync(roomId: string | undefined) {
     socket.on("user:left", onLeft);
     socket.on("room:host_transferred", onHostTransferred);
     socket.on("room:updated", onRoomUpdated);
+    socket.on("room:kicked", onKicked);
     socket.on("call:participants", onCallParticipants);
     socket.on("call:user_joined", onCallUserJoined);
     socket.on("call:user_left", onCallUserLeft);
@@ -100,6 +109,7 @@ export function useStudyRoomSync(roomId: string | undefined) {
       socket.off("user:left", onLeft);
       socket.off("room:host_transferred", onHostTransferred);
       socket.off("room:updated", onRoomUpdated);
+      socket.off("room:kicked", onKicked);
       socket.off("call:participants", onCallParticipants);
       socket.off("call:user_joined", onCallUserJoined);
       socket.off("call:user_left", onCallUserLeft);
