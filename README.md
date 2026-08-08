@@ -8,7 +8,17 @@
 
 ## Project Description
 
+[TODO: UPDATE]
 An online study platform where you study in a virtual room with friends. Users can see live tasks and todos from peers in the session, listen to music together, and set a shared pomodoro timer.
+
+## Goals
+Add a Goals section to the top of your README and describe the original application goals (from M0/M1) and how your final application deviates, meets, or exceeds your original goals.
+
+## Key Features
+Add a section titled Key Features and in there document the key features of your application with screenshots (target 3-5, more if necessary; do not include trivial things like logging in or registering as a user). Make sure to show the core features first.
+
+## Non-Trivial Elements
+List the non-trivial elements, and indicate which were finished or dropped, and if dropped then explain why.
 
 ## Instructions
 
@@ -17,6 +27,9 @@ An online study platform where you study in a virtual room with friends. Users c
 3. **If you have run this Docker instance before:** There have been changes to our data structures requiring a reset of our containers. From root directory, run: `docker compose down -v`.
 4. From root directory, run: `docker compose up --build`
 5. Navigate to [http://127.0.0.1:5173](http://127.0.0.1:5173)
+
+# Milestone 5: Final Release
+List any M5 highlights, i.e., what has been added, changed, or removed for this milestone; especially anything that was dropped.
 
 # Milestone 4: Beta Release
 
