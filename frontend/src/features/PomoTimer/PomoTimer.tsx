@@ -25,13 +25,19 @@ import StarIcon from "@mui/icons-material/Star";
 import StarBorderIcon from "@mui/icons-material/StarBorder";
 import Loader from "@/shared/components/loader/SpinnerLoader";
 
-export default function PomoTimer() {
+interface Props {
+  focusMode: boolean;
+  setFocusMode: React.Dispatch<React.SetStateAction<boolean>>;
+}
+
+
+export default function PomoTimer({focusMode, setFocusMode} : Props) {
   usePomoTimerSync();
   const dispatch = useAppDispatch();
   const { timer, timerExpired, loadStatus } = useAppSelector(
     (s) => s.pomoTimer
   );
-  const [focusMode, setFocusMode] = useState(false);
+  
   const hostId = useAppSelector((s) => s.studyRoom.hostId);
   const hostControlsTimer = useAppSelector(
     (s) => s.studyRoom.hostControlsTimer

@@ -20,12 +20,19 @@ import IconButton from "@/shared/components/buttons/IconButton";
 import "./SpotifyPlayer.css";
 
 type PanelMode = "compact" | "queue" | "search";
+type PlayerVariant = "floating" | "docked";
 
 interface Props {
   roomId: string;
+  variant?: PlayerVariant;
+  isFocusMode?: boolean;
 }
 
-export default function SpotifyPlayer({ roomId }: Props) {
+export default function SpotifyPlayer({
+  roomId,
+  variant = "floating",
+  isFocusMode = false,
+}: Props) {
   const dispatch = useAppDispatch();
   const { currentTrack, isPlaying } = useAppSelector((state) => state.music);
 
@@ -55,6 +62,7 @@ export default function SpotifyPlayer({ roomId }: Props) {
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
+  const searchDebounceRef = useRef<number | null>(null);
 
   const isExpanded = panelMode === "queue" || panelMode === "search";
 
@@ -79,6 +87,28 @@ export default function SpotifyPlayer({ roomId }: Props) {
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [isOpen, isExpanded]);
 
+  useEffect(() => {
+    const q = searchQuery.trim();
+
+    if (!q) {
+      if (searchDebounceRef.current) {
+        window.clearTimeout(searchDebounceRef.current);
+        searchDebounceRef.current = null;
+      }
+      return;
+    }
+
+    searchDebounceRef.current = window.setTimeout(() => {
+      handleSearch();
+    }, 500); // 0.5s
+
+    return () => {
+      if (searchDebounceRef.current) {
+        window.clearTimeout(searchDebounceRef.current);
+      }
+    };
+  }, [searchQuery]);
+
   const closePanel = () => {
     dispatch(setMusicPanelOpen(false));
     setPanelMode("compact");
@@ -102,6 +132,11 @@ export default function SpotifyPlayer({ roomId }: Props) {
   };
 
   const handleSearch = async () => {
+    if (searchDebounceRef.current) {
+      window.clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+    }
+
     const q = searchQuery.trim();
     if (!q) return;
 
@@ -145,11 +180,48 @@ export default function SpotifyPlayer({ roomId }: Props) {
     return null;
   }
 
+if (variant === "docked") {
+    if (isFocusMode && isMuted) return null;
+    if (!isLinked || !isReady) return null;
+
+    return (
+      <section
+        className="spotify-player spotify-player--docked"
+        aria-label="Now playing"
+      >
+        <div className="spotify-player__now-left">
+          {currentTrack?.albumImage ? (
+            <img
+              className="spotify-player__art"
+              src={currentTrack.albumImage}
+              alt=""
+            />
+          ) : (
+            <div
+              className="spotify-player__art spotify-player__art--placeholder"
+              aria-hidden
+            />
+          )}
+          <div className="spotify-player__track-info">
+            <p className="spotify-player__eyebrow">Now Playing</p>
+            <p className="spotify-player__track-title">
+              {currentTrack?.title ?? "Nothing playing"}
+            </p>
+            <p className="spotify-player__track-artist">
+              {currentTrack?.artist ?? ""}
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       ref={panelRef}
       className={[
         "spotify-player",
+        `spotify-player--${variant}`,
         isExpanded ? "spotify-player--expanded" : "spotify-player--compact",
       ].join(" ")}
       aria-label="Music player"
@@ -191,11 +263,7 @@ export default function SpotifyPlayer({ roomId }: Props) {
           <p className="spotify-player__status">
             Link Spotify to play music with your room.
           </p>
-          <Button
-            onClick={connectSpotify}
-            disabled={isConnecting}
-            size="sm"
-          >
+          <Button onClick={connectSpotify} disabled={isConnecting} size="sm">
             {isConnecting ? "Connecting…" : "Connect Spotify"}
           </Button>
         </div>
@@ -207,30 +275,33 @@ export default function SpotifyPlayer({ roomId }: Props) {
       ) : (
         <>
           <div className="spotify-player__now-playing">
-            {currentTrack?.albumImage ? (
-              <img
-                className="spotify-player__art"
-                src={currentTrack.albumImage}
-                alt=""
-              />
-            ) : (
-              <div
-                className="spotify-player__art spotify-player__art--placeholder"
-                aria-hidden
-              />
-            )}
-            <div className="spotify-player__track-info">
-              <p className="spotify-player__track-title">
-                {currentTrack?.title ?? "Nothing playing"}
-              </p>
-              <p className="spotify-player__track-artist">
-                {currentTrack?.artist ?? "Add songs to the queue"}
-              </p>
+            <div className="spotify-player__now-left">
+              {currentTrack?.albumImage ? (
+                <img
+                  className="spotify-player__art"
+                  src={currentTrack.albumImage}
+                  alt=""
+                />
+              ) : (
+                <div
+                  className="spotify-player__art spotify-player__art--placeholder"
+                  aria-hidden
+                />
+              )}
+              <div className="spotify-player__track-info">
+                <p className="spotify-player__track-title">
+                  {currentTrack?.title ?? "Nothing playing"}
+                </p>
+                <p className="spotify-player__track-artist">
+                  {currentTrack?.artist ?? "Add songs to the queue"}
+                </p>
+              </div>
             </div>
-            <div className="spotify-player__controls">
+
+            <div className="spotify-player__controls spotify-player__controls--transport">
               <button
                 type="button"
-                className="spotify-player__control"
+                className="spotify-player__control spotify-player__control--play"
                 onClick={isPlaying ? pause : play}
                 aria-label={isPlaying ? "Pause" : "Play"}
               >
@@ -248,6 +319,9 @@ export default function SpotifyPlayer({ roomId }: Props) {
               >
                 <SkipNextIcon fontSize="inherit" />
               </button>
+            </div>
+
+            <div className="spotify-player__controls spotify-player__controls--secondary">
               <button
                 type="button"
                 className={[

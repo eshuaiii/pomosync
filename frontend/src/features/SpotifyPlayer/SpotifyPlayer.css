@@ -131,7 +131,8 @@
   font-size: var(--font-sm);
 }
 
-/* Now playing row */
+/* Now playing row — split into left (art/info) / transport / secondary regions
+   so floating can keep a simple flex row and docked can use a true 3-col grid */
 
 .spotify-player__now-playing {
   display: flex;
@@ -141,12 +142,22 @@
   flex-shrink: 0;
 }
 
+.spotify-player__now-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  flex: 1;
+}
+
 .spotify-player__art {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--radius-md);
   object-fit: cover;
   flex-shrink: 0;
+  transition: width var(--transition-slow) var(--ease-smooth),
+    height var(--transition-slow) var(--ease-smooth);
 }
 
 .spotify-player__art--placeholder {
@@ -453,3 +464,58 @@
   background: var(--color-secondary-hover);
 }
 
+.spotify-player--docked {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  z-index: 1000;
+  width: auto;
+  max-width: min(300px, calc(100vw - 2 * var(--space-lg)));
+  max-height: none;
+  flex-direction: row;
+  align-items: center;
+  padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm);
+  cursor: default;
+  animation: spotify-mini-rise var(--transition-slow) var(--ease-snappy);
+}
+
+.spotify-player__eyebrow {
+  margin: 0 0 0.05rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--spotify-accent);
+  text-transform: uppercase;
+}
+
+.spotify-player--docked .spotify-player__track-info {
+  max-width: 180px;
+  line-height: 1.25;
+}
+
+@keyframes spotify-mini-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotify-player--docked {
+    animation: none;
+  }
+}
+
+.spotify-player--docked .spotify-player__now-left {
+  flex: initial;
+}
+
+.spotify-player--docked .spotify-player__track-info {
+  max-width: 180px;
+}

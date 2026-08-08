@@ -42,7 +42,7 @@ export default function RoomPage() {
   const [showReconnecting, setShowReconnecting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const roomName = useAppSelector((state) => state.studyRoom.roomName);
-
+ const [focusMode, setFocusMode] = useState(false);
   // Hooks must run before any conditional return
   useStudyRoomSync(roomId);
 
@@ -147,13 +147,13 @@ export default function RoomPage() {
           </aside>
 
         <section className="room-center">
-          <PomoTimer />
+          <PomoTimer focusMode={focusMode} setFocusMode={setFocusMode}/>
           <TaskBoard />
         </section>
 
         <aside className="room-right">
           <ChatBox />
-          <SpotifyPlayer roomId={roomId} />
+          <SpotifyPlayer roomId={roomId} variant={focusMode ? "docked" : "floating"} isFocusMode={focusMode}/>
         </aside>
       </main>
       </AudioRoomProvider>
