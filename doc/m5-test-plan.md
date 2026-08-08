@@ -46,7 +46,7 @@ cd backend && npm install && npm test
 
 ## Manual Tests
 
-Current manual tests continue to focus on happy path testing, i.e., minimal tests checking edge cases/failure conditions. Complete tests in order. M5 adds coverage for **profile photos**, **host controls**, **room capacity**, **Spotify playlist queue**, **customizable themes**, and **focus screen** (sections below), on top of M4 regression coverage.
+Manual tests cover happy paths plus short error / edge cases (invalid input, permission denials, empty states). Complete tests in order. M5 adds coverage for **profile photos**, **host controls**, **room capacity**, **Spotify playlist queue**, **customizable themes**, and **focus screen** (sections below), on top of M4 regression coverage.
 
 ### Authentication
 
@@ -79,6 +79,10 @@ Current manual tests continue to focus on happy path testing, i.e., minimal test
 | Change email (invalid)          | Press Change next to Email → enter an invalid email → Save                                                                                                   | An error occurs; email is not changed                                                             |
 | Change password                 | In Edit Profile, press Change next to Password → enter current password and a strong new password → Update Password → Log out → log in with the new password | Password updated; old password fails login; new password succeeds                                 |
 | Change password (wrong current) | Press Change next to Password → enter wrong current password and a valid new password → Update Password                                                      | An error occurs; password is not changed                                                          |
+| Change password (weak new)      | Enter correct current password and a weak new password (e.g. `weak`) → Update Password                                                                       | An error occurs; password is not changed                                                          |
+| Username already taken          | Change username to one used by another account → Save                                                                                                        | An error occurs; username is not changed                                                          |
+| Email already taken             | Change email to one used by another account → Save                                                                                                           | An error occurs; email is not changed                                                             |
+| Delete without confirm phrase   | In Delete account, type something other than `DELETE` (or leave blank)                                                                                       | Delete button stays disabled / account is not deleted                                             |
 | Delete account                  | In Edit Profile, type `DELETE` in the confirm field → press Delete                                                                                           | Account is removed; user is redirected to the login/landing flow and cannot log in with old creds |
 
 
@@ -93,7 +97,8 @@ Current manual tests continue to focus on happy path testing, i.e., minimal test
 | Change profile photo        | With an existing photo, press Change photo → pick a different image                                      | New photo replaces the old one in Edit Profile and the avatar menu                                          |
 | Remove profile photo        | In Edit Profile, press Remove                                                                            | Photo clears; avatar falls back to initials                                                                 |
 | Reject oversized image      | Try uploading an image larger than 5MB                                                                   | Error shown (e.g. “Image must be 5MB or smaller”); previous photo / initials unchanged                      |
-| Reject non-image file       | Try uploading a non-image file (e.g. `.txt`) if the OS file picker allows it                             | Upload fails with an error; photo unchanged                                                                 |
+| Reject non-image file       | Try uploading a non-image file (e.g. `.txt`) if the OS file picker allows it                             | Upload fails with an error; photo unchanged                                                                 |                                                                      |
+| Cancel file picker          | Press Upload photo → cancel the OS file dialog without choosing a file                                   | No error toast; photo unchanged                                                                             |
 | Photo on home / leaderboard | After uploading, close Edit Profile and view the home page Leaderboard (and avatar menu)                 | Uploaded photo appears where that user’s avatar is shown                                                    |
 | Photo on task board         | Join a room with User A (photo uploaded) and User B; open the task board                                 | User A’s column header shows their photo (User B sees it too after refresh / rejoin if needed)              |
 | Photo in chat               | User A (with photo) sends a chat message; User B views chat                                              | Message avatar shows User A’s photo instead of initials                                                     |
@@ -118,6 +123,8 @@ Current manual tests continue to focus on happy path testing, i.e., minimal test
 | Two independent rooms    | User A creates Room 1; User B creates Room 2. Try to add tasks, chat, adjust timer | Separate codes, no data is shared                                                        |
 | Change room name         | Create a room, select settings, and change the name. Press Save.                   | Select Settings again. Room name is changed. Select Leave Session. Room name is changed. |
 | Delete Room              | Create a room, select settings, type in END ROOM, and press End.                   | App redirects to lobby page. Room disappears from All Rooms list.                        |
+| End room without phrase  | Host opens Settings → leave confirm field empty or mistype → try End               | End stays disabled / room is not deleted                                                 |
+| Non-host cannot rename   | As User B (participant), open Settings and try to change the room name             | Name is not editable / save does not change the room for others                          |
 | Leave room (participant) | User B joins User A’s room, then leaves                                            | User B returns to lobby; User A remains in room                                          |
 
 
@@ -134,6 +141,8 @@ Current manual tests continue to focus on happy path testing, i.e., minimal test
 | Transfer host                      | Host opens a participant’s task-board menu → **Make host**                                                      | New host badge moves; former host can leave; `room:host_transferred` reflected for both users                                       |
 | Host blocked from leaving          | With other members present, host presses Leave                                                                  | Leave is blocked with guidance to transfer host or end the room                                                                     |
 | Kick member                        | Host opens a participant’s menu → **Remove from room**                                                          | Kicked user is sent home with a removed-from-room message; they no longer appear on the task board                                  |
+| Participant cannot kick / transfer | As User B (participant), open menus on other users                                                              | Make host / Remove from room actions are not available                                                                              |
+| Participant cannot reset code      | As User B, open Share Room                                                                                      | Reset code control is missing or rejected                                                                                           |
 | Reset invite code                  | Host opens Share Room → Reset code; User B tries the old code; User C tries the new code                        | Old code fails; new code works                                                                                                      |
 | End room                           | Host opens Settings → type `END ROOM` → End                                                                     | All members leave; room disappears from lobby lists                                                                                 |
 
@@ -174,6 +183,8 @@ Current manual tests continue to focus on happy path testing, i.e., minimal test
 | Add an empty task                    | Select Add Task, and then press Add                                                                                                                           | The Task title input remains, and no new task is added.                  |
 | User A finishes task                 | On User A's screen, complete any task                                                                                                                         | Task disappears on both User A and User B's screen under User A's column |
 | User A cannot complete User B's task | On User A's screen, complete any task on User B's screen                                                                                                      | Task stays, and button does not react                                    |
+| Start timer when already running     | Press Start while the timer is already running                                                                                                                | No crash; timer keeps running (Start ignored / shows Pause)              |
+| Invalid timer length                 | In Settings, set Pomodoro / break length to 0 or a non-number if the UI allows → Save                                                                         | Invalid value rejected or clamped; timer stays usable                    |
 
 
 
@@ -198,8 +209,9 @@ Current manual tests continue to focus on happy path testing, i.e., minimal test
 | Title                          | Steps                                                                                                                                          | Expected                                                                                                                                          |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Send message                   | Log in as User A and User B on separate browsers. Join the same room. User A sends a message in room chat                                      | Message appears for all members in room                                                                                                           |
-| "Your" messages correctly show | Log in as User A and User B on separate browsers. Join the same room. User A sends a message in room chat. User B sends a message in room chat | On User A's screen, User A's messages are prefaced with "You" and show on opposite sides with User B's messages. The same with User B in reverse. |
+| "Your" messages correctly show | Log in as User A and User B on separate browsers. Join the same room. User A sends a message in room chat. User B sends a message in room chat | On User A's screen, User A's messages are prefaced with "You" and show on opposite sides with User B's messages. The same with User B in reverse. |                                                
 | Join call                      | User A joins call                                                                                                                              | After some time, a microphone prompt appears. Then, the user sees the audio call UI.                                                              |
+| Deny microphone permission     | Join call and deny the browser mic prompt                                                                                                      | Clear failure / toast; user is not stuck mid-connecting                                                                                           |
 | Join call (second user)        | User B joins call                                                                                                                              | After some time, a microphone prompt appears. Then, both users see the audio call UI with both users present.                                     |
 | User B toggles mute            | User B presses the mute button                                                                                                                 | The mute badge on User B's screen appears. Noise cannot be heard on the other side.                                                               |
 | User A speaks with mic on      | Make noise in the microphone                                                                                                                   | User A should have a speaking highlight around their profile picture. No echo is heard (as User B is mute)                                        |
@@ -219,6 +231,7 @@ Current manual tests continue to focus on happy path testing, i.e., minimal test
 | Theme persists on refresh | With a non-default theme selected, refresh the page                                        | Theme remains applied (saved on this device)                |
 | Theme is local only       | User A picks Pink; User B (other browser / account) stays on Green and views the same room | Only User A sees Pink; User B’s theme is unchanged          |
 | Restore default           | Select Green                                                                               | App returns to the default green theme                      |
+| Close theme without change | Open Theme → close / dismiss without picking a new option                                 | Current theme stays the same; no error                      |
 
 
 
@@ -232,6 +245,7 @@ Current manual tests continue to focus on happy path testing, i.e., minimal test
 | Current task in focus    | Star / mark a current task on your board, then enter focus mode       | Focus screen shows that task title (or a prompt to star a task if none)                                                 |
 | Control timer from focus | In focus mode, press Start then Pause then Reset                      | Timer behaves the same as the main UI and syncs to other room members                                                   |
 | Host lock still applies  | Enable host-only timer; as a non-host, enter focus mode and try Start | Controls remain blocked for the non-host                                                                                |
+| Focus with no current task | Enter focus mode without starring a task                            | Shows empty/prompt state (e.g. star a task); no crash                                                                   |
 | Exit with button         | Press Exit focus mode                                                 | Overlay closes; room UI returns                                                                                         |
 | Exit with Escape         | Enter focus mode → press Esc                                          | Overlay closes                                                                                                          |
 | Music docked in focus    | With Spotify playing, enter focus mode                                | Full music chrome is replaced by a compact / docked Now Playing (or hidden if locally muted), without breaking playback |
@@ -247,7 +261,9 @@ Note: Spotify Development APIs may not work if user is not added in the Spotify 
 | Title                              | Steps                                                  | Expected                                                                                         |
 | ---------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
 | Connect Spotify                    | In a room, select Connect Spotify                      | User authenticates with Spotify and returns successfully                                         |
+| Music controls before linking      | Open Music without connecting Spotify                  | Connect prompt shown; play/search unavailable until linked                                       |
 | Empty queue on new room            | Open Music on a new room after linking                 | Now playing shows nothing / empty queue; play does not start a track                             |
+| Search with no results             | Search a nonsense query that returns nothing           | Empty results; no crash                                                                          |
 | Search and add first track         | Search a song → press + / Add                          | Track is added to the queue                                                                      |
 | Second track queues behind current | Add another song                                       | Queue list shows the second track; current track unchanged                                       |
 | Shared queue visibility            | User B (same room, Spotify linked) opens Music / queue | Sees the same current track and queue as User A                                                  |
@@ -258,6 +274,8 @@ Note: Spotify Development APIs may not work if user is not added in the Spotify 
 | Local mute                         | Press mute on User A only                              | User A's volume mutes; User B is unaffected                                                      |
 | Late joiner sync                   | User A queues + plays; User B joins the room afterward | User B's Music UI loads current track and queue and can sync playback once their player is ready |
 | Play with empty queue              | Press play with no tracks                              | No track starts; empty-queue behavior (no crash)                                                 |
+| Skip with empty / last track       | Press skip with no next track                          | Queue clears / stays empty; no crash                                                             |
+| Control without Premium            | With a Free Spotify account (if available), try play   | Clear Premium-required error; room does not break                                                |
 
 
 
@@ -275,5 +293,7 @@ Note: Spotify Development APIs may not work if user is not added in the Spotify 
 | Queue priority over playlist | While a playlist is playing, add a track to UP NEXT → let the current track finish (or skip into the queued track) | Queued track plays before the playlist continues                                               |
 | Shared playlist context      | User A starts a playlist; User B opens Music                                                                       | User B sees the same playback / context and can sync once their player is ready                |
 | Empty / invalid playlist     | Attempt to play an empty playlist or a bad playlist id/link if available                                           | Error / no crash; playback does not enter a broken state                                       |
+| Invalid playlist link        | Paste a garbage playlist URL / URI → Play                                                                          | Error shown; current queue / playback unchanged                                                |
+| Playlist search no results   | On Playlists tab, search a nonsense query                                                                          | Empty results; no crash                                                                        |
 
 
