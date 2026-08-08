@@ -12,13 +12,61 @@
 An online study platform where you study in a virtual room with friends. Users can see live tasks and todos from peers in the session, listen to music together, and set a shared pomodoro timer.
 
 ## Goals
-Add a Goals section to the top of your README and describe the original application goals (from M0/M1) and how your final application deviates, meets, or exceeds your original goals.
+
+Our original goals for our shared study platform were the following:
+
+- Shared pomodoro timer at the top of the page to allow students to focus
+  - Ability to switch between focus, short break, and long break times
+- Individual task boards for each participant with a section on where they can add tasks 
+- Live updates for task completion via socket.io
+- Live chat
+- Live audio chat
+- State management: persisting sessions and rooms, generating invite links, etc.
+- Profile customization
+- Gamification: points on a shared leaderboard
+- Listening to music together
+
+Throughout this project, we have met all of these goals. We have implemented our core functionality: timer, tasks, and live communication with the server and users in the room. Users can add their own tasks, edit tasks, set tasks as current, and complete or delete tasks, which will be reflected across all users in the room. We have audio and text chat, and a shared leaderboard tracking hours studied and tasks completed. Users can update their profile name, username, and password. Users can listen to music together by connecting their Spotify account, and add songs to the built-in queue system.
+
+Moreover, we wanted to push ourselves to implement additional stretch goals. Notably, we have accomplished the following:
+
+- A dedicated focus screen that only shows the timer and current task
+- Customizable themes
+- Room security: participant limits, rotating join codes, kick features
+- Adding playlists to music player
 
 ## Key Features
-Add a section titled Key Features and in there document the key features of your application with screenshots (target 3-5, more if necessary; do not include trivial things like logging in or registering as a user). Make sure to show the core features first.
 
-## Non-Trivial Elements
-List the non-trivial elements, and indicate which were finished or dropped, and if dropped then explain why.
+- Single-page room dashboard to view participants studying with you, their tasks, and a timer.
+
+Single-page room dashboard to view participants studying with you, their tasks, and a timer.
+
+- Live synchronization between users for tasks, timers, and other functionality
+
+Live synchronization between users for tasks, timers, and other functionality
+
+- Live audio and text chat
+
+Live text chat
+Live audio chat
+
+- Share rooms via code or link
+
+Share rooms via code or link
+
+## Non-Trivial Features
+
+
+| Feature                      | Status   | Notes                                                                                                                                                                                                                    |
+| ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Real-time sync: participants | Complete | Participants show up as new task boards when joining and disappear when leaving through Socket.IO.                                                                                                                       |
+| Real-time sync: timer        | Complete | Timer functionality (start/stop, focus/short break/long break, adjust timer length) sync across users using Socket.IO.                                                                                                   |
+| Real-time sync: tasks        | Complete | Add task, edit task, set task as current, complete task, and remove task functionality complete.                                                                                                                         |
+| Real-time sync: text chat    | Complete | Text chat functionality works, users can message and all users will receive message indicating sender, time sent, and message.                                                                                           |
+| Live audio chat              | Complete | LiveKit join/mute/leave works. Audio can be heard across joined users.                                                                                                                                                   |
+| Music synchronization        | Complete | Spotify SDK enables app to be recognized as Spotify device - shared queue implemented with socket events broadcasting music play/pause, skip, and adding to queue events. Queue can be reordered, and music can be mute. |
+| Concurrent room architecture | Complete | Multi-room architecture is in place in the app. Users can join and create multiple rooms and switch between rooms. All room data, like tasks and chat, are isolated to a room.                                           |
+
 
 ## Instructions
 
@@ -28,8 +76,23 @@ List the non-trivial elements, and indicate which were finished or dropped, and 
 4. From root directory, run: `docker compose up --build`
 5. Navigate to [http://127.0.0.1:5173](http://127.0.0.1:5173)
 
-# Milestone 5: Final Release
-List any M5 highlights, i.e., what has been added, changed, or removed for this milestone; especially anything that was dropped.
+# Mielstone 5: Final Release
+
+For our final release, we closed remaining functionality gaps and delivered stretch goals.
+
+
+| Feature                                    | Notes                                                                                                                                                                                                             | How to use it                                                                                                                                                                              |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Host controls & host leave                 | Host role is fully implemented, including transferring host duties and handling edge cases when a host leaves an active study room.                                                                               | As host, open a participant’s menu on their task board → **Make host**. Host leave is handled so the room stays consistent.                                                                |
+| Stretch goal: Rotating share codes & links | Room invite codes and links rotate automatically and can be reset by the host so old invites stop working.                                                                                                        | Open **Share Room**, copy the code or link, or use **Reset code** (host only) to invalidate the previous invite.                                                                           |
+| Stretch goal: Kick participants            | Hosts can remove participants from an active study room.                                                                                                                                                          | As host, open a participant’s menu on their task board → **Kick**.                                                                                                                         |
+| Room capacity limit                        | Rooms enforce a maximum number of participants who can join at once.                                                                                                                                              | Create or join a room as usual; joins are blocked once the room reaches its participant limit.                                                                                             |
+| Stretch goal: Spotify playlist queue       | Users can add full Spotify playlists to the shared queue, with fixes so playback stays room-scoped and advances correctly to the next track. Certain study playlists are also available for users to select from. | In the Spotify player, press Playlists, and either select one from the list or paste a playlist link/URI to add it to the queue; playback should stop when leaving the room and auto-skip. |
+| Spotify tweaks                             | Spotify player now correctly skips songs and stops playback when leaving the room.                                                                                                                                | In the Spotify player, add some songs, let it play, and leave the room.                                                                                                                    |
+| Further design cleanup                     | Additional UI polish across the app for a cleaner, more cohesive experience.                                                                                                                                      | Navigate through the home page and study room to see the updated design.                                                                                                                   |
+| Stretch goal: Customizable themes          | Users can switch colour themes across the app.                                                                                                                                                                    | Open the theme picker in Profile and select a theme; it applies immediately.                                                                                                               |
+| Stretch goal: Dedicated focus screen       | A simplified focus view that shows only the timer and the user’s current task.                                                                                                                                    | In the study room, click the focus mode button on the timer; press **Escape** or exit to return to the full room.                                                                          |
+
 
 # Milestone 4: Beta Release
 
