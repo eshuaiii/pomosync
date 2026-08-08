@@ -1,6 +1,8 @@
 const request = require('supertest');
+const sharp = require('sharp');
 const { createApp } = require('../src/app');
 const User = require('../src/models/User');
+const UserPhoto = require('../src/models/UserPhoto');
 const Room = require('../src/models/Room');
 const RoomMember = require('../src/models/RoomMember');
 const Task = require('../src/models/Task');
@@ -98,6 +100,116 @@ describe('PATCH /users/:userId (profile + email)', () => {
 
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+});
+
+describe('profile photo endpoints', () => {
+  // A real (tiny) PNG so sharp can process it.
+  function makeTestImage() {
+    return sharp({
+      create: {
+        width: 640,
+        height: 480,
+        channels: 3,
+        background: { r: 120, g: 40, b: 200 },
+      },
+    })
+      .png()
+      .toBuffer();
+  }
+
+  it('uploads a photo, stores it resized, and serves it back', async () => {
+    const { agent, user } = await signupAgent(userA);
+    const image = await makeTestImage();
+
+    const res = await agent
+      .post(`/users/${user._id}/photo`)
+      .attach('photo', image, { filename: 'me.png', contentType: 'image/png' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.user.profilePhoto).toMatch(
+      new RegExp(`^/api/users/${user._id}/photo\\?v=\\d+$`)
+    );
+
+    const photoRes = await agent.get(`/users/${user._id}/photo`);
+    expect(photoRes.status).toBe(200);
+    expect(photoRes.headers['content-type']).toContain('image/webp');
+
+    const stored = sharp(photoRes.body);
+    const meta = await stored.metadata();
+    expect(meta.width).toBe(256);
+    expect(meta.height).toBe(256);
+  });
+
+  it('rejects non-image files', async () => {
+    const { agent, user } = await signupAgent(userA);
+
+    const res = await agent
+      .post(`/users/${user._id}/photo`)
+      .attach('photo', Buffer.from('not an image'), {
+        filename: 'notes.txt',
+        contentType: 'text/plain',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_FILE_TYPE');
+  });
+
+  it('rejects a corrupt image body', async () => {
+    const { agent, user } = await signupAgent(userA);
+
+    const res = await agent
+      .post(`/users/${user._id}/photo`)
+      .attach('photo', Buffer.from('garbage bytes'), {
+        filename: 'fake.png',
+        contentType: 'image/png',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_IMAGE');
+  });
+
+  it("forbids uploading to another user's profile", async () => {
+    const { agent } = await signupAgent(userA);
+    const { user: other } = await signupAgent(userB);
+    const image = await makeTestImage();
+
+    const res = await agent
+      .post(`/users/${other._id}/photo`)
+      .attach('photo', image, { filename: 'me.png', contentType: 'image/png' });
+
+    expect(res.status).toBe(403);
+  });
+
+  it('removes the photo and clears profilePhoto', async () => {
+    const { agent, user } = await signupAgent(userA);
+    const image = await makeTestImage();
+
+    await agent
+      .post(`/users/${user._id}/photo`)
+      .attach('photo', image, { filename: 'me.png', contentType: 'image/png' });
+
+    const res = await agent.delete(`/users/${user._id}/photo`);
+    expect(res.status).toBe(200);
+    expect(res.body.user.profilePhoto).toBeNull();
+
+    expect(await UserPhoto.countDocuments({ userId: user._id })).toBe(0);
+
+    const photoRes = await agent.get(`/users/${user._id}/photo`);
+    expect(photoRes.status).toBe(404);
+  });
+
+  it('deletes the photo bytes when the account is deleted', async () => {
+    const { agent, user } = await signupAgent(userA);
+    const image = await makeTestImage();
+
+    await agent
+      .post(`/users/${user._id}/photo`)
+      .attach('photo', image, { filename: 'me.png', contentType: 'image/png' });
+
+    await agent.delete(`/users/${user._id}`);
+
+    expect(await UserPhoto.countDocuments({ userId: user._id })).toBe(0);
   });
 });
 

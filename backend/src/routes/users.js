@@ -1,5 +1,8 @@
 const express = require('express');
+const multer = require('multer');
+const sharp = require('sharp');
 const User = require('../models/User');
+const UserPhoto = require('../models/UserPhoto');
 const RoomMember = require('../models/RoomMember');
 const Task = require('../models/Task');
 const Room = require('../models/Room');
@@ -26,6 +29,55 @@ function isSafeUrl(url) {
   const trimmed = url.trim();
   if (trimmed === '') return true; // clearing the photo is allowed
   return /^https?:\/\//i.test(trimmed) || /^(\/|\.\/|\.\.\/)/.test(trimmed);
+}
+
+// Photos are resized server-side to a small square, so the 5MB cap only
+// bounds what we accept over the wire, not what we store.
+const MAX_PHOTO_UPLOAD_BYTES = 5 * 1024 * 1024;
+const PHOTO_SIZE_PX = 256;
+
+const photoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_PHOTO_UPLOAD_BYTES },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype && file.mimetype.startsWith('image/')) {
+      return cb(null, true);
+    }
+    const err = new Error('Only image files are allowed');
+    err.code = 'INVALID_FILE_TYPE';
+    cb(err);
+  },
+});
+
+// Maps multer errors to our JSON error shape instead of the generic 500.
+function acceptPhotoUpload(req, res, next) {
+  photoUpload.single('photo')(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({
+        error: {
+          code: 'FILE_TOO_LARGE',
+          message: 'Image must be 5MB or smaller',
+        },
+      });
+    }
+    if (err.code === 'INVALID_FILE_TYPE') {
+      return res.status(400).json({
+        error: { code: 'INVALID_FILE_TYPE', message: err.message },
+      });
+    }
+    next(err);
+  });
+}
+
+function publicUser(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    username: user.username,
+    email: user.email,
+    profilePhoto: user.profilePhoto,
+  };
 }
 
 // GET /users/:userId
@@ -159,6 +211,107 @@ router.patch('/:userId', async (req, res, next) => {
   }
 });
 
+// POST /users/:userId/photo
+// Accepts a multipart image upload, normalizes it to a small square WebP, and
+// stores the bytes in MongoDB. profilePhoto is set to the serving URL so every
+// existing <img src={profilePhoto}> consumer works unchanged.
+router.post('/:userId/photo', acceptPhotoUpload, async (req, res, next) => {
+  try {
+    if (req.params.userId !== req.user._id.toString()) {
+      return res.status(403).json({
+        error: {
+          code: 'FORBIDDEN',
+          message: 'You can only update your own profile',
+        },
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        error: { code: 'NO_FILE', message: 'No image file provided' },
+      });
+    }
+
+    let data;
+    try {
+      data = await sharp(req.file.buffer)
+        .rotate() // apply EXIF orientation (e.g. phone photos)
+        .resize(PHOTO_SIZE_PX, PHOTO_SIZE_PX, { fit: 'cover' })
+        .webp({ quality: 82 })
+        .toBuffer();
+    } catch {
+      return res.status(400).json({
+        error: {
+          code: 'INVALID_IMAGE',
+          message: 'Could not process the image. Try a different file.',
+        },
+      });
+    }
+
+    await UserPhoto.findOneAndUpdate(
+      { userId: req.user._id },
+      { data, contentType: 'image/webp' },
+      { upsert: true }
+    );
+
+    // The v param changes on every upload so browsers refetch after a change.
+    const profilePhoto = `/api/users/${req.user._id}/photo?v=${Date.now()}`;
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: { profilePhoto } },
+      { new: true }
+    );
+
+    res.json({ message: 'Profile photo updated', user: publicUser(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /users/:userId/photo
+router.get('/:userId/photo', async (req, res, next) => {
+  try {
+    const photo = await UserPhoto.findOne({ userId: req.params.userId });
+    if (!photo) {
+      return res.status(404).json({
+        error: { code: 'PHOTO_NOT_FOUND', message: 'No profile photo' },
+      });
+    }
+
+    // Safe to cache aggressively: uploads change the ?v= query param.
+    res.set('Cache-Control', 'private, max-age=31536000, immutable');
+    res.type(photo.contentType);
+    res.send(photo.data);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /users/:userId/photo
+router.delete('/:userId/photo', async (req, res, next) => {
+  try {
+    if (req.params.userId !== req.user._id.toString()) {
+      return res.status(403).json({
+        error: {
+          code: 'FORBIDDEN',
+          message: 'You can only update your own profile',
+        },
+      });
+    }
+
+    await UserPhoto.deleteOne({ userId: req.user._id });
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: { profilePhoto: null } },
+      { new: true }
+    );
+
+    res.json({ message: 'Profile photo removed', user: publicUser(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // PATCH /users/:userId/password
 // Change password; requires the current password for verification.
 router.patch('/:userId/password', async (req, res, next) => {
@@ -260,6 +413,7 @@ router.delete('/:userId', async (req, res, next) => {
       Task.deleteMany({ userId }),
       StudySession.deleteMany({ userId }),
       ChatMessage.deleteMany({ userId }),
+      UserPhoto.deleteMany({ userId }),
     ]);
 
     await User.findByIdAndDelete(userId);

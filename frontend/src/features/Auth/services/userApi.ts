@@ -12,7 +12,7 @@ export type UpdatedProfile = {
   name: string;
   username: string;
   email: string;
-  profilePhoto: string;
+  profilePhoto: string | null;
 };
 
 export async function updateProfile(
@@ -24,6 +24,32 @@ export async function updateProfile(
     {
       method: "PATCH",
       body: JSON.stringify(updates),
+    }
+  );
+  return data.user;
+}
+
+export async function uploadPhoto(
+  userId: string,
+  file: File
+): Promise<UpdatedProfile> {
+  const formData = new FormData();
+  formData.append("photo", file);
+  const data = await apiFetch<{ message: string; user: UpdatedProfile }>(
+    `/users/${userId}/photo`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+  return data.user;
+}
+
+export async function deletePhoto(userId: string): Promise<UpdatedProfile> {
+  const data = await apiFetch<{ message: string; user: UpdatedProfile }>(
+    `/users/${userId}/photo`,
+    {
+      method: "DELETE",
     }
   );
   return data.user;

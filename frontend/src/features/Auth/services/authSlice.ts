@@ -5,7 +5,9 @@ import { getMe, login, logout, signup } from "./authApi";
 import {
   changePassword,
   deleteAccount,
+  deletePhoto,
   updateProfile,
+  uploadPhoto,
   type ProfileUpdate,
 } from "./userApi";
 
@@ -57,6 +59,18 @@ export const updateUserProfile = createAppThunk(
   "auth/updateUserProfile",
   (updates: ProfileUpdate, { getState }) =>
     updateProfile(requireUserId(getState), updates),
+  { silent: true }
+);
+
+export const uploadUserPhoto = createAppThunk(
+  "auth/uploadUserPhoto",
+  (file: File, { getState }) => uploadPhoto(requireUserId(getState), file),
+  { silent: true }
+);
+
+export const removeUserPhoto = createAppThunk(
+  "auth/removeUserPhoto",
+  (_, { getState }) => deletePhoto(requireUserId(getState)),
   { silent: true }
 );
 
@@ -117,6 +131,16 @@ const authSlice = createSlice({
             email: action.payload.email,
             profilePhoto: action.payload.profilePhoto,
           };
+        }
+      })
+      .addCase(uploadUserPhoto.fulfilled, (state, action) => {
+        if (state.userProfile) {
+          state.userProfile.profilePhoto = action.payload.profilePhoto;
+        }
+      })
+      .addCase(removeUserPhoto.fulfilled, (state, action) => {
+        if (state.userProfile) {
+          state.userProfile.profilePhoto = action.payload.profilePhoto;
         }
       })
       .addCase(deleteUserAccount.fulfilled, (state) => {
