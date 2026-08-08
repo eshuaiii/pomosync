@@ -14,6 +14,7 @@ export interface AudioParticipantState {
 export interface CallRosterEntry {
   userId: string;
   name: string;
+  profilePhoto?: string | null;
 }
 
 interface AudioState {

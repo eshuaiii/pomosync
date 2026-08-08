@@ -20,11 +20,19 @@ export const CallAvatar: React.FC<ParticipantAvatarProps> = ({
           participant.isSpeaking ? "call-avatar--speaking" : ""
         }`}
       >
-        <InitialsAvatar
-          name={participant.name}
-          size={54}
-          className="call-avatar__image"
-        />
+        {participant.profilePhoto ? (
+          <img
+            className="call-avatar__image"
+            src={participant.profilePhoto}
+            alt={participant.name}
+          />
+        ) : (
+          <InitialsAvatar
+            name={participant.name}
+            size={54}
+            className="call-avatar__image"
+          />
+        )}
 
         {participant.isMuted && (
           <div className="call-avatar__status">

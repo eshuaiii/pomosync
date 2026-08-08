@@ -68,14 +68,25 @@ function initSocket(server, sessionMiddleware) {
     const { user, roomId } = socket;
 
     const broadcastCallChange = (event) => {
-      io.to(roomId).emit(event, { userId: user._id, name: user.name });
+      io.to(roomId).emit(event, {
+        userId: user._id,
+        name: user.name,
+        profilePhoto: user.profilePhoto ?? null,
+      });
       io.to(roomId).emit('call:participants', {
         participants: getCallRoster(roomId),
       });
     };
 
     socket.on('call:join', () => {
-      if (joinCallRoster(roomId, user._id, user.name)) {
+      if (
+        joinCallRoster(
+          roomId,
+          user._id,
+          user.name,
+          user.profilePhoto ?? null
+        )
+      ) {
         broadcastCallChange('call:user_joined');
       }
     });
