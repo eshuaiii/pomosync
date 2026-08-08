@@ -26,6 +26,7 @@ import { thunkErrorCode } from "@/app/store/createAppThunk";
 import { showToast } from "@/app/store/toastSlice";
 import { setChatMinimized } from "@/features/ChatBox/services/chatSlice";
 import { setMusicPanelOpen } from "@/features/SpotifyPlayer/services/musicSlice";
+import TomatoThrowLayer from "../TomatoThrow/TomatoThrowLayer";
 
 export default function RoomPage() {
   const { roomId } = useParams();
@@ -83,7 +84,7 @@ export default function RoomPage() {
           Reconnecting…
         </div>
       )}
-
+      <TomatoThrowLayer />
       <AudioRoomProvider>
       <div className="room-page__header">
         <div className="room-page__header-left">
