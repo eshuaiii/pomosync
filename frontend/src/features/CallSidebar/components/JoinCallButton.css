@@ -9,13 +9,18 @@
   align-items: center;
 }
 
-.join-call__roster .initials-avatar {
+.join-call__roster-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
   margin-left: -0.4rem;
   border: 2px solid var(--color-surface, #fff);
   box-sizing: content-box;
+  flex-shrink: 0;
 }
 
-.join-call__roster .initials-avatar:first-child {
+.join-call__roster-avatar:first-child {
   margin-left: 0;
 }
 

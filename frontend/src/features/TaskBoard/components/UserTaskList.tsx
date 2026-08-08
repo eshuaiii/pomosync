@@ -19,6 +19,7 @@ import { kickMember, transferHostDuties } from "@/features/studyRoom/stores/stud
 interface userTaskListProps {
   userId: string;
   userName: string;
+  profilePhoto?: string | null;
   isCurrentUser?: boolean;
   isHostUser?: boolean;
   canTransferHost?: boolean;
@@ -34,6 +35,7 @@ const STATUS_ORDER = {
 export default function UserTaskList({
   userId,
   userName,
+  profilePhoto = null,
   isCurrentUser = false,
   isHostUser = false,
   canTransferHost = false,
@@ -59,11 +61,19 @@ export default function UserTaskList({
   return (
     <div className="user-task-list">
       <div className="user-task-list__header">
-        <InitialsAvatar
-          name={userName}
-          size={36}
-          className="user-task-list__profile-picture"
-        />
+        {profilePhoto ? (
+          <img
+            className="user-task-list__profile-picture"
+            src={profilePhoto}
+            alt={userName}
+          />
+        ) : (
+          <InitialsAvatar
+            name={userName}
+            size={36}
+            className="user-task-list__profile-picture"
+          />
+        )}
 
         <div className="user-task-list__info">
           <h3 className="user-task-list__username">{userName}</h3>

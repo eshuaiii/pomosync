@@ -1,6 +1,7 @@
 export type AudioParticipant = {
   userId: string;
   name: string;
+  profilePhoto?: string | null;
   isMuted: boolean;
   isDeafened: boolean;
   isSpeaking: boolean;

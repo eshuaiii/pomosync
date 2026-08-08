@@ -14,6 +14,6 @@ export type UserTask = {
   userId: string;
   name: string;
   username: string;
-  // profilePhoto: string, // TODO: this is returned but I don't think we need it?
+  profilePhoto: string | null;
   tasks: Task[];
 };

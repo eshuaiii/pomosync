@@ -10,6 +10,24 @@ export const CallSidebar = () => {
   const { participants, isMuted, isInCall, isConnecting } = useAppSelector(
     (state) => state.audio
   );
+  const roomParticipants = useAppSelector(
+    (state) => state.studyRoom.participants
+  );
+  const memberDirectory = useAppSelector(
+    (state) => state.studyRoom.memberDirectory
+  );
+  const myProfile = useAppSelector((state) => state.auth.userProfile);
+
+  const photoFor = (userId: string) => {
+    if (myProfile && userId === myProfile._id) {
+      return myProfile.profilePhoto ?? null;
+    }
+    return (
+      memberDirectory[userId]?.profilePhoto ??
+      roomParticipants.find((p) => p.userId === userId)?.profilePhoto ??
+      null
+    );
+  };
 
   if (isConnecting) {
     return (
@@ -35,6 +53,7 @@ export const CallSidebar = () => {
             participant={{
               userId: participant.userId,
               name: participant.name,
+              profilePhoto: photoFor(participant.userId),
               isMuted: participant.isMuted,
               isDeafened: false, // TODO: deafen is client-side only, add later
               isSpeaking: participant.isSpeaking,

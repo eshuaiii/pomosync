@@ -53,6 +53,7 @@ export default function TaskBoard() {
           key={currentBoard.userId}
           userId={currentBoard.userId}
           userName={currentBoard.name}
+          profilePhoto={currentBoard.profilePhoto}
           isCurrentUser={currentUser?._id === currentBoard.userId}
           isHostUser={currentBoard.userId === hostId}
           tasks={currentBoard.tasks}
@@ -75,6 +76,7 @@ export default function TaskBoard() {
               key={userTaskList.userId}
               userId={userTaskList.userId}
               userName={userTaskList.name}
+              profilePhoto={userTaskList.profilePhoto}
               isCurrentUser={currentUser?._id === userTaskList.userId}
               isHostUser={userTaskList.userId === hostId}
               canTransferHost={iAmHost}

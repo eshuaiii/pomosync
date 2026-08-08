@@ -49,17 +49,17 @@ function isUserActive(roomId, userId) {
   return activeRooms.get(roomId)?.has(userId.toString()) ?? false;
 }
 
-// Map<roomId, Map<userId, { name }>>
+// Map<roomId, Map<userId, { name, profilePhoto }>>
 const callRooms = new Map();
 
-function joinCallRoster(roomId, userId, name) {
+function joinCallRoster(roomId, userId, name, profilePhoto = null) {
   const key = userId.toString();
   if (!callRooms.has(roomId)) {
     callRooms.set(roomId, new Map());
   }
   const room = callRooms.get(roomId);
   if (room.has(key)) return false;
-  room.set(key, { name });
+  room.set(key, { name, profilePhoto: profilePhoto ?? null });
   return true;
 }
 
@@ -76,7 +76,11 @@ function leaveCallRoster(roomId, userId) {
 
 function getCallRoster(roomId) {
   return Array.from(callRooms.get(roomId)?.entries() ?? []).map(
-    ([userId, entry]) => ({ userId, name: entry.name })
+    ([userId, entry]) => ({
+      userId,
+      name: entry.name,
+      profilePhoto: entry.profilePhoto ?? null,
+    })
   );
 }
 
