@@ -48,8 +48,12 @@ Moreover, we wanted to push ourselves to implement additional stretch goals. Not
 
 - Live audio and text chat
 
-<img src="doc/readme-3-1.png" alt="Live text chat" width="300" />
-<img src="doc/readme-3-2.png" alt="Live audio chat" width="200" />
+<table>
+  <tr>
+    <td><img src="doc/readme-3-1.png" alt="Live text chat" width="300" /></td>
+    <td><img src="doc/readme-3-2.png" alt="Live audio chat" width="200" /></td>
+  </tr>
+</table>
 
 - Share rooms via code or link
 
