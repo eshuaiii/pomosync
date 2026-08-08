@@ -59,6 +59,14 @@ Moreover, we wanted to push ourselves to implement additional stretch goals. Not
 
 <img src="doc/readme-4.png" alt="Share rooms via code or link" width="400" />
 
+- Leaderboard and personal stats
+
+<img src="doc/readme-5.png" alt="Leaderboard and personal stats" width="400" />
+
+- Room and timer customization
+
+<img src="doc/readme-6.png" alt="Room and timer customization" width="400" />
+
 ## Non-Trivial Features
 
 
