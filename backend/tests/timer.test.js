@@ -547,12 +547,11 @@ describe('Timer WebSocket broadcasts', () => {
     await timerService.ensureLoaded(roomId);
 
     const event = await expiredPromise;
-    expect(event.remainingSeconds).toBe(0);
+    expect(event.remainingSeconds).toBe(FOCUS_DURATION_SECONDS);
     expect(event.isRunning).toBe(false);
-
-    // Verify DB was updated
+    expect(event.mode).toBe('focus');
     const getRes = await agent.get(`/rooms/${roomId}/timer`);
-    expect(getRes.body.remainingSeconds).toBe(0);
+    expect(getRes.body.remainingSeconds).toBe(FOCUS_DURATION_SECONDS);
     expect(getRes.body.isRunning).toBe(false);
 
     forceClose(socketA);

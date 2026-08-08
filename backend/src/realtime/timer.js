@@ -144,7 +144,7 @@ async function expire(roomId) {
     }
   }
   
-  state.remainingSeconds = 0;
+  state.remainingSeconds = getDurationForMode(state, state.mode);
   state.isRunning = false;
   state.startedAt = null;
   stopTickLoop(roomId);
