@@ -48,11 +48,13 @@ export default function AllRoomsList() {
               <span>{focusRoom.name}</span>
               <span
                 className={`room-item__status ${
-                  focusRoom.isActive ? "room-item__status--active" : ""
+                  (focusRoom.activeParticipants ?? 0) > 0
+                    ? "room-item__status--active"
+                    : ""
                 }`}
               >
-                {focusRoom.isActive
-                  ? `Active · ${focusRoom.activeParticipants ?? 0} in room`
+                {(focusRoom.activeParticipants ?? 0) > 0
+                  ? `Active · ${focusRoom.activeParticipants} in room`
                   : "Inactive"}
               </span>
               <Button onClick={() => {

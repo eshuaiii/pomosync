@@ -25,6 +25,7 @@ import { leaveStudyRoom } from "./stores/studyRoomSlice";
 import { thunkErrorCode } from "@/app/store/createAppThunk";
 import { showToast } from "@/app/store/toastSlice";
 import { setChatMinimized } from "@/features/ChatBox/services/chatSlice";
+import { setFocusMode as setFocusModeAction } from "@/features/PomoTimer/services/PomoTimerSlice";
 import { setMusicPanelOpen } from "@/features/SpotifyPlayer/services/musicSlice";
 import TomatoThrowLayer from "../TomatoThrow/TomatoThrowLayer";
 
@@ -43,7 +44,8 @@ export default function RoomPage() {
   const [showReconnecting, setShowReconnecting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const roomName = useAppSelector((state) => state.studyRoom.roomName);
- const [focusMode, setFocusMode] = useState(false);
+ const focusMode = useAppSelector((state) => state.pomoTimer.focusMode);
+ const setFocusMode = (value: boolean) => dispatch(setFocusModeAction(value));
   // Hooks must run before any conditional return
   useStudyRoomSync(roomId);
 

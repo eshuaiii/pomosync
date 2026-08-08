@@ -74,6 +74,42 @@ function leaveCallRoster(roomId, userId) {
   return true;
 }
 
+// Debounce offline broadcasts so brief socket churn (refreshes, StrictMode
+// remounts, network blips) doesn't spam joined/left notifications.
+const pendingOffline = new Map();
+
+function offlineKey(roomId, userId) {
+  return `${roomId}:${String(userId)}`;
+}
+
+function scheduleOffline(roomId, userId, callback) {
+  cancelPendingOffline(roomId, userId);
+  const grace = Number(process.env.PRESENCE_GRACE_MS ?? 3000);
+  const key = offlineKey(roomId, userId);
+  pendingOffline.set(
+    key,
+    setTimeout(() => {
+      pendingOffline.delete(key);
+      callback();
+    }, grace)
+  );
+}
+
+function hasPendingOffline(roomId, userId) {
+  return pendingOffline.has(offlineKey(roomId, userId));
+}
+
+function cancelPendingOffline(roomId, userId) {
+  const key = offlineKey(roomId, userId);
+  const timer = pendingOffline.get(key);
+  if (timer) {
+    clearTimeout(timer);
+    pendingOffline.delete(key);
+    return true;
+  }
+  return false;
+}
+
 function getCallRoster(roomId) {
   return Array.from(callRooms.get(roomId)?.entries() ?? []).map(
     ([userId, entry]) => ({
@@ -92,4 +128,7 @@ module.exports = {
   joinCallRoster,
   leaveCallRoster,
   getCallRoster,
+  scheduleOffline,
+  cancelPendingOffline,
+  hasPendingOffline,
 };

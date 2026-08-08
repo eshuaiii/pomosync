@@ -4,7 +4,6 @@ import type { AppDispatch, RootState } from "@/app/store/store";
 
 export type NotificationPrefs = {
   timerComplete: boolean;
-  chatMessages: boolean;
   callActivity: boolean;
   roomPresence: boolean;
 };
@@ -12,7 +11,6 @@ export type NotificationPrefs = {
 export const NOTIFICATION_PREF_LABELS: Record<keyof NotificationPrefs, string> =
   {
     timerComplete: "Timer completed",
-    chatMessages: "New chat messages",
     callActivity: "Audio call joins and leaves",
     roomPresence: "Members joining or leaving the room",
   };
@@ -21,7 +19,6 @@ const STORAGE_KEY = "pomosync.notificationPrefs";
 
 const defaultPrefs: NotificationPrefs = {
   timerComplete: true,
-  chatMessages: true,
   callActivity: true,
   roomPresence: true,
 };
@@ -59,20 +56,16 @@ export default notificationsSlice.reducer;
 
 export const notify =
   (pref: keyof NotificationPrefs, message: string) =>
-  (dispatch: AppDispatch, getState: () => RootState) => {
-    if (getState().notifications[pref]) {
-      dispatch(showToast(message, "info"));
+  (dispatch: AppDispatch, getState: () => RootState): boolean => {
+    const state = getState();
+    if (state.pomoTimer.focusMode && pref !== "timerComplete") {
+      return false;
     }
+    if (state.notifications[pref]) {
+      dispatch(showToast(message, "info"));
+      return true;
+    }
+    return false;
   };
 
-export const notifyChatMessage =
-  (message: { user: { userId: string; name: string | null }; body: string }) =>
-  (dispatch: AppDispatch, getState: () => RootState) => {
-    const state = getState();
-    if (!state.notifications.chatMessages) return;
-    if (message.user.userId === state.auth.userProfile?._id) return;
-    const body =
-      message.body.length > 60 ? `${message.body.slice(0, 60)}…` : message.body;
-    dispatch(showToast(`${message.user.name ?? "Someone"}: ${body}`, "info"));
-  };
 

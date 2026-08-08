@@ -2,6 +2,7 @@ const express = require('express');
 const Room = require('../models/Room');
 const { requireAuth } = require('../middleware/auth');
 const { rateLimit } = require('../middleware/rateLimit');
+const { getActiveUserIds } = require('../realtime/presence');
 const { requireRoomMember, requireRoomHost } = require('../middleware/room');
 const RoomMember = require('../models/RoomMember');
 const TimerState = require('../models/TimerState');
@@ -356,22 +357,13 @@ router.get('/', async (req, res, next) => {
       })
       .sort({ lastVisitedAt: -1, createdAt: -1 });
 
-    const roomIds = memberships.filter((m) => m.roomId).map((m) => m.roomId._id);
-    const activeCounts = await RoomMember.aggregate([
-      { $match: { roomId: { $in: roomIds }, isActive: true } },
-      { $group: { _id: '$roomId', count: { $sum: 1 } } },
-    ]);
-    const countByRoom = new Map(
-      activeCounts.map((c) => [String(c._id), c.count])
-    );
-
     const rooms = memberships
       .filter((m) => m.roomId)
       .map((m) => ({
         ...m.roomId.toJSON(),
         role: m.role,
         joinedAt: m.createdAt,
-        activeParticipants: countByRoom.get(String(m.roomId._id)) ?? 0,
+        activeParticipants: getActiveUserIds(String(m.roomId._id)).length,
       }));
 
     res.json({ rooms });

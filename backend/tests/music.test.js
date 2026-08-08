@@ -51,6 +51,13 @@ const trackA = {
   artist: 'Artist A',
 };
 
+const trackC = {
+  trackId: 'track-c',
+  uri: 'spotify:track:track-c',
+  title: 'Track C',
+  artist: 'Artist C',
+};
+
 const trackB = {
   trackId: 'track-b',
   uri: 'spotify:track:track-b',
@@ -503,17 +510,23 @@ describe('PATCH /rooms/:roomId/music/queue/reorder', () => {
     await agent
       .post(`/rooms/${roomId}/music/queue`)
       .send({ trackId: trackB.trackId, uri: trackB.uri });
+    await agent
+      .post(`/rooms/${roomId}/music/queue`)
+      .send({ trackId: trackC.trackId, uri: trackC.uri });
 
     const res = await agent
       .patch(`/rooms/${roomId}/music/queue/reorder`)
-      .send({ orderedTrackIds: [trackB.trackId, trackA.trackId] });
+      .send({ orderedTrackIds: [trackC.trackId, trackB.trackId] });
 
     expect(res.status).toBe(200);
     expect(res.body.message).toBe('Queue reordered');
 
     const queueRes = await agent.get(`/rooms/${roomId}/music/queue`);
     expect(queueRes.body.currentTrack.trackId).toBe(trackA.trackId);
-    expect(queueRes.body.queue.map((t) => t.trackId)).toEqual([trackB.trackId]);
+    expect(queueRes.body.queue.map((t) => t.trackId)).toEqual([
+      trackC.trackId,
+      trackB.trackId,
+    ]);
   });
 
   it('rejects invalid reorder payloads', async () => {
@@ -569,16 +582,22 @@ describe('PATCH /rooms/:roomId/music/queue/reorder', () => {
     await agentA
       .post(`/rooms/${roomId}/music/queue`)
       .send({ trackId: trackB.trackId, uri: trackB.uri });
+    await agentA
+      .post(`/rooms/${roomId}/music/queue`)
+      .send({ trackId: trackC.trackId, uri: trackC.uri });
 
     const res = await agentB
       .patch(`/rooms/${roomId}/music/queue/reorder`)
-      .send({ orderedTrackIds: [trackB.trackId, trackA.trackId] });
+      .send({ orderedTrackIds: [trackC.trackId, trackB.trackId] });
 
     expect(res.status).toBe(200);
 
     const queueRes = await agentA.get(`/rooms/${roomId}/music/queue`);
     expect(queueRes.body.currentTrack.trackId).toBe(trackA.trackId);
-    expect(queueRes.body.queue.map((t) => t.trackId)).toEqual([trackB.trackId]);
+    expect(queueRes.body.queue.map((t) => t.trackId)).toEqual([
+      trackC.trackId,
+      trackB.trackId,
+    ]);
   });
 
   it('broadcasts music:queue_updated to all connected clients', async () => {
@@ -606,14 +625,68 @@ describe('PATCH /rooms/:roomId/music/queue/reorder', () => {
     });
 
     await agent
+      .post(`/rooms/${roomId}/music/queue`)
+      .send({ trackId: trackC.trackId, uri: trackC.uri });
+
+    await agent
       .patch(`/rooms/${roomId}/music/queue/reorder`)
-      .send({ orderedTrackIds: [trackB.trackId, trackA.trackId] });
+      .send({ orderedTrackIds: [trackC.trackId, trackB.trackId] });
 
     const event = await reorderedPromise;
     expect(event).toBeDefined();
 
     forceClose(socketA);
     forceClose(socketB);
+  });
+
+  it('reorders the pending queue while playing from a playlist context', async () => {
+    spotify.getValidAccessToken.mockResolvedValue('access-token');
+    spotify.getTrack.mockImplementation(async (_token, trackId) =>
+      trackId === trackA.trackId ? trackA : trackB
+    );
+    spotify.getPlaylistFull.mockResolvedValue({
+      uri: 'spotify:playlist:pl-r',
+      name: 'Reorder Mix',
+      image: null,
+      owner: 'Tester',
+      tracks: [
+        {
+          trackId: 'ctx-1',
+          title: 'Ctx One',
+          artist: 'A',
+          albumImage: null,
+          uri: 'spotify:track:ctx-1',
+        },
+      ],
+    });
+
+    const { socket, agent, user, roomId } = await createRoomAndConnect(userA);
+    await linkSpotify(user._id);
+
+    await agent
+      .patch(`/rooms/${roomId}/music/playback`)
+      .send({ action: 'playlist', playlistId: 'pl-r' });
+
+    await agent
+      .post(`/rooms/${roomId}/music/queue`)
+      .send({ trackId: trackA.trackId, uri: trackA.uri });
+    await agent
+      .post(`/rooms/${roomId}/music/queue`)
+      .send({ trackId: trackB.trackId, uri: trackB.uri });
+
+    const res = await agent
+      .patch(`/rooms/${roomId}/music/queue/reorder`)
+      .send({ orderedTrackIds: [trackB.trackId, trackA.trackId] });
+    expect(res.status).toBe(200);
+
+    const queueRes = await agent.get(`/rooms/${roomId}/music/queue`);
+    expect(queueRes.body.currentTrack.trackId).toBe('ctx-1');
+    expect(queueRes.body.queue.map((t) => t.trackId)).toEqual([
+      trackB.trackId,
+      trackA.trackId,
+    ]);
+
+    forceClose(socket);
   });
 });
 

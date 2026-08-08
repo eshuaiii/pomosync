@@ -417,7 +417,7 @@ describe('PATCH /rooms/:roomId/host', () => {
     const room = roomsRes.body.rooms.find((r) => r._id === roomId);
     expect(room).toBeDefined();
     expect(room.isActive).toBe(true);
-    expect(room.activeParticipants).toBe(1);
+    expect(room.activeParticipants).toBe(0);
 
     const details = await agentB.get(`/rooms/${roomId}`);
     expect(details.status).toBe(200);
@@ -499,7 +499,7 @@ describe('POST /rooms/:roomId/leave (edge cases)', () => {
     const listRes = await agentB.get('/rooms');
     const room = listRes.body.rooms.find((r) => r._id === roomId);
     expect(room).toBeDefined();
-    expect(room.activeParticipants).toBe(1);
+    expect(room.activeParticipants).toBe(0);
   });
 });
 
@@ -634,9 +634,21 @@ describe('Room security: code expiry, reset, kick, rate limit', () => {
 
   it('lets the host kick a member, who loses access and gets room:kicked', async () => {
     const agentA = request.agent(app);
-    await agentA.post('/auth/signup').send(userA);
+    const signupA = await agentA.post('/auth/signup').send(userA);
+    const cookieA = signupA.headers['set-cookie'][0];
     const roomRes = await agentA.post('/rooms').send({ name: 'Kick' });
     const { code, _id: roomId } = roomRes.body.room;
+
+    // Host stays present so the host-presence invariant doesn't reassign
+    const socketA = ioClient(`http://localhost:${port}`, {
+      extraHeaders: { Cookie: cookieA },
+      query: { roomId },
+      transports: ['websocket'],
+    });
+    await new Promise((resolve, reject) => {
+      socketA.on('connect', resolve);
+      socketA.on('connect_error', reject);
+    });
 
     const agentB = request.agent(app);
     const signupB = await agentB.post('/auth/signup').send(userB);
@@ -678,6 +690,7 @@ describe('Room security: code expiry, reset, kick, rate limit', () => {
     );
     expect(nonHostKick.status).toBe(403);
 
+    forceClose(socketA);
     forceClose(socketB);
   });
 

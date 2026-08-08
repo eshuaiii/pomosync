@@ -2,7 +2,6 @@ import { useEffect } from "react";
 
 import { connectSocket } from "@/app/socket";
 import { useAppDispatch } from "@/app/store/hooks";
-import { notifyChatMessage } from "@/app/store/notificationsSlice";
 import type { ChatMessage } from "@/types/ChatMessage";
 import {
   clearMessages,
@@ -24,7 +23,6 @@ export function useChatSync(roomId: string | undefined) {
 
     const onMessage = (message: ChatMessage) => {
       dispatch(socketMessageReceived(message));
-      dispatch(notifyChatMessage(message));
     };
 
     socket.on("chat:message", onMessage);

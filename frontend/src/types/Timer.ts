@@ -10,10 +10,15 @@ export type TimerState = {
   remainingSeconds: number;
   isRunning: boolean;
   startedAt: string | null;
+  cycleCount: number;
+  longBreakInterval: number;
+  autoAdvance: boolean;
 };
 
 export type TimerConfigurePayload = {
   focusDurationSeconds?: number;
   breakDurationSeconds?: number;
   longBreakDurationSeconds?: number;
+  longBreakInterval?: number;
+  autoAdvance?: boolean;
 };

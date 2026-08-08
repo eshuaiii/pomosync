@@ -4,8 +4,6 @@ import QueueMusicIcon from "@mui/icons-material/QueueMusic";
 import SkipNextIcon from "@mui/icons-material/SkipNext";
 import PauseIcon from "@mui/icons-material/Pause";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import VolumeUpIcon from "@mui/icons-material/VolumeUp";
-import VolumeOffIcon from "@mui/icons-material/VolumeOff";
 import LibraryMusicIcon from "@mui/icons-material/LibraryMusic";
 import HeadsetIcon from "@mui/icons-material/Headset";
 import HeadsetOffIcon from "@mui/icons-material/HeadsetOff";
@@ -72,7 +70,6 @@ export default function SpotifyPlayer({
   const {
     isLinked,
     isReady,
-    isMuted,
     error,
     isConnecting,
     isCheckingLink,
@@ -83,7 +80,6 @@ export default function SpotifyPlayer({
     play,
     pause,
     skip,
-    handleToggleMute,
     dismissOauthMessage,
   } = useSpotifyPlayer(roomId);
 
@@ -301,7 +297,7 @@ export default function SpotifyPlayer({
   }
 
 if (variant === "docked") {
-    if (isFocusMode && isMuted) return null;
+    if (isFocusMode && isDeafened) return null;
     if (!isLinked || !isReady) return null;
 
     return (
@@ -349,28 +345,6 @@ if (variant === "docked") {
       <header className="spotify-player__header">
         <h2 className="spotify-player__title">Now Playing</h2>
         <div className="spotify-player__header-actions">
-          {isLinked && isReady && (
-            <Tooltip
-              title={
-                isDeafened
-                  ? "Undeafen to hear the room's music again"
-                  : "Deafen to stop room music on this device"
-              }
-            >
-              <IconButton
-                variant="tertiary"
-                onClick={handleToggleDeafen}
-                className={isDeafened ? "spotify-player__deafened" : ""}
-                aria-label={isDeafened ? "Undeafen" : "Deafen"}
-              >
-                {isDeafened ? (
-                  <HeadsetOffIcon fontSize="small" />
-                ) : (
-                  <HeadsetIcon fontSize="small" />
-                )}
-              </IconButton>
-            </Tooltip>
-          )}
           <IconButton
             variant="tertiary"
             onClick={closePanel}
@@ -471,23 +445,31 @@ if (variant === "docked") {
             </div>
 
             <div className="spotify-player__controls spotify-player__controls--secondary">
-              <button
-                type="button"
-                className={[
-                  "spotify-player__control",
-                  isMuted ? "spotify-player__control--muted" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                onClick={handleToggleMute}
-                aria-label={isMuted ? "Unmute" : "Mute"}
+              <Tooltip
+                title={
+                  isDeafened
+                    ? "Undeafen to hear the room's music again"
+                    : "Deafen to stop room music on this device"
+                }
               >
-                {isMuted ? (
-                  <VolumeOffIcon fontSize="inherit" />
-                ) : (
-                  <VolumeUpIcon fontSize="inherit" />
-                )}
-              </button>
+                <button
+                  type="button"
+                  className={[
+                    "spotify-player__control",
+                    isDeafened ? "spotify-player__deafened" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onClick={handleToggleDeafen}
+                  aria-label={isDeafened ? "Undeafen" : "Deafen"}
+                >
+                  {isDeafened ? (
+                    <HeadsetOffIcon fontSize="inherit" />
+                  ) : (
+                    <HeadsetIcon fontSize="inherit" />
+                  )}
+                </button>
+              </Tooltip>
               <button
                 type="button"
                 className={[

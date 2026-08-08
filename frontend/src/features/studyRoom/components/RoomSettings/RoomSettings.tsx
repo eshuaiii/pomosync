@@ -56,6 +56,10 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
   const [hostControlsTimer, setHostControlsTimer] = useState(
     storedHostControlsTimer
   );
+  const [longBreakInterval, setLongBreakInterval] = useState(
+    String(timer?.longBreakInterval ?? 4)
+  );
+  const [autoAdvance, setAutoAdvance] = useState(timer?.autoAdvance ?? true);
   const [endConfirm, setEndConfirm] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,12 +123,26 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
         durations.longBreakDurationSeconds = longBreakDurationSeconds;
       }
 
+      const timerSettings: typeof durations & {
+        longBreakInterval?: number;
+        autoAdvance?: boolean;
+      } = durations;
+      const parsedInterval = Number(longBreakInterval);
       if (
-        durations.focusDurationSeconds !== undefined ||
-        durations.breakDurationSeconds !== undefined ||
-        durations.longBreakDurationSeconds !== undefined
+        longBreakInterval.trim() !== "" &&
+        Number.isInteger(parsedInterval) &&
+        parsedInterval >= 1 &&
+        parsedInterval <= 8 &&
+        parsedInterval !== timer?.longBreakInterval
       ) {
-        await dispatch(setTimerDurations(durations)).unwrap();
+        timerSettings.longBreakInterval = parsedInterval;
+      }
+      if (autoAdvance !== (timer?.autoAdvance ?? true)) {
+        timerSettings.autoAdvance = autoAdvance;
+      }
+
+      if (Object.keys(timerSettings).length > 0) {
+        await dispatch(setTimerDurations(timerSettings)).unwrap();
       }
 
       onClose();
@@ -233,6 +251,33 @@ export default function RoomSettings({ onClose }: RoomSettingsProps) {
             disabled={!isHost}
             onChange={handleMinutesChange(setLongBreak)}
           />
+        </label>
+
+        <label className="room-settings__field">
+          <span className="room-settings__label">
+            Focus sessions before long break
+          </span>
+          <Input
+            className="room-settings__input--small"
+            type="number"
+            min={1}
+            max={8}
+            value={longBreakInterval}
+            disabled={!isHost}
+            onChange={(e) =>
+              setLongBreakInterval(e.target.value.replace(/\D/g, ""))
+            }
+          />
+        </label>
+
+        <label className="room-settings__toggle room-settings__field">
+          <input
+            type="checkbox"
+            checked={autoAdvance}
+            disabled={!isHost}
+            onChange={(e) => setAutoAdvance(e.target.checked)}
+          />
+          <span>Auto-start the next session</span>
         </label>
 
         <label className="room-settings__toggle room-settings__field">

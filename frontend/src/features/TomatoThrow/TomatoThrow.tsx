@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import "./TomatoThrow.css";
 
 const LAUNCH_SIDES = ["left", "right", "top-left", "top-right"] as const;
@@ -18,10 +18,10 @@ export default function TomatoThrow({
   targetY = 50,
 }: TomatoThrowProps) {
   const [phase, setPhase] = useState<Phase>("flying");
-  const launchSide = useRef<LaunchSide>(
-    LAUNCH_SIDES[Math.floor(Math.random() * LAUNCH_SIDES.length)]
+  const [launchSide] = useState<LaunchSide>(
+    () => LAUNCH_SIDES[Math.floor(Math.random() * LAUNCH_SIDES.length)]
   );
-  const spins = useRef(3 + Math.floor(Math.random() * 3));
+  const [spins] = useState(() => 3 + Math.floor(Math.random() * 3));
 
   useEffect(() => {
     const flightTimer = setTimeout(() => setPhase("splat"), 500);
@@ -51,8 +51,8 @@ export default function TomatoThrow({
     >
       {phase === "flying" && (
         <div
-          className={`tomato-throw__projectile tomato-throw__projectile--${launchSide.current}`}
-          style={{ "--spins": spins.current } as React.CSSProperties}
+          className={`tomato-throw__projectile tomato-throw__projectile--${launchSide}`}
+          style={{ "--spins": spins } as React.CSSProperties}
         >
           <TomatoSvg />
         </div>

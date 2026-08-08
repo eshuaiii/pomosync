@@ -232,40 +232,43 @@ async function removeTrack(roomId, trackId) {
   return toResponse(roomId);
 }
 
+// orderedTrackIds covers only the PENDING queue (what users see and drag);
+// the currently-playing track is managed server-side and stays first.
 async function reorder(roomId, orderedTrackIds) {
   await ensureLoaded(roomId);
   const state = roomQueues.get(roomId);
   if (!state) throw new Error('Queue state not found for room ' + roomId);
 
-  const existing = new Set(state.tracks.map((t) => t.trackId));
+  const current =
+    state.playingSource === 'queue' &&
+    state.currentIndex >= 0 &&
+    state.currentIndex < state.tracks.length
+      ? state.tracks[state.currentIndex]
+      : null;
+
+  const pending = state.tracks.filter((t) => t !== current);
+  const pendingIds = new Set(pending.map((t) => t.trackId));
   const incoming = new Set(orderedTrackIds);
 
   for (const id of orderedTrackIds) {
-    if (!existing.has(id)) {
+    if (!pendingIds.has(id)) {
       const err = new Error(`Track not found: ${id}`);
       err.code = 'INVALID_TRACK_ID';
       throw err;
     }
   }
-  if (incoming.size !== existing.size) {
+  if (incoming.size !== pendingIds.size) {
     const err = new Error(
-      'orderedTrackIds must include every track exactly once'
+      'orderedTrackIds must include every queued track exactly once'
     );
     err.code = 'INVALID_TRACK_ID';
     throw err;
   }
 
-  const currentTrackId =
-    state.currentIndex >= 0 ? state.tracks[state.currentIndex]?.trackId : null;
-
-  const trackMap = new Map(state.tracks.map((t) => [t.trackId, t]));
-  state.tracks = orderedTrackIds.map((id) => trackMap.get(id));
-
-  if (currentTrackId) {
-    state.currentIndex = state.tracks.findIndex(
-      (t) => t.trackId === currentTrackId
-    );
-  }
+  const trackMap = new Map(pending.map((t) => [t.trackId, t]));
+  const orderedPending = orderedTrackIds.map((id) => trackMap.get(id));
+  state.tracks = current ? [current, ...orderedPending] : orderedPending;
+  state.currentIndex = current ? 0 : -1;
 
   await persist(roomId);
   broadcast(roomId, 'music:queue_updated');

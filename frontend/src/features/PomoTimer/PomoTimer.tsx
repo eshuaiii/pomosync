@@ -27,7 +27,7 @@ import Loader from "@/shared/components/loader/SpinnerLoader";
 
 interface Props {
   focusMode: boolean;
-  setFocusMode: React.Dispatch<React.SetStateAction<boolean>>;
+  setFocusMode: (value: boolean) => void;
 }
 
 
@@ -83,6 +83,24 @@ export default function PomoTimer({focusMode, setFocusMode} : Props) {
     dispatch(switchTimerMode(mode));
   };
 
+
+  const cycleDots = timer ? (
+    <div
+      className="pomo__cycle"
+      title={`${Math.min(timer.cycleCount, timer.longBreakInterval)} of ${timer.longBreakInterval} focus sessions until the long break`}
+      aria-label={`${Math.min(timer.cycleCount, timer.longBreakInterval)} of ${timer.longBreakInterval} focus sessions completed`}
+    >
+      {Array.from({ length: timer.longBreakInterval }, (_, i) => (
+        <span
+          key={i}
+          className={`pomo__cycle-dot${
+            i < timer.cycleCount ? " pomo__cycle-dot--done" : ""
+          }`}
+        />
+      ))}
+    </div>
+  ) : null;
+
   if (!timer) {
     return (
       <div className="pomo pomo__loader">
@@ -129,6 +147,7 @@ export default function PomoTimer({focusMode, setFocusMode} : Props) {
           </Tooltip>
 
           <p className="pomo-focus__mode">{formatTimerMode(timer.mode)}</p>
+          {cycleDots}
 
           <div
             className={`pomo-focus__time${
@@ -205,6 +224,7 @@ export default function PomoTimer({focusMode, setFocusMode} : Props) {
           Long Break
         </button>
       </div>
+      {cycleDots}
       <div
         className={`pomo__time${timer.isRunning ? " pomo__time--running" : ""}`}
       >

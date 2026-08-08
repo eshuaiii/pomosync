@@ -1,4 +1,5 @@
 .user-task-list {
+  box-sizing: border-box;
   width: min(320px, 100%);
   min-height: 0;
   display: flex;

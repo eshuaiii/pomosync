@@ -19,7 +19,6 @@ type DropEdge = "before" | "after";
 export default function SpotifyQueue({ roomId }: Props) {
   const dispatch = useAppDispatch();
   const queue = useAppSelector((state) => state.music.queue);
-  const currentTrack = useAppSelector((state) => state.music.currentTrack);
   const participants = useAppSelector((state) => state.studyRoom.participants);
   const memberDirectory = useAppSelector(
     (state) => state.studyRoom.memberDirectory
@@ -75,11 +74,9 @@ export default function SpotifyQueue({ roomId }: Props) {
     next.splice(toIndex, 0, moved);
     setItems(next);
 
-    const orderedTrackIds = currentTrack
-      ? [currentTrack.trackId, ...next.map((t) => t.trackId)]
-      : next.map((t) => t.trackId);
-
-    dispatch(reorderQueue({ roomId, orderedTrackIds }));
+    dispatch(
+      reorderQueue({ roomId, orderedTrackIds: next.map((t) => t.trackId) })
+    );
   };
 
   const handleDragEnd = () => {

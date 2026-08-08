@@ -120,6 +120,8 @@ router.patch('/', requireTimerControl, async (req, res, next) => {
         focusDurationSeconds,
         breakDurationSeconds,
         longBreakDurationSeconds,
+        longBreakInterval: req.body.longBreakInterval,
+        autoAdvance: req.body.autoAdvance,
       });
       return res.json(state);
     }

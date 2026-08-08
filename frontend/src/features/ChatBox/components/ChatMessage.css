@@ -24,7 +24,7 @@
 }
 
 .message--own .message__text {
-    text-align: right;
+    text-align: left;
     background: var(--color-background);
     padding: 0.4rem 0.6rem;
     border-radius: 0.75rem;

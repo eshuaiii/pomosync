@@ -69,8 +69,7 @@ export default function TaskBoard() {
             </span>
           )}
         </div>
-        {/* If more than 4 participants, then we can use the grid styling?*/}
-        <div className={`other-participants ${participantBoards.length - 1 > 3 ? "other-participants__grid" : "other-participants__flex"}`}> 
+        <div className="other-participants">
           {participantBoards.length === 0 ? <p className="no-participants-message">No other participants</p> : participantBoards.map((userTaskList) => (
             <UserTaskList
               key={userTaskList.userId}

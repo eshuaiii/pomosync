@@ -9,12 +9,14 @@ type PomoTimerState = {
   timer: TimerState | null;
   timerExpired: boolean;
   loadStatus: "idle" | "loading" | "error";
+  focusMode: boolean;
 };
 
 const initialState: PomoTimerState = {
   timer: null,
   timerExpired: false,
   loadStatus: "idle",
+  focusMode: false,
 };
 
 export const loadTimer = createAppThunk(
@@ -71,6 +73,9 @@ const pomoTimerSlice = createSlice({
   name: "pomoTimer",
   initialState,
   reducers: {
+    setFocusMode(state, action: PayloadAction<boolean>) {
+      state.focusMode = action.payload;
+    },
     clearTimerExpired(state) {
       state.timerExpired = false;
     },
@@ -122,6 +127,7 @@ const pomoTimerSlice = createSlice({
 });
 
 export const {
+  setFocusMode,
   clearTimerExpired,
   socketTimerState,
   socketTimerExpired,

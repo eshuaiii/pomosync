@@ -123,6 +123,9 @@ describe('GET /rooms/:roomId/timer', () => {
       longBreakDurationSeconds: LONG_BREAK_DURATION_SECONDS,
       remainingSeconds: FOCUS_DURATION_SECONDS,
       isRunning: false,
+      cycleCount: 0,
+      longBreakInterval: 4,
+      autoAdvance: true,
       startedAt: null,
     });
   });
@@ -547,14 +550,96 @@ describe('Timer WebSocket broadcasts', () => {
     await timerService.ensureLoaded(roomId);
 
     const event = await expiredPromise;
-    expect(event.remainingSeconds).toBe(FOCUS_DURATION_SECONDS);
-    expect(event.isRunning).toBe(false);
-    expect(event.mode).toBe('focus');
-    const getRes = await agent.get(`/rooms/${roomId}/timer`);
-    expect(getRes.body.remainingSeconds).toBe(FOCUS_DURATION_SECONDS);
-    expect(getRes.body.isRunning).toBe(false);
+    expect(event.mode).toBe('break');
+    expect(event.remainingSeconds).toBe(BREAK_DURATION_SECONDS);
+    expect(event.isRunning).toBe(true);
+    expect(event.cycleCount).toBe(1);
 
     forceClose(socketA);
+  });
+
+  it('advances through the full pomodoro cycle with a long break', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+    await agent.patch(`/rooms/${roomId}/timer`).send({
+      action: 'configure',
+      longBreakInterval: 2,
+    });
+
+    const forceExpire = async () => {
+      await TimerState.findOneAndUpdate(
+        { roomId },
+        {
+          remainingSeconds: 1,
+          isRunning: true,
+          startedAt: new Date(Date.now() - 2000),
+        }
+      );
+      timerService.unload(roomId);
+      await timerService.ensureLoaded(roomId);
+    };
+
+    await agent
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    await forceExpire();
+    let res = await agent.get(`/rooms/${roomId}/timer`);
+    expect(res.body.mode).toBe('break');
+    expect(res.body.cycleCount).toBe(1);
+    expect(res.body.isRunning).toBe(true);
+
+    await forceExpire();
+    res = await agent.get(`/rooms/${roomId}/timer`);
+    expect(res.body.mode).toBe('focus');
+    expect(res.body.cycleCount).toBe(1);
+
+    await forceExpire();
+    res = await agent.get(`/rooms/${roomId}/timer`);
+    expect(res.body.mode).toBe('longBreak');
+    expect(res.body.cycleCount).toBe(2);
+
+    await forceExpire();
+    res = await agent.get(`/rooms/${roomId}/timer`);
+    expect(res.body.mode).toBe('focus');
+    expect(res.body.cycleCount).toBe(0);
+  });
+
+  it('pauses at the next session when autoAdvance is off', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+    await agent.patch(`/rooms/${roomId}/timer`).send({
+      action: 'configure',
+      autoAdvance: false,
+    });
+
+    await agent
+      .patch(`/rooms/${roomId}/timer`)
+      .send({ action: 'start', mode: 'focus' });
+
+    await TimerState.findOneAndUpdate(
+      { roomId },
+      {
+        remainingSeconds: 1,
+        isRunning: true,
+        startedAt: new Date(Date.now() - 2000),
+      }
+    );
+    timerService.unload(roomId);
+    await timerService.ensureLoaded(roomId);
+
+    const res = await agent.get(`/rooms/${roomId}/timer`);
+    expect(res.body.mode).toBe('break');
+    expect(res.body.isRunning).toBe(false);
+    expect(res.body.remainingSeconds).toBe(BREAK_DURATION_SECONDS);
+  });
+
+  it('rejects an invalid longBreakInterval', async () => {
+    const { agent, roomId } = await createRoomAsUser(app, userA);
+    const res = await agent.patch(`/rooms/${roomId}/timer`).send({
+      action: 'configure',
+      longBreakInterval: 0,
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_CYCLE');
   });
 });
 

@@ -287,3 +287,26 @@
     color: var(--color-text-muted);
     font-style: italic;
 }
+
+.pomo__cycle {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.pomo__cycle-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-warm);
+  background: transparent;
+}
+
+.pomo__cycle-dot--done {
+  background: var(--color-warm);
+}
+
+.pomo-focus .pomo__cycle {
+  margin: 0.25rem 0 0.5rem;
+}

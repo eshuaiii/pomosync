@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { connectSocket } from "@/app/socket";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { notify } from "@/app/store/notificationsSlice";
+import { playChime } from "@/shared/utils/chime";
 import { selectRoomId } from "@/shared/utils/apiUtils";
 import type { TimerState } from "@/types/Timer";
 import {
@@ -30,7 +31,9 @@ export function usePomoTimerSync() {
     const onTimer = (state: TimerState) => dispatch(socketTimerState(state));
     const onExpired = (state: TimerState) => {
       dispatch(socketTimerExpired(state));
-      dispatch(notify("timerComplete", "Timer finished. Nice work!"));
+      if (dispatch(notify("timerComplete", "Timer finished. Nice work!"))) {
+        playChime();
+      }
     };
 
     socket.on("timer:update", onTimer);

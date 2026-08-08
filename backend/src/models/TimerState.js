@@ -37,6 +37,9 @@ const timerStateSchema = new mongoose.Schema(
       min: MIN_DURATION_SECONDS,
       max: MAX_DURATION_SECONDS,
     },
+    cycleCount: { type: Number, default: 0 },
+    longBreakInterval: { type: Number, default: 4 },
+    autoAdvance: { type: Boolean, default: true },
     remainingSeconds: {
       type: Number,
       default: FOCUS_DURATION_SECONDS,
