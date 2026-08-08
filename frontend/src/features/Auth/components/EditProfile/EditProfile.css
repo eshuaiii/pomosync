@@ -45,6 +45,23 @@
     margin-bottom: 1.75rem;
 }
 
+.edit-profile__avatar-image {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.edit-profile__avatar-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.edit-profile__photo-remove {
+    color: #c0392b;
+}
+
 .edit-profile__field {
     display: block;
     margin-bottom: 1.1rem;

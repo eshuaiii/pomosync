@@ -17,11 +17,17 @@ export async function apiFetch<T>(
   options: RequestInit = {}
 ): Promise<T> {
   let response: Response;
+  // For FormData bodies the browser must set Content-Type itself so the
+  // multipart boundary is included.
+  const defaultHeaders: Record<string, string> =
+    options.body instanceof FormData
+      ? {}
+      : { "Content-Type": "application/json" };
   try {
     response = await fetch(`${BASE_API_URL}${path}`, {
       credentials: "include",
       ...options,
-      headers: { "Content-Type": "application/json", ...options.headers },
+      headers: { ...defaultHeaders, ...options.headers },
     });
   } catch {
     throw new ApiError(
