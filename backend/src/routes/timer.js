@@ -33,7 +33,6 @@ async function requireTimerControl(req, res, next) {
   }
 }
 
-// GET /rooms/:roomId/timer
 // Initial sync on reconnect — not for polling
 router.get('/', async (req, res, next) => {
   try {
@@ -44,7 +43,6 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// PATCH /rooms/:roomId/timer
 router.patch('/', requireTimerControl, async (req, res, next) => {
   try {
     const {

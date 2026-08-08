@@ -13,9 +13,6 @@ interface Props {
 
 type DropEdge = "before" | "after";
 
-/**
- * Queue component
- */
 export default function SpotifyQueue({ roomId }: Props) {
   const dispatch = useAppDispatch();
   const queue = useAppSelector((state) => state.music.queue);
@@ -28,7 +25,7 @@ export default function SpotifyQueue({ roomId }: Props) {
   const [items, setItems] = useState<Track[]>(queue);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
-  const [dropEdge, setDropEdge] = useState<DropEdge>("before"); // this is needed in the edge case (haha) when a user drags to the bottom or top of the list
+  const [dropEdge, setDropEdge] = useState<DropEdge>("before");
 
   const [prevQueue, setPrevQueue] = useState<Track[]>(queue);
   if (prevQueue !== queue) {

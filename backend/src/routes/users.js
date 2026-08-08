@@ -80,7 +80,6 @@ function publicUser(user) {
   };
 }
 
-// GET /users/:userId
 router.get('/:userId', async (req, res) => {
   try {
     const user = await User.findById(req.params.userId);
@@ -126,7 +125,6 @@ router.get('/:userId', async (req, res) => {
   }
 });
 
-// PATCH /users/:userId
 router.patch('/:userId', async (req, res, next) => {
   try {
     if (req.params.userId !== req.user._id.toString()) {
@@ -211,7 +209,6 @@ router.patch('/:userId', async (req, res, next) => {
   }
 });
 
-// POST /users/:userId/photo
 // Accepts a multipart image upload, normalizes it to a small square WebP, and
 // stores the bytes in MongoDB. profilePhoto is set to the serving URL so every
 // existing <img src={profilePhoto}> consumer works unchanged.
@@ -268,7 +265,6 @@ router.post('/:userId/photo', acceptPhotoUpload, async (req, res, next) => {
   }
 });
 
-// GET /users/:userId/photo
 router.get('/:userId/photo', async (req, res, next) => {
   try {
     const photo = await UserPhoto.findOne({ userId: req.params.userId });
@@ -287,7 +283,6 @@ router.get('/:userId/photo', async (req, res, next) => {
   }
 });
 
-// DELETE /users/:userId/photo
 router.delete('/:userId/photo', async (req, res, next) => {
   try {
     if (req.params.userId !== req.user._id.toString()) {
@@ -312,8 +307,6 @@ router.delete('/:userId/photo', async (req, res, next) => {
   }
 });
 
-// PATCH /users/:userId/password
-// Change password; requires the current password for verification.
 router.patch('/:userId/password', async (req, res, next) => {
   try {
     if (req.params.userId !== req.user._id.toString()) {
@@ -371,8 +364,6 @@ router.patch('/:userId/password', async (req, res, next) => {
   }
 });
 
-// DELETE /users/:userId
-// Deletes the account and cascade-cleans all data owned by or scoped to the user.
 router.delete('/:userId', async (req, res, next) => {
   try {
     if (req.params.userId !== req.user._id.toString()) {
@@ -418,7 +409,6 @@ router.delete('/:userId', async (req, res, next) => {
 
     await User.findByIdAndDelete(userId);
 
-    // End the session now that the account no longer exists.
     req.logout((err) => {
       if (err) return next(err);
       req.session.destroy((destroyErr) => {

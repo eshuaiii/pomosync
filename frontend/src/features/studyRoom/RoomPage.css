@@ -123,7 +123,6 @@
   transform: rotate(180deg);
 }
 
-/* Add responsiveness */
 .room-page__reconnecting {
   position: fixed;
   bottom: 1rem;

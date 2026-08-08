@@ -14,7 +14,6 @@ function isConfigured() {
   );
 }
 
-// GET /spotify/login
 router.get('/login', (req, res) => {
   if (!isConfigured()) {
     return res.status(500).json({
@@ -31,7 +30,6 @@ router.get('/login', (req, res) => {
   res.json({ redirectUrl: url });
 });
 
-// GET /spotify/callback?code=AUTH_CODE
 router.get('/callback', async (req, res, next) => {
   try {
     const { code, error, state } = req.query;
@@ -78,7 +76,6 @@ router.get('/callback', async (req, res, next) => {
   }
 });
 
-// POST /spotify/refresh
 router.post('/refresh', async (req, res, next) => {
   try {
     if (!req.user.spotifyRefreshToken) {
@@ -107,7 +104,6 @@ router.post('/refresh', async (req, res, next) => {
   }
 });
 
-// GET /spotify/search?q=SEARCH_TERM
 router.get('/search', async (req, res, next) => {
   try {
     const { q } = req.query;
@@ -140,7 +136,6 @@ router.get('/search', async (req, res, next) => {
   }
 });
 
-// GET /spotify/playlists?q=SEARCH_TERM
 router.get('/playlists', async (req, res, next) => {
   try {
     const { q } = req.query;

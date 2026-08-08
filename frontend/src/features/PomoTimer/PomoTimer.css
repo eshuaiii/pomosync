@@ -150,7 +150,6 @@
     }
 }
 
-/* Likely Change to not Use Calculations in the Future */
 @media (max-width: 600px) {
     .pomo {
         width: calc(100vw - 2rem);

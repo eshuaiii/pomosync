@@ -2,7 +2,6 @@ const passport = require('passport');
 const LocalStrategy = require('passport-local').Strategy;
 const User = require('../models/User');
 
-// login via email
 passport.use(
   new LocalStrategy(
     { usernameField: 'email', passwordField: 'password' },

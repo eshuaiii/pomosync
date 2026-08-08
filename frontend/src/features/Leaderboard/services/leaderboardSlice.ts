@@ -5,7 +5,7 @@ import { getLeaderboard } from "./leaderboardApi";
 
 interface LeaderboardState {
   entries: LeaderboardEntry[];
-  status: "idle" | "loading" | "succeeded" | "failed"; // so we can action on depending on the status
+  status: "idle" | "loading" | "succeeded" | "failed";
 }
 
 const initialState: LeaderboardState = {

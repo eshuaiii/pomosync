@@ -137,7 +137,7 @@ export default function UserTaskList({
 
       {tasks.length > 0 ? (
         <div className="user-task-list__task-list">
-          {[...tasks] // copy before sorting
+          {[...tasks]
           .sort(
             (a, b) =>
               STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||

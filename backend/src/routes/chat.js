@@ -28,8 +28,6 @@ function serializeMessage(doc, author) {
   };
 }
 
-// POST /rooms/:roomId/messages
-// sends a chat message; broadcasts chat:message to everyone in the room
 router.post('/', async (req, res, next) => {
   try {
     const { body } = req.body;
@@ -72,8 +70,6 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// GET /rooms/:roomId/messages
-// recent chat history for the room, in chronological order
 router.get('/', async (req, res, next) => {
   try {
     const docs = await ChatMessage.find({ roomId: req.params.roomId })

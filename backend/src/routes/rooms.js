@@ -26,8 +26,6 @@ router.use('/:roomId/tasks', taskRoutes);
 router.use('/:roomId/audio', audioRoutes);
 router.use('/:roomId/messages', chatRoutes);
 
-// POST /rooms
-// creates a new room, creator becomes host and first member
 router.post('/', async (req, res, next) => {
   try {
     const { name } = req.body;
@@ -53,8 +51,6 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// POST /rooms/join
-// join room via code. If already a member, just returns the room
 router.post('/join', rateLimit(), async (req, res, next) => {
   try {
     const { code } = req.body;
@@ -125,8 +121,6 @@ router.post('/join', rateLimit(), async (req, res, next) => {
   }
 });
 
-// POST /rooms/:roomId/code
-// Rotate the join code immediately (host only)
 router.post('/:roomId/code', requireRoomHost, async (req, res, next) => {
   try {
     const room = await Room.rotateCode(req.params.roomId);
@@ -150,8 +144,6 @@ router.post('/:roomId/code', requireRoomHost, async (req, res, next) => {
   }
 });
 
-// DELETE /rooms/:roomId/members/:userId
-// Remove a member from the room (host only)
 router.delete('/:roomId/members/:userId', requireRoomHost, async (req, res, next) => {
   try {
     if (String(req.user._id) === req.params.userId) {
@@ -199,8 +191,6 @@ router.delete('/:roomId/members/:userId', requireRoomHost, async (req, res, next
   }
 });
 
-// PATCH /rooms/:roomId
-// Update room settings (host only)
 router.patch('/:roomId', requireRoomHost, async (req, res, next) => {
   try {
     const { name, settings } = req.body;
@@ -232,9 +222,6 @@ router.patch('/:roomId', requireRoomHost, async (req, res, next) => {
   }
 });
 
-// POST /rooms/:roomId/leave
-// Leave room (host can leave, but must transfer host or close room)
-// If last member, room becomes inactive
 router.post('/:roomId/leave', requireRoomMember, async (req, res, next) => {
   try {
     const otherActiveMember = await RoomMember.findOne({
@@ -268,8 +255,6 @@ router.post('/:roomId/leave', requireRoomMember, async (req, res, next) => {
   }
 });
 
-// DELETE /rooms/:roomId
-// Permanently delete a room (host only)
 router.delete('/:roomId', requireRoomHost, async (req, res, next) => {
   try {
     await Promise.all([
@@ -295,8 +280,6 @@ router.delete('/:roomId', requireRoomHost, async (req, res, next) => {
   }
 });
 
-// PATCH /rooms/:roomId/host
-// Transfer host to another member (host only)
 router.patch('/:roomId/host', requireRoomHost, async (req, res, next) => {
   try {
     const { newHostId } = req.body;
@@ -346,8 +329,6 @@ router.patch('/:roomId/host', requireRoomHost, async (req, res, next) => {
   }
 });
 
-// GET /rooms
-// returns all rooms the user is a member of
 router.get('/', async (req, res, next) => {
   try {
     const memberships = await RoomMember.find({ userId: req.user._id })
@@ -372,8 +353,6 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// GET /rooms/:roomId
-// room details, online participants, and timer state
 router.get('/:roomId', requireRoomMember, async (req, res, next) => {
   try {
     let room = await Room.findById(req.params.roomId).populate(

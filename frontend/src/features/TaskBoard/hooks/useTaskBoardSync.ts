@@ -13,7 +13,6 @@ import {
 } from "../services/TaskBoardSlice";
 import type { Task } from "@/types/Task";
 
-// Loads initial task state and subscribes to task/presence socket events.
 export function useTaskBoardSync() {
   const dispatch = useAppDispatch();
   const roomId = useAppSelector(selectRoomId);

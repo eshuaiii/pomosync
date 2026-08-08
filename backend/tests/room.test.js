@@ -114,7 +114,6 @@ describe('POST /rooms/join', () => {
   it('allows a user to join a room via code', async () => {
     const { roomId } = await createRoomAsUser(app, userA);
 
-    // Get the room code
     const agentA = request.agent(app);
     await agentA
       .post('/auth/signup')
@@ -371,7 +370,6 @@ describe('PATCH /rooms/:roomId/host', () => {
 
     expect(res.status).toBe(200);
 
-    // verify new host
     const details = await agentA.get(`/rooms/${roomId}`);
     const newHost = details.body.members.find((m) => m._id === userBId);
     expect(newHost.role).toBe('host');
@@ -386,7 +384,6 @@ describe('PATCH /rooms/:roomId/host', () => {
     const signupB = await agentB.post('/auth/signup').send(userB);
     await agentB.post('/rooms/join').send({ code });
 
-    // agentA's userId
     const meRes = await agentA.get('/auth/me');
     const res = await agentB
       .patch(`/rooms/${roomId}/host`)

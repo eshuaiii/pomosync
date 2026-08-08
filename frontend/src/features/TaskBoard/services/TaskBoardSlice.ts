@@ -31,7 +31,6 @@ const initialState: TaskState = {
   error: null,
 };
 
-// Thunks
 export const loadTasks = createAppThunk(
   "tasks/loadTasks",
   async (_, { getState }) => {

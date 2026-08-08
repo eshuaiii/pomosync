@@ -12,7 +12,6 @@ const {
 
 let io = null;
 
-// per-room in-memory state
 // Map<roomId, { mode, focusDurationSeconds, breakDurationSeconds, longBreakDurationSeconds, remainingSeconds, isRunning, startedAt }>
 const roomStates = new Map();
 
@@ -99,7 +98,7 @@ function broadcast(roomId, event) {
 
 function startTickLoop(roomId) {
   if (tickIntervals.has(roomId)) {
-    return; // already running
+    return;
   }
   const interval = setInterval(() => {
     onTick(roomId).catch((err) =>

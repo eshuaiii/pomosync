@@ -13,7 +13,6 @@ import {
   socketTimerState,
 } from "../services/PomoTimerSlice";
 
-// Loads initial timer state and subscribes to timer socket events.
 export function usePomoTimerSync() {
   const dispatch = useAppDispatch();
   const roomId = useAppSelector(selectRoomId);

@@ -47,8 +47,6 @@
 }
 
 
-/* Header */
-
 .spotify-player__header {
   display: flex;
   align-items: center;
@@ -69,7 +67,6 @@
   color: var(--spotify-text);
 }
 
-/* Status / connect / errors */
 
 .spotify-player__setup {
   display: flex;
@@ -331,7 +328,6 @@
   font-size: var(--font-sm);
 }
 
-/* Song rows */
 
 .spotify-song-card {
   display: flex;

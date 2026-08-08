@@ -2,7 +2,7 @@ const MusicQueue = require('../models/MusicQueue');
 
 let io = null;
 
-// per-room in-memory state
+// Map<roomId, queue state> (see ensureLoaded for the shape)
 const roomQueues = new Map();
 
 function setIo(ioInstance) {

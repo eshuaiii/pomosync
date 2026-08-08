@@ -14,7 +14,6 @@ type UserWithStatsResponse = {
   points: number;
 };
 
-// here we normalize id to _id
 function normalizeUserWithStats(raw: UserWithStatsResponse): UserWithStats {
   const { id, ...rest } = raw;
   return { _id: id, ...rest };

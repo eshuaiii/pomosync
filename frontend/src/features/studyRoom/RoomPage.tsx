@@ -46,7 +46,6 @@ export default function RoomPage() {
   const roomName = useAppSelector((state) => state.studyRoom.roomName);
  const focusMode = useAppSelector((state) => state.pomoTimer.focusMode);
  const setFocusMode = (value: boolean) => dispatch(setFocusModeAction(value));
-  // Hooks must run before any conditional return
   useStudyRoomSync(roomId);
 
   useEffect(() => {

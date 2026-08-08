@@ -54,13 +54,11 @@
 }
 
 
-/* muted state */
 .call-controls__button:first-child:hover {
   color: var(--color-accent-primary);
 }
 
 
-/* leave call */
 .call-controls__leave-call {
   color: #dc2626;
 }

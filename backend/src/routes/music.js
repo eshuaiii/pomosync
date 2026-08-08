@@ -10,7 +10,6 @@ const router = express.Router({ mergeParams: true });
 router.use(requireAuth);
 router.use(requireRoomMember);
 
-// GET /rooms/:roomId/music/queue
 router.get('/queue', async (req, res, next) => {
   try {
     if (getActiveUserIds(req.params.roomId).length === 0) {
@@ -23,7 +22,6 @@ router.get('/queue', async (req, res, next) => {
   }
 });
 
-// POST /rooms/:roomId/music/queue
 router.post('/queue', async (req, res, next) => {
   try {
     const { trackId, uri } = req.body;
@@ -59,7 +57,6 @@ router.post('/queue', async (req, res, next) => {
   }
 });
 
-// DELETE /rooms/:roomId/music/queue/:trackId
 router.delete('/queue/:trackId', async (req, res, next) => {
   try {
     const queue = await musicService.removeTrack(
@@ -77,7 +74,6 @@ router.delete('/queue/:trackId', async (req, res, next) => {
   }
 });
 
-// PATCH /rooms/:roomId/music/queue/reorder
 router.patch('/queue/reorder', async (req, res, next) => {
   try {
     const { orderedTrackIds } = req.body;
@@ -106,7 +102,6 @@ router.patch('/queue/reorder', async (req, res, next) => {
   }
 });
 
-// PATCH /rooms/:roomId/music/playback
 router.patch('/playback', async (req, res, next) => {
   try {
     const { action } = req.body;

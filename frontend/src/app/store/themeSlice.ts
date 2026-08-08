@@ -47,7 +47,7 @@ function loadTheme(): ThemeName {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (isThemeName(stored)) theme = stored;
   } catch {
-    // fall back to default
+    // localStorage unavailable; use the default theme
   }
   applyTheme(theme);
   return theme;

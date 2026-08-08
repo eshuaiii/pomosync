@@ -1,6 +1,4 @@
-// track users with active socket connection per room
 // Map<roomId, Map<userId, Set<socketId>>>
-
 const activeRooms = new Map();
 
 // returns true if this is the first connection in this room

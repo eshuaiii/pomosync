@@ -13,10 +13,6 @@ import ThemePicker from "@/shared/components/ThemePicker/ThemePicker";
 
 import "./AvatarMenu.css";
 
-/**
- * Avatar dropdown for profile and logging out, can be reused on all pages.
- * "Edit Profile" opens the EditProfile modal.
- */
 export default function AvatarMenu() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();

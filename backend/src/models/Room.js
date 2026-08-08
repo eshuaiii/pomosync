@@ -28,7 +28,7 @@ const roomSchema = new mongoose.Schema(
 );
 
 roomSchema.statics.generateCode = function () {
-  return crypto.randomBytes(4).toString('hex').toUpperCase(); // 8-character alphanumeric code
+  return crypto.randomBytes(4).toString('hex').toUpperCase();
 };
 
 // Rotates to a fresh unique code. With onlyIfExpired, the conditional update
@@ -57,7 +57,6 @@ roomSchema.statics.rotateCode = async function (roomId, onlyIfExpired = false) {
   throw new Error('Failed to generate unique room code');
 };
 
-// ensures code is unique
 roomSchema.statics.createWithCode = async function (data) {
   let attempts = 0;
   while (attempts < 5) {

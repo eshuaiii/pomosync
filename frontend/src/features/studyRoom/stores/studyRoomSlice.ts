@@ -54,7 +54,6 @@ export const fetchRooms = createAppThunk("studyRoom/fetchRooms", () =>
   listRooms()
 );
 
-// HomePage uses this, then navigates to /room/:roomId.
 export const joinStudyRoom = createAppThunk(
   "studyRoom/joinStudyRoom",
   (code: string) => joinRoom(code),

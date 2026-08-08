@@ -18,9 +18,8 @@ import {
 } from "../stores/studyRoomSlice";
 import type { Participant, Settings } from "@/types/Room";
 
-// Loads initial room state and subscribes to presence socket events.
-// This hook is the sole owner of the socket connection: other feature hooks
-// (chat, timer, task board) only add/remove their own event listeners.
+// Sole owner of the socket connection: other feature hooks (chat, timer,
+// task board) only add/remove their own event listeners.
 export function useStudyRoomSync(roomId: string | undefined) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();

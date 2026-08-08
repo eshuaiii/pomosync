@@ -106,7 +106,6 @@ export default function SpotifyPlayer({
     return () => window.clearTimeout(id);
   }, [oauthMessage, dismissOauthMessage]);
 
-  // Click outside → collapse to compact
   useEffect(() => {
     if (!isOpen || !isExpanded) return;
 
@@ -236,7 +235,7 @@ export default function SpotifyPlayer({
 
     searchDebounceRef.current = window.setTimeout(() => {
       handleSearch();
-    }, 500); // 0.5s
+    }, 500);
 
     return () => {
       if (searchDebounceRef.current) {

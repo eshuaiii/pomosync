@@ -5,7 +5,6 @@ import Skeleton from "@/shared/components/skeleton/Skeleton";
 import InitialsAvatar from "@/shared/components/InitialsAvatar/InitialsAvatar";
 import "./LeaderboardCard.css";
 
-/** How many rows to show on the home card — easy to change later. */
 export const LEADERBOARD_TOP_N = 5;
 
 export default function LeaderboardCard() {
