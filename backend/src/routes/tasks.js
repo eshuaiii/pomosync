@@ -10,9 +10,6 @@ const router = express.Router({ mergeParams: true }); // mergeParams to access :
 router.use(requireAuth);
 router.use(requireRoomMember);
 
-// POST /rooms/:roomId/tasks
-// creates a task, auto-assigned to the current user
-// broadcasts task:created to the room
 router.post('/', async (req, res, next) => {
   try {
     const { title, description, priority } = req.body;
@@ -56,9 +53,6 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// GET /rooms/:roomId/tasks
-// returns active users and their tasks, grouped by user
-// includes empty-state for users without tasks
 router.get('/', async (req, res, next) => {
   try {
     const { roomId } = req.params;
@@ -99,8 +93,6 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// PATCH /rooms/:roomId/tasks/:taskId
-// updates a task, only if it belongs to the current user
 router.patch('/:taskId', async (req, res, next) => {
   try {
     const { title, description, status, isCurrent, priority } = req.body;
@@ -133,6 +125,18 @@ router.patch('/:taskId', async (req, res, next) => {
     if (status !== undefined) task.status = status;
     if (isCurrent !== undefined) task.isCurrent = isCurrent;
     if (priority !== undefined) task.priority = priority;
+    if (task.status === 'completed') task.isCurrent = false;
+
+    if (isCurrent === true) {
+      await Task.updateMany(
+        {
+          roomId: req.params.roomId,
+          userId: req.user._id,
+          _id: { $ne: task._id },
+        },
+        { isCurrent: false }
+      );
+    }
 
     await task.save();
 
@@ -157,8 +161,6 @@ router.patch('/:taskId', async (req, res, next) => {
   }
 });
 
-// DELETE /rooms/:roomId/tasks/:taskId
-// deletes a task, only if it belongs to the current user
 router.delete('/:taskId', async (req, res, next) => {
   try {
     const task = await Task.findOne({

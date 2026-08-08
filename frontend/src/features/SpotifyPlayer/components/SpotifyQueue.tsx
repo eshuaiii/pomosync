@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent } from "react";
+import { useState, type DragEvent } from "react";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import {
   removeFromQueue,
@@ -13,26 +13,28 @@ interface Props {
 
 type DropEdge = "before" | "after";
 
-/**
- * Queue component
- */
 export default function SpotifyQueue({ roomId }: Props) {
   const dispatch = useAppDispatch();
   const queue = useAppSelector((state) => state.music.queue);
-  const currentTrack = useAppSelector((state) => state.music.currentTrack);
   const participants = useAppSelector((state) => state.studyRoom.participants);
+  const memberDirectory = useAppSelector(
+    (state) => state.studyRoom.memberDirectory
+  );
 
   // NOTE: we keep a local items state so that we can first show the user's change while requesting the server to update the queue.
   const [items, setItems] = useState<Track[]>(queue);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
-  const [dropEdge, setDropEdge] = useState<DropEdge>("before"); // this is needed in the edge case (haha) when a user drags to the bottom or top of the list
+  const [dropEdge, setDropEdge] = useState<DropEdge>("before");
 
-  useEffect(() => {
+  const [prevQueue, setPrevQueue] = useState<Track[]>(queue);
+  if (prevQueue !== queue) {
+    setPrevQueue(queue);
     setItems(queue);
-  }, [queue]);
+  }
 
   const participantById = (userId?: string) =>
+    (userId ? memberDirectory[userId] : undefined) ??
     participants.find((p) => p.userId === userId);
 
   const handleDragStart = (index: number) => (e: DragEvent) => {
@@ -69,11 +71,9 @@ export default function SpotifyQueue({ roomId }: Props) {
     next.splice(toIndex, 0, moved);
     setItems(next);
 
-    const orderedTrackIds = currentTrack
-      ? [currentTrack.trackId, ...next.map((t) => t.trackId)]
-      : next.map((t) => t.trackId);
-
-    dispatch(reorderQueue({ roomId, orderedTrackIds }));
+    dispatch(
+      reorderQueue({ roomId, orderedTrackIds: next.map((t) => t.trackId) })
+    );
   };
 
   const handleDragEnd = () => {

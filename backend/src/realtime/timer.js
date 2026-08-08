@@ -12,7 +12,6 @@ const {
 
 let io = null;
 
-// per-room in-memory state
 // Map<roomId, { mode, focusDurationSeconds, breakDurationSeconds, longBreakDurationSeconds, remainingSeconds, isRunning, startedAt }>
 const roomStates = new Map();
 
@@ -34,6 +33,7 @@ function normalizeDuration(value) {
       `Duration must be an integer between ${MIN_DURATION_SECONDS} and ${MAX_DURATION_SECONDS} seconds`
     );
     err.code = 'INVALID_DURATION';
+    err.status = 400;
     throw err;
   }
   return seconds;
@@ -64,6 +64,9 @@ function toResponse(roomId) {
     remainingSeconds: computeLiveRemaining(state),
     isRunning: state.isRunning,
     startedAt: state.startedAt ? state.startedAt.toISOString() : null,
+    cycleCount: state.cycleCount,
+    longBreakInterval: state.longBreakInterval,
+    autoAdvance: state.autoAdvance,
   };
 }
 
@@ -80,6 +83,9 @@ async function persist(roomId) {
       remainingSeconds: state.remainingSeconds,
       isRunning: state.isRunning,
       startedAt: state.startedAt,
+      cycleCount: state.cycleCount,
+      longBreakInterval: state.longBreakInterval,
+      autoAdvance: state.autoAdvance,
     }
   );
 }
@@ -92,7 +98,7 @@ function broadcast(roomId, event) {
 
 function startTickLoop(roomId) {
   if (tickIntervals.has(roomId)) {
-    return; // already running
+    return;
   }
   const interval = setInterval(() => {
     onTick(roomId).catch((err) =>
@@ -143,10 +149,28 @@ async function expire(roomId) {
     }
   }
   
-  state.remainingSeconds = 0;
-  state.isRunning = false;
-  state.startedAt = null;
-  stopTickLoop(roomId);
+  if (state.mode === 'focus') {
+    state.cycleCount += 1;
+    state.mode =
+      state.cycleCount % state.longBreakInterval === 0 ? 'longBreak' : 'break';
+  } else {
+    if (state.mode === 'longBreak') {
+      state.cycleCount = 0;
+    }
+    state.mode = 'focus';
+  }
+  state.remainingSeconds = getDurationForMode(state, state.mode);
+
+  if (state.autoAdvance) {
+    state.isRunning = true;
+    state.startedAt = new Date();
+    startTickLoop(roomId);
+  } else {
+    state.isRunning = false;
+    state.startedAt = null;
+    stopTickLoop(roomId);
+  }
+
   await persist(roomId);
   broadcast(roomId, 'timer:expired');
 }
@@ -166,6 +190,9 @@ async function ensureLoaded(roomId) {
     remainingSeconds: doc.remainingSeconds,
     isRunning: doc.isRunning,
     startedAt: doc.startedAt,
+    cycleCount: doc.cycleCount ?? 0,
+    longBreakInterval: doc.longBreakInterval ?? 4,
+    autoAdvance: doc.autoAdvance ?? true,
   };
 
   roomStates.set(roomId, state);
@@ -238,15 +265,42 @@ async function reset(roomId) {
   state.remainingSeconds = getDurationForMode(state, state.mode);
   state.isRunning = false;
   state.startedAt = null;
+  state.cycleCount = 0;
   stopTickLoop(roomId);
   await persist(roomId);
   broadcast(roomId, 'timer:reset');
   return toResponse(roomId);
 }
 
+async function switchMode(roomId, mode) {
+  await ensureLoaded(roomId);
+  const state = roomStates.get(roomId);
+  if (!state) return null;
+
+  if (state.isRunning) {
+    const err = new Error('Cannot switch modes while the timer is running');
+    err.code = 'TIMER_RUNNING';
+    err.status = 400;
+    throw err;
+  }
+
+  state.mode = mode;
+  state.remainingSeconds = getDurationForMode(state, mode);
+  state.startedAt = null;
+  await persist(roomId);
+  broadcast(roomId, 'timer:update');
+  return toResponse(roomId);
+}
+
 async function configure(
   roomId,
-  { focusDurationSeconds, breakDurationSeconds, longBreakDurationSeconds }
+  {
+    focusDurationSeconds,
+    breakDurationSeconds,
+    longBreakDurationSeconds,
+    longBreakInterval,
+    autoAdvance,
+  }
 ) {
   await ensureLoaded(roomId);
   const state = roomStates.get(roomId);
@@ -255,19 +309,41 @@ async function configure(
   if (state.isRunning) {
     const err = new Error('Cannot change durations while the timer is running');
     err.code = 'TIMER_RUNNING';
+    err.status = 400;
     throw err;
   }
 
   const hasFocus = focusDurationSeconds !== undefined;
   const hasBreak = breakDurationSeconds !== undefined;
   const hasLongBreak = longBreakDurationSeconds !== undefined;
+  const hasInterval = longBreakInterval !== undefined;
+  const hasAutoAdvance = autoAdvance !== undefined;
 
-  if (!hasFocus && !hasBreak && !hasLongBreak) {
+  if (!hasFocus && !hasBreak && !hasLongBreak && !hasInterval && !hasAutoAdvance) {
     const err = new Error(
-      'At least one of focusDurationSeconds, breakDurationSeconds, or longBreakDurationSeconds is required'
+      'At least one timer setting is required'
     );
     err.code = 'INVALID_DURATION';
+    err.status = 400;
     throw err;
+  }
+
+  if (hasInterval) {
+    const interval = Number(longBreakInterval);
+    if (!Number.isInteger(interval) || interval < 1 || interval > 8) {
+      const err = new Error(
+        'longBreakInterval must be an integer between 1 and 8'
+      );
+      err.code = 'INVALID_CYCLE';
+      err.status = 400;
+      throw err;
+    }
+    state.longBreakInterval = interval;
+    state.cycleCount = state.cycleCount % interval;
+  }
+
+  if (hasAutoAdvance) {
+    state.autoAdvance = Boolean(autoAdvance);
   }
 
   if (hasFocus) {
@@ -302,6 +378,7 @@ module.exports = {
   start,
   pause,
   reset,
+  switchMode,
   configure,
   ensureLoaded,
   unload,

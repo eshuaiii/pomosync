@@ -21,8 +21,9 @@ export function useChatSync(roomId: string | undefined) {
 
     const socket = connectSocket(roomId);
 
-    const onMessage = (message: ChatMessage) =>
+    const onMessage = (message: ChatMessage) => {
       dispatch(socketMessageReceived(message));
+    };
 
     socket.on("chat:message", onMessage);
 

@@ -1,0 +1,66 @@
+/*
+ * Colour palettes for user-selectable themes.
+ *
+ * The default (green) palette lives on :root in index.css. Each theme below
+ * overrides the same set of tokens, so any component styled with
+ * var(--color-*) re-themes automatically. The active theme is set as
+ * data-theme on <html> by themeSlice.
+ */
+
+:root[data-theme="pink"] {
+  /* Amber (--color-warm) sits too close to the rose accent in both hue and
+     lightness, so pink swaps it for an ochre gold. The other themes keep the
+     default amber, which contrasts cleanly with their accents. */
+  --color-warm: #8f6420;
+  --color-background: #f6ecf0;
+  --color-border: #e8dae1;
+  --color-text-primary: #331f2a;
+  --color-text-secondary: #6f5260;
+  --color-text-muted: #a08b95;
+  --color-accent-primary: #a84e71;
+  --color-accent-primary-hover: #8c3c5c;
+  --color-accent-soft: #f2dae4;
+  --color-accent-strong: #3f1f2e;
+  --color-accent-light: rgba(168, 78, 113, 0.08);
+  --color-accent-lighter: rgba(168, 78, 113, 0.14);
+  --color-accent-ring: rgba(168, 78, 113, 0.2);
+  --color-secondary: #ead7df;
+  --color-secondary-hover: #dfc5d1;
+  --social-bg: rgba(242, 218, 228, 0.5);
+}
+
+:root[data-theme="purple"] {
+  --color-background: #efedf6;
+  --color-border: #e0dcec;
+  --color-text-primary: #262138;
+  --color-text-secondary: #5c5476;
+  --color-text-muted: #928ca6;
+  --color-accent-primary: #6a51a3;
+  --color-accent-primary-hover: #56418a;
+  --color-accent-soft: #e4def3;
+  --color-accent-strong: #2f2354;
+  --color-accent-light: rgba(106, 81, 163, 0.08);
+  --color-accent-lighter: rgba(106, 81, 163, 0.14);
+  --color-accent-ring: rgba(106, 81, 163, 0.2);
+  --color-secondary: #ded9ec;
+  --color-secondary-hover: #cec7e0;
+  --social-bg: rgba(228, 222, 243, 0.5);
+}
+
+:root[data-theme="blue"] {
+  --color-background: #e9eff5;
+  --color-border: #d8e2ec;
+  --color-text-primary: #1c2833;
+  --color-text-secondary: #4f6376;
+  --color-text-muted: #8397a9;
+  --color-accent-primary: #3a6390;
+  --color-accent-primary-hover: #2d5178;
+  --color-accent-soft: #d9e5f0;
+  --color-accent-strong: #1c3a54;
+  --color-accent-light: rgba(58, 99, 144, 0.08);
+  --color-accent-lighter: rgba(58, 99, 144, 0.14);
+  --color-accent-ring: rgba(58, 99, 144, 0.2);
+  --color-secondary: #d6e0ea;
+  --color-secondary-hover: #c3d2e0;
+  --social-bg: rgba(217, 229, 240, 0.5);
+}

@@ -167,11 +167,8 @@ describe('POST /spotify/refresh', () => {
     expect(res.body.error.code).toBe('SPOTIFY_NOT_LINKED');
   });
 
-  it('refreshes the access token for a linked account', async () => {
-    spotify.refreshAccessToken.mockResolvedValue({
-      accessToken: 'new-access-token',
-      expiresIn: 3600,
-    });
+  it('returns a valid access token for a linked account', async () => {
+    spotify.getValidAccessToken.mockResolvedValue('valid-token');
 
     const { agent, user } = await signupAgent();
     await linkSpotify(user._id);
@@ -179,7 +176,7 @@ describe('POST /spotify/refresh', () => {
     const res = await agent.post('/spotify/refresh');
 
     expect(res.status).toBe(200);
-    expect(res.body.accessToken).toBe('new-access-token');
-    expect(res.body.expiresIn).toBe(3600);
+    expect(res.body.accessToken).toBe('valid-token');
+    expect(res.body.expiresIn).toBeGreaterThan(60);
   });
 });

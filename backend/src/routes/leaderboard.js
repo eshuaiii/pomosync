@@ -9,7 +9,6 @@ router.use(requireAuth);
 
 const POINTS_PER_TASK = 1;
 
-// GET /leaderboard
 router.get('/', async (req, res, next) => {
   try {
     const [users, studyByUser, completedTasksByUser] = await Promise.all([

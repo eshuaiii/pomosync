@@ -4,6 +4,22 @@
   padding: 1.5rem;
   box-shadow: var(--shadow-card, 0 4px 5.3px rgba(36, 48, 31, 0.15));
   min-width: 260px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.leaderboard-card__list {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+@media (max-width: 1024px) {
+  .leaderboard-card {
+    flex: none;
+    min-height: auto;
+  }
 }
 
 .leaderboard-card__title {

@@ -1,47 +1,58 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
 import { getTasks, createTask, updateTask, deleteTask } from "./TaskBoardApi";
 import type { UserTask, Task } from "@/types/Task";
 import { requireRoomId } from "@/shared/utils/apiUtils";
+import { createAppThunk } from "@/app/store/createAppThunk";
 
 interface TaskState {
   UserTasks: UserTask[];
-  // status: "idle" | "loading" | "error";
-  // error: string | null;
+  status: "idle" | "loading" | "error";
+  error: string | null;
+}
+
+function applyUpdatedTask(state: TaskState, updated: Task) {
+  const list = state.UserTasks.find((u) => u.userId === updated.userId);
+  if (!list) return;
+
+  const taskIndex = list.tasks.findIndex((t) => t.taskId === updated.taskId);
+  if (taskIndex === -1) return;
+
+  list.tasks[taskIndex] = updated;
+  if (updated.isCurrent) {
+    list.tasks.forEach((t) => {
+      if (t.taskId !== updated.taskId) t.isCurrent = false;
+    });
+  }
 }
 
 const initialState: TaskState = {
   UserTasks: [],
-  // status: "idle",
-  // error: null;
+  status: "idle",
+  error: null,
 };
 
-// Thunks
-export const loadTasks = createAsyncThunk(
+export const loadTasks = createAppThunk(
   "tasks/loadTasks",
   async (_, { getState }) => {
     const roomId = requireRoomId(getState);
     return await getTasks(roomId);
-  }
+  },
+  { silent: true }
 );
 
-export const addTask = createAsyncThunk(
+export const addTask = createAppThunk(
   "tasks/addTask",
   async (
     args: { title: string; description?: string; priority?: string },
     { getState }
   ) => {
     const roomId = requireRoomId(getState);
-
-    return await createTask(
-      roomId,
-      args.title,
-      args.description,
-      args.priority
-    );
-  }
+    return await createTask(roomId, args.title, args.description, args.priority);
+  },
+  { silent: true }
 );
 
-export const editTask = createAsyncThunk(
+export const editTask = createAppThunk(
   "tasks/editTask",
   async (
     args: {
@@ -66,7 +77,7 @@ export const editTask = createAsyncThunk(
   }
 );
 
-export const removeTask = createAsyncThunk(
+export const removeTask = createAppThunk(
   "tasks/removeTask",
   async (
     args: { taskId: string },
@@ -100,19 +111,7 @@ const taskSlice = createSlice({
     socketTaskUpdated(state, action) {
       const updated: Task = action.payload;
 
-      const list = state.UserTasks.find(
-        (u) => u.userId === updated.userId
-      );
-
-      if (!list) return;
-
-      const taskIndex = list.tasks.findIndex(
-        (t) => t.taskId === updated.taskId
-      );
-
-      if (taskIndex === -1) return;
-
-      list.tasks[taskIndex] = updated;
+      applyUpdatedTask(state, updated);
     },
 
     socketTaskDeleted(state, action) {
@@ -132,6 +131,12 @@ const taskSlice = createSlice({
       }
     },
 
+    clearTasks(state) {
+      state.UserTasks = [];
+      state.status = "loading";
+      state.error = null;
+    },
+
     socketUserLeft(state, action) {
       const { userId } = action.payload as {
         userId: string;
@@ -145,27 +150,20 @@ const taskSlice = createSlice({
 
   extraReducers: (builder) => {
     builder
-
+      .addCase(loadTasks.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
       .addCase(loadTasks.fulfilled, (state, action) => {
+        state.status = "idle";
         state.UserTasks = action.payload;
       })
-
+      .addCase(loadTasks.rejected, (state, action) => {
+        state.status = "error";
+        state.error = action.payload?.message ?? "Failed to load tasks";
+      })
       .addCase(editTask.fulfilled, (state, action) => {
-        const updated = action.payload;
-
-        const list = state.UserTasks.find(
-          (u) => u.userId === updated.userId
-        );
-
-        if (!list) return;
-
-        const taskIndex = list.tasks.findIndex(
-          (t) => t.taskId === updated.taskId
-        );
-
-        if (taskIndex === -1) return;
-
-        list.tasks[taskIndex] = updated;
+        applyUpdatedTask(state, action.payload);
       });
   },
 });
@@ -175,6 +173,7 @@ export const {
   socketTaskUpdated,
   socketTaskDeleted,
   socketUserLeft,
+  clearTasks,
 } = taskSlice.actions;
 
 export default taskSlice.reducer;

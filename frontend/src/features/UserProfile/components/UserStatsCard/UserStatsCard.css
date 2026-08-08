@@ -35,5 +35,10 @@
   margin: 0.25rem 0 0;
   font-size: 1.5rem;
   font-weight: 600;
-  color: var(--color-text-primary, #24301f);
+  font-family: var(--font-display);
+  color: var(--color-warm);
+}
+
+.user-stats-card__skeleton-value {
+  margin-top: 0.35rem;
 }

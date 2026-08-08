@@ -82,3 +82,14 @@
 }
 
 
+
+.task--current {
+  border-left: 3px solid var(--color-warm);
+  background: var(--color-warm-soft);
+}
+
+.task__current-icon {
+  flex-shrink: 0;
+  color: var(--color-warm);
+  font-size: 1.1rem !important;
+}

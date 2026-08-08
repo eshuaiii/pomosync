@@ -7,6 +7,8 @@ type JoinRoomCardProps = {
   onRoomCodeChange: (value: string) => void;
   onJoin?: () => void;
   onCancel?: () => void;
+  pending?: boolean;
+  error?: string | null;
 };
 
 export default function JoinRoomCard({
@@ -14,6 +16,8 @@ export default function JoinRoomCard({
   onRoomCodeChange,
   onJoin,
   onCancel,
+  pending = false,
+  error = null,
 }: JoinRoomCardProps) {
   return (
     <div className="join-room-card__backdrop" onClick={onCancel}>
@@ -31,15 +35,22 @@ export default function JoinRoomCard({
           placeholder="Enter room code"
           value={roomCode}
           onChange={(e) => onRoomCodeChange(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && onJoin?.()}
         />
 
+        {error && (
+          <p className="join-room-card__error" role="alert">
+            {error}
+          </p>
+        )}
+
         <div className="join-room-card__footer">
-          <Button variant="tertiary" onClick={onCancel}>
+          <Button variant="tertiary" onClick={onCancel} disabled={pending}>
             Cancel
           </Button>
 
-          <Button onClick={onJoin}>
-            Join
+          <Button onClick={onJoin} disabled={pending || !roomCode.trim()}>
+            {pending ? "Joining..." : "Join"}
           </Button>
         </div>
       </div>

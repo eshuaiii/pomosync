@@ -1,5 +1,8 @@
 .pomo {
-    width: 38rem;
+  position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 0;
     margin-inline: auto;
     padding: 2rem 3rem;
     box-sizing: border-box;
@@ -10,7 +13,7 @@
     background: white;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-card);
     gap: 1.5rem;
 }
 
@@ -35,6 +38,11 @@
     color: var(--color-text);
     font-family: var(--font-display);
     user-select: none;
+    transition: var(--transition-colors);
+}
+
+.pomo__time--running {
+    color: var(--color-warm);
 }
 
 .pomo__time-colon {
@@ -142,7 +150,6 @@
     }
 }
 
-/* Likely Change to not Use Calculations in the Future */
 @media (max-width: 600px) {
     .pomo {
         width: calc(100vw - 2rem);
@@ -188,4 +195,117 @@
     .pomo__mode {
         font-size: 0.9rem;
     }
+}
+@media (max-width: 640px) {
+  .pomo {
+    padding: 1.5rem 1rem;
+  }
+}
+
+
+.pomo__focus-toggle {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+}
+
+.pomo-focus {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: var(--color-warm-soft);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 1rem;
+}
+
+.pomo-focus__close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+}
+
+.pomo-focus__mode {
+    margin: 0;
+    font-size: var(--font-lg);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-warm);
+}
+
+.pomo-focus__time {
+    font-family: var(--font-display);
+    font-size: clamp(6rem, 20vw, 14rem);
+    font-weight: 700;
+    line-height: 0.9;
+    color: var(--color-text);
+    user-select: none;
+    transition: var(--transition-colors);
+}
+
+.pomo-focus__time--running {
+    color: var(--color-warm);
+}
+
+.pomo-focus__task {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--font-lg);
+    color: var(--color-text-secondary);
+    max-width: min(80vw, 40rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pomo-focus__task-icon {
+    color: var(--color-warm);
+    flex-shrink: 0;
+}
+
+.pomo-focus__controls {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.pomo-focus__controls .button--primary {
+    background: var(--color-warm);
+}
+
+.pomo-focus__controls .button--primary:hover:not(:disabled) {
+    background: #9a5a26;
+}
+
+.pomo-focus__task--empty {
+    color: var(--color-text-muted);
+    font-style: italic;
+}
+
+.pomo__cycle {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.pomo__cycle-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-warm);
+  background: transparent;
+}
+
+.pomo__cycle-dot--done {
+  background: var(--color-warm);
+}
+
+.pomo-focus .pomo__cycle {
+  margin: 0.25rem 0 0.5rem;
 }

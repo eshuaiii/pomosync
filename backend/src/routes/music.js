@@ -2,6 +2,7 @@ const express = require('express');
 const { requireAuth } = require('../middleware/auth');
 const { requireRoomMember } = require('../middleware/room');
 const musicService = require('../realtime/music');
+const { getActiveUserIds } = require('../realtime/presence');
 const spotify = require('../services/spotify');
 
 const router = express.Router({ mergeParams: true });
@@ -9,9 +10,11 @@ const router = express.Router({ mergeParams: true });
 router.use(requireAuth);
 router.use(requireRoomMember);
 
-// GET /rooms/:roomId/music/queue
 router.get('/queue', async (req, res, next) => {
   try {
+    if (getActiveUserIds(req.params.roomId).length === 0) {
+      await musicService.pauseIfUnattended(req.params.roomId);
+    }
     const queue = await musicService.getQueue(req.params.roomId);
     res.json(queue);
   } catch (err) {
@@ -19,7 +22,6 @@ router.get('/queue', async (req, res, next) => {
   }
 });
 
-// POST /rooms/:roomId/music/queue
 router.post('/queue', async (req, res, next) => {
   try {
     const { trackId, uri } = req.body;
@@ -55,7 +57,6 @@ router.post('/queue', async (req, res, next) => {
   }
 });
 
-// DELETE /rooms/:roomId/music/queue/:trackId
 router.delete('/queue/:trackId', async (req, res, next) => {
   try {
     const queue = await musicService.removeTrack(
@@ -73,7 +74,6 @@ router.delete('/queue/:trackId', async (req, res, next) => {
   }
 });
 
-// PATCH /rooms/:roomId/music/queue/reorder
 router.patch('/queue/reorder', async (req, res, next) => {
   try {
     const { orderedTrackIds } = req.body;
@@ -102,16 +102,24 @@ router.patch('/queue/reorder', async (req, res, next) => {
   }
 });
 
-// PATCH /rooms/:roomId/music/playback
 router.patch('/playback', async (req, res, next) => {
   try {
     const { action } = req.body;
 
-    if (!action || !['play', 'pause', 'skip'].includes(action)) {
+    if (!action || !['play', 'pause', 'skip', 'playlist'].includes(action)) {
       return res.status(400).json({
         error: {
           code: 'INVALID_ACTION',
-          message: 'Action must be play, pause, or skip',
+          message: 'Action must be play, pause, skip, or playlist',
+        },
+      });
+    }
+
+    if (action === 'playlist' && !req.body.playlistId) {
+      return res.status(400).json({
+        error: {
+          code: 'MISSING_PLAYLIST_ID',
+          message: 'playlistId is required for the playlist action',
         },
       });
     }
@@ -138,12 +146,30 @@ router.patch('/playback', async (req, res, next) => {
       await musicService.setPlayback(req.params.roomId, true);
     } else if (action === 'pause') {
       await musicService.setPlayback(req.params.roomId, false);
+    } else if (action === 'playlist') {
+      const playlist = await spotify.getPlaylistFull(
+        accessToken,
+        req.body.playlistId
+      );
+      if (playlist.tracks.length === 0) {
+        return res.status(400).json({
+          error: {
+            code: 'PLAYLIST_EMPTY',
+            message: 'That playlist has no playable tracks',
+          },
+        });
+      }
+      await musicService.playFromPlaylist(req.params.roomId, playlist);
     } else {
-      await musicService.skipToNext(req.params.roomId);
+      await musicService.skipToNext(req.params.roomId, req.body.endedTrackId);
     }
 
     const queue = await musicService.getQueue(req.params.roomId);
-    res.json({ isPlaying: queue.isPlaying, currentTrack: queue.currentTrack });
+    res.json({
+      isPlaying: queue.isPlaying,
+      currentTrack: queue.currentTrack,
+      context: queue.context,
+    });
   } catch (err) {
     if (err.code === 'SPOTIFY_PREMIUM_REQUIRED') {
       return res
@@ -176,7 +202,8 @@ router.patch('/playback/sync', async (req, res, next) => {
       await spotify.play(
         accessToken,
         [queue.currentTrack.uri],
-        req.body.deviceId
+        req.body.deviceId,
+        queue.positionMs
       );
     } else {
       await spotify.pause(accessToken, req.body.deviceId);

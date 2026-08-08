@@ -1,4 +1,7 @@
 const request = require('supertest');
+const mongoose = require('mongoose');
+const Room = require('../src/models/Room');
+const RoomMember = require('../src/models/RoomMember');
 const { io: ioClient } = require('socket.io-client');
 const { createApp, startServer } = require('../src/app');
 const {
@@ -111,7 +114,6 @@ describe('POST /rooms/join', () => {
   it('allows a user to join a room via code', async () => {
     const { roomId } = await createRoomAsUser(app, userA);
 
-    // Get the room code
     const agentA = request.agent(app);
     await agentA
       .post('/auth/signup')
@@ -157,6 +159,59 @@ describe('POST /rooms/join', () => {
     const res = await agent.post('/rooms/join').send({});
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('MISSING_CODE');
+  });
+
+  it('rejects joining a full room but lets existing members rejoin', async () => {
+    const agentA = request.agent(app);
+    await agentA.post('/auth/signup').send(userA);
+    const roomRes = await agentA.post('/rooms').send({ name: 'Full' });
+    const { code, _id: roomId } = roomRes.body.room;
+
+    const filler = Array.from({ length: Room.MAX_MEMBERS - 1 }, () => ({
+      roomId,
+      userId: new mongoose.Types.ObjectId(),
+      role: 'participant',
+    }));
+    await RoomMember.insertMany(filler);
+
+    const agentB = request.agent(app);
+    await agentB.post('/auth/signup').send(userB);
+    const rejected = await agentB.post('/rooms/join').send({ code });
+    expect(rejected.status).toBe(403);
+    expect(rejected.body.error.code).toBe('ROOM_FULL');
+
+    const rejoin = await agentA.post('/rooms/join').send({ code });
+    expect(rejoin.status).toBe(200);
+  });
+
+  it('broadcasts room:updated with the new member count on join', async () => {
+    const agentA = request.agent(app);
+    const signupA = await agentA.post('/auth/signup').send(userA);
+    const cookieA = signupA.headers['set-cookie'][0];
+    const roomRes = await agentA.post('/rooms').send({ name: 'Live Count' });
+    const roomId = roomRes.body.room._id;
+    const code = roomRes.body.room.code;
+
+    const socketA = ioClient(`http://localhost:${port}`, {
+      extraHeaders: { Cookie: cookieA },
+      query: { roomId },
+      transports: ['websocket'],
+    });
+    await new Promise((resolve, reject) => {
+      socketA.on('connect', resolve);
+      socketA.on('connect_error', reject);
+    });
+
+    const updatedPromise = new Promise((resolve) => {
+      socketA.on('room:updated', resolve);
+    });
+
+    await joinRoomAsUser(app, userB, code);
+
+    const event = await updatedPromise;
+    expect(event.memberCount).toBe(2);
+
+    forceClose(socketA);
   });
 });
 
@@ -269,9 +324,11 @@ describe('POST /rooms/:roomId/leave', () => {
     const res = await agent.post(`/rooms/${roomId}/leave`);
     expect(res.status).toBe(200);
 
-    // Room should now be inactive — non-member can't find it via join
-    const joinRes = await agent.post('/rooms/join').send({ code: 'anything' });
-    expect(joinRes.status).toBe(404);
+    const listRes = await agent.get('/rooms');
+    const room = listRes.body.rooms.find((r) => r._id === roomId);
+    expect(room).toBeDefined();
+    expect(room.isActive).toBe(false);
+    expect(room.activeParticipants).toBe(0);
   });
 });
 
@@ -313,7 +370,6 @@ describe('PATCH /rooms/:roomId/host', () => {
 
     expect(res.status).toBe(200);
 
-    // verify new host
     const details = await agentA.get(`/rooms/${roomId}`);
     const newHost = details.body.members.find((m) => m._id === userBId);
     expect(newHost.role).toBe('host');
@@ -328,7 +384,6 @@ describe('PATCH /rooms/:roomId/host', () => {
     const signupB = await agentB.post('/auth/signup').send(userB);
     await agentB.post('/rooms/join').send({ code });
 
-    // agentA's userId
     const meRes = await agentA.get('/auth/me');
     const res = await agentB
       .patch(`/rooms/${roomId}/host`)
@@ -356,11 +411,14 @@ describe('PATCH /rooms/:roomId/host', () => {
     expect(leaveRes.status).toBe(200);
 
     const roomsRes = await agentA.get('/rooms');
-    expect(roomsRes.body.rooms).toHaveLength(0);
+    const room = roomsRes.body.rooms.find((r) => r._id === roomId);
+    expect(room).toBeDefined();
+    expect(room.isActive).toBe(true);
+    expect(room.activeParticipants).toBe(0);
 
     const details = await agentB.get(`/rooms/${roomId}`);
     expect(details.status).toBe(200);
-    expect(details.body.members).toHaveLength(1);
+    expect(details.body.members).toHaveLength(2);
     expect(details.body.role).toBe('host');
   });
 
@@ -420,7 +478,7 @@ describe('POST /rooms/:roomId/leave (edge cases)', () => {
     expect(details.body.role).toBe('participant');
   });
 
-  it('removes the leaver from the member list', async () => {
+  it('keeps the leaver as an inactive member', async () => {
     const { agent: agentA, roomId } = await createRoomAsUser(app, userA);
     const roomRes = await agentA.get(`/rooms/${roomId}`);
     const code = roomRes.body.room.code;
@@ -429,8 +487,16 @@ describe('POST /rooms/:roomId/leave (edge cases)', () => {
     await agentB.post(`/rooms/${roomId}/leave`);
 
     const details = await agentA.get(`/rooms/${roomId}`);
-    expect(details.body.members).toHaveLength(1);
-    expect(details.body.members[0].username).toBe(userA.username);
+    expect(details.body.members).toHaveLength(2);
+    const leaver = details.body.members.find(
+      (m) => m.username === userB.username
+    );
+    expect(leaver.isActive).toBe(false);
+
+    const listRes = await agentB.get('/rooms');
+    const room = listRes.body.rooms.find((r) => r._id === roomId);
+    expect(room).toBeDefined();
+    expect(room.activeParticipants).toBe(0);
   });
 });
 
@@ -485,5 +551,159 @@ describe('DELETE /rooms/:roomId (cascade + sockets)', () => {
     expect(event.roomId).toBe(roomId);
 
     forceClose(socketB);
+  });
+});
+
+describe('Room security: code expiry, reset, kick, rate limit', () => {
+  it('rejects expired codes for new joiners but lets members rejoin', async () => {
+    const agentA = request.agent(app);
+    await agentA.post('/auth/signup').send(userA);
+    const roomRes = await agentA.post('/rooms').send({ name: 'Expiry' });
+    const { code, _id: roomId } = roomRes.body.room;
+
+    await Room.findByIdAndUpdate(roomId, {
+      codeExpiresAt: new Date(Date.now() - 1000),
+    });
+
+    const agentB = request.agent(app);
+    await agentB.post('/auth/signup').send(userB);
+    const rejected = await agentB.post('/rooms/join').send({ code });
+    expect(rejected.status).toBe(404);
+    expect(rejected.body.error.code).toBe('CODE_EXPIRED');
+
+    const rejoin = await agentA.post('/rooms/join').send({ code });
+    expect(rejoin.status).toBe(200);
+  });
+
+  it('lazily rotates an expired code on room fetch', async () => {
+    const agentA = request.agent(app);
+    await agentA.post('/auth/signup').send(userA);
+    const roomRes = await agentA.post('/rooms').send({ name: 'Rotate' });
+    const { code: oldCode, _id: roomId } = roomRes.body.room;
+
+    await Room.findByIdAndUpdate(roomId, {
+      codeExpiresAt: new Date(Date.now() - 1000),
+    });
+
+    const res = await agentA.get(`/rooms/${roomId}`);
+    expect(res.status).toBe(200);
+    expect(res.body.room.code).not.toBe(oldCode);
+    expect(new Date(res.body.room.codeExpiresAt).getTime()).toBeGreaterThan(
+      Date.now()
+    );
+
+    const agentB = request.agent(app);
+    await agentB.post('/auth/signup').send(userB);
+    const joinNew = await agentB
+      .post('/rooms/join')
+      .send({ code: res.body.room.code });
+    expect(joinNew.status).toBe(200);
+  });
+
+  it('lets the host reset the code and blocks non-hosts', async () => {
+    const agentA = request.agent(app);
+    await agentA.post('/auth/signup').send(userA);
+    const roomRes = await agentA.post('/rooms').send({ name: 'Reset' });
+    const { code: oldCode, _id: roomId } = roomRes.body.room;
+
+    const agentB = request.agent(app);
+    await agentB.post('/auth/signup').send(userB);
+    await agentB.post('/rooms/join').send({ code: oldCode });
+
+    const forbidden = await agentB.post(`/rooms/${roomId}/code`);
+    expect(forbidden.status).toBe(403);
+
+    const reset = await agentA.post(`/rooms/${roomId}/code`);
+    expect(reset.status).toBe(200);
+    expect(reset.body.code).not.toBe(oldCode);
+
+    const agentC = request.agent(app);
+    await agentC
+      .post('/auth/signup')
+      .send({ ...userA, username: 'c1', email: 'c1@test.com' });
+    const oldJoin = await agentC.post('/rooms/join').send({ code: oldCode });
+    expect(oldJoin.status).toBe(404);
+    const newJoin = await agentC
+      .post('/rooms/join')
+      .send({ code: reset.body.code });
+    expect(newJoin.status).toBe(200);
+  });
+
+  it('lets the host kick a member, who loses access and gets room:kicked', async () => {
+    const agentA = request.agent(app);
+    const signupA = await agentA.post('/auth/signup').send(userA);
+    const cookieA = signupA.headers['set-cookie'][0];
+    const roomRes = await agentA.post('/rooms').send({ name: 'Kick' });
+    const { code, _id: roomId } = roomRes.body.room;
+
+    // Host stays present so the host-presence invariant doesn't reassign
+    const socketA = ioClient(`http://localhost:${port}`, {
+      extraHeaders: { Cookie: cookieA },
+      query: { roomId },
+      transports: ['websocket'],
+    });
+    await new Promise((resolve, reject) => {
+      socketA.on('connect', resolve);
+      socketA.on('connect_error', reject);
+    });
+
+    const agentB = request.agent(app);
+    const signupB = await agentB.post('/auth/signup').send(userB);
+    const cookieB = signupB.headers['set-cookie'][0];
+    const userBId = signupB.body.user._id;
+    await agentB.post('/rooms/join').send({ code });
+
+    const socketB = ioClient(`http://localhost:${port}`, {
+      extraHeaders: { Cookie: cookieB },
+      query: { roomId },
+      transports: ['websocket'],
+    });
+    await new Promise((resolve, reject) => {
+      socketB.on('connect', resolve);
+      socketB.on('connect_error', reject);
+    });
+
+    const kickedPromise = new Promise((resolve) => {
+      socketB.on('room:kicked', resolve);
+    });
+
+    const selfKick = await agentA.delete(
+      `/rooms/${roomId}/members/${roomRes.body.room.hostId}`
+    );
+    expect(selfKick.status).toBe(400);
+    expect(selfKick.body.error.code).toBe('CANNOT_KICK_SELF');
+
+    const res = await agentA.delete(`/rooms/${roomId}/members/${userBId}`);
+    expect(res.status).toBe(200);
+
+    await kickedPromise;
+
+    const after = await agentB.get(`/rooms/${roomId}`);
+    expect(after.status).toBe(403);
+    expect(after.body.error.code).toBe('NOT_A_MEMBER');
+
+    const nonHostKick = await agentB.delete(
+      `/rooms/${roomId}/members/${userBId}`
+    );
+    expect(nonHostKick.status).toBe(403);
+
+    forceClose(socketA);
+    forceClose(socketB);
+  });
+
+  it('rate limits rapid join attempts', async () => {
+    const agent = request.agent(app);
+    await agent.post('/auth/signup').send(userA);
+
+    let limited = null;
+    for (let i = 0; i < 12; i++) {
+      const res = await agent.post('/rooms/join').send({ code: 'NOPE0000' });
+      if (res.status === 429) {
+        limited = res;
+        break;
+      }
+    }
+    expect(limited).not.toBeNull();
+    expect(limited.body.error.code).toBe('TOO_MANY_ATTEMPTS');
   });
 });

@@ -1,9 +1,6 @@
-import {
-  createSlice,
-  createAsyncThunk,
-  type PayloadAction,
-} from "@reduxjs/toolkit";
-import { BASE_API_URL } from "@/shared/utils/apiUtils";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { createAppThunk } from "@/app/store/createAppThunk";
+import { apiFetch } from "@/shared/utils/apiFetch";
 
 export interface Track {
   trackId: string;
@@ -15,168 +12,98 @@ export interface Track {
   addedAt?: string;
 }
 
+export interface PlaylistContext {
+  uri: string;
+  name: string;
+  image: string | null;
+}
+
 interface MusicState {
   currentTrack: Track | null;
   queue: Track[];
+  context: PlaylistContext | null;
   isPlaying: boolean;
   isMuted: boolean;
   isLoaded: boolean;
+  isPanelOpen: boolean;
+  isDeafened: boolean;
 }
 
 const initialState: MusicState = {
   currentTrack: null,
   queue: [],
+  context: null,
   isPlaying: false,
   isMuted: false,
   isLoaded: false,
+  isPanelOpen: true,
+  isDeafened: false,
 };
 
-export const fetchQueue = createAsyncThunk(
-  "music/fetchQueue",
-  async (roomId: string, { rejectWithValue }) => {
-    try {
-      const res = await fetch(`${BASE_API_URL}/rooms/${roomId}/music/queue`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to fetch queue");
-      return await res.json();
-    } catch (err: any) {
-      return rejectWithValue(err.message);
-    }
-  }
+type QueueResponse = {
+  currentTrack: Track | null;
+  queue: Track[];
+  context: PlaylistContext | null;
+  isPlaying: boolean;
+};
+
+export const fetchQueue = createAppThunk("music/fetchQueue", (roomId: string) =>
+  apiFetch<QueueResponse>(`/rooms/${roomId}/music/queue`)
 );
 
-export const addToQueue = createAsyncThunk(
+export const addToQueue = createAppThunk(
   "music/addToQueue",
-  async (
-    { roomId, trackId, uri }: { roomId: string; trackId: string; uri: string },
-    { rejectWithValue }
-  ) => {
-    try {
-      const res = await fetch(`${BASE_API_URL}/rooms/${roomId}/music/queue`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ trackId, uri }),
-      });
-      if (!res.ok) throw new Error("Failed to add track");
-      return await res.json();
-    } catch (err: any) {
-      return rejectWithValue(err.message);
-    }
-  }
+  ({ roomId, trackId, uri }: { roomId: string; trackId: string; uri: string }) =>
+    apiFetch(`/rooms/${roomId}/music/queue`, {
+      method: "POST",
+      body: JSON.stringify({ trackId, uri }),
+    })
 );
 
-export const removeFromQueue = createAsyncThunk(
+export const removeFromQueue = createAppThunk(
   "music/removeFromQueue",
-  async (
-    { roomId, trackId }: { roomId: string; trackId: string },
-    { rejectWithValue }
-  ) => {
-    try {
-      const res = await fetch(
-        `${BASE_API_URL}/rooms/${roomId}/music/queue/${trackId}`,
-        {
-          method: "DELETE",
-          credentials: "include",
-        }
-      );
-      if (!res.ok) throw new Error("Failed to remove track");
-      return await res.json();
-    } catch (err: any) {
-      return rejectWithValue(err.message);
-    }
-  }
+  ({ roomId, trackId }: { roomId: string; trackId: string }) =>
+    apiFetch(`/rooms/${roomId}/music/queue/${trackId}`, {
+      method: "DELETE",
+    })
 );
 
-export const reorderQueue = createAsyncThunk(
+export const reorderQueue = createAppThunk(
   "music/reorderQueue",
-  async (
-    { roomId, orderedTrackIds }: { roomId: string; orderedTrackIds: string[] },
-    { rejectWithValue }
-  ) => {
-    try {
-      const res = await fetch(
-        `${BASE_API_URL}/rooms/${roomId}/music/queue/reorder`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ orderedTrackIds }),
-        }
-      );
-      if (!res.ok) throw new Error("Failed to reorder queue");
-      return await res.json();
-    } catch (err: any) {
-      return rejectWithValue(err.message);
-    }
-  }
+  ({ roomId, orderedTrackIds }: { roomId: string; orderedTrackIds: string[] }) =>
+    apiFetch(`/rooms/${roomId}/music/queue/reorder`, {
+      method: "PATCH",
+      body: JSON.stringify({ orderedTrackIds }),
+    })
 );
 
-export const controlPlayback = createAsyncThunk(
+export const controlPlayback = createAppThunk(
   "music/controlPlayback",
-  async (
-    { roomId, action }: { roomId: string; action: "play" | "pause" | "skip" },
-    { rejectWithValue }
-  ) => {
-    try {
-      const res = await fetch(
-        `${BASE_API_URL}/rooms/${roomId}/music/playback`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ action }),
-        }
-      );
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error?.message ?? "Playback control failed");
-      }
-      return await res.json();
-    } catch (err: any) {
-      return rejectWithValue(err.message);
-    }
-  }
+  ({
+    roomId,
+    action,
+    endedTrackId,
+    playlistId,
+  }: {
+    roomId: string;
+    action: "play" | "pause" | "skip" | "playlist";
+    endedTrackId?: string;
+    playlistId?: string;
+  }) =>
+    apiFetch(`/rooms/${roomId}/music/playback`, {
+      method: "PATCH",
+      body: JSON.stringify({ action, endedTrackId, playlistId }),
+    })
 );
 
-export const syncPlayback = createAsyncThunk(
+export const syncPlayback = createAppThunk(
   "music/syncPlayback",
-  async (
-    {
-      roomId,
-      deviceId,
-    }: {
-      roomId: string;
-      deviceId: string;
-    },
-    { rejectWithValue }
-  ) => {
-    try {
-      const res = await fetch(
-        `${BASE_API_URL}/rooms/${roomId}/music/playback/sync`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({
-            deviceId,
-          }),
-        }
-      );
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error?.message ?? "Playback sync failed");
-      }
-
-      return await res.json();
-    } catch (err: any) {
-      return rejectWithValue(err.message);
-    }
-  }
+  ({ roomId, deviceId }: { roomId: string; deviceId: string }) =>
+    apiFetch(`/rooms/${roomId}/music/playback/sync`, {
+      method: "PATCH",
+      body: JSON.stringify({ deviceId }),
+    }),
+  { silent: true }
 );
 
 const musicSlice = createSlice({
@@ -186,16 +113,24 @@ const musicSlice = createSlice({
     toggleMute(state) {
       state.isMuted = !state.isMuted;
     },
+    setMusicPanelOpen(state, action: PayloadAction<boolean>) {
+      state.isPanelOpen = action.payload;
+    },
+    setDeafened(state, action: PayloadAction<boolean>) {
+      state.isDeafened = action.payload;
+    },
     socketQueueUpdated(
       state,
       action: PayloadAction<{
         currentTrack: Track | null;
         queue: Track[];
+        context?: PlaylistContext | null;
         isPlaying: boolean;
       }>
     ) {
       state.currentTrack = action.payload.currentTrack;
       state.queue = action.payload.queue;
+      state.context = action.payload.context ?? null;
       state.isPlaying = action.payload.isPlaying;
       state.isLoaded = true;
     },
@@ -204,22 +139,30 @@ const musicSlice = createSlice({
       action: PayloadAction<{
         isPlaying: boolean;
         currentTrack: Track | null;
+        context?: PlaylistContext | null;
       }>
     ) {
       state.isPlaying = action.payload.isPlaying;
       state.currentTrack = action.payload.currentTrack;
+      state.context = action.payload.context ?? null;
     },
   },
   extraReducers: (builder) => {
     builder.addCase(fetchQueue.fulfilled, (state, action) => {
       state.currentTrack = action.payload.currentTrack;
       state.queue = action.payload.queue;
+      state.context = action.payload.context ?? null;
       state.isPlaying = action.payload.isPlaying;
       state.isLoaded = true;
     });
   },
 });
 
-export const { toggleMute, socketQueueUpdated, socketPlaybackUpdated } =
-  musicSlice.actions;
+export const {
+  toggleMute,
+  setMusicPanelOpen,
+  setDeafened,
+  socketQueueUpdated,
+  socketPlaybackUpdated,
+} = musicSlice.actions;
 export default musicSlice.reducer;

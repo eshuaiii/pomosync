@@ -1,4 +1,5 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
+import { createAppThunk } from "@/app/store/createAppThunk";
 import { type UserWithStats } from "@/types/UserProfile";
 import { getUser } from "./usersApi";
 
@@ -12,15 +13,9 @@ const initialState: UserProfileState = {
   status: "idle",
 };
 
-export const fetchUserStats = createAsyncThunk(
+export const fetchUserStats = createAppThunk(
   "userProfile/fetchUserStats",
-  async (userId: string, { rejectWithValue }) => {
-    try {
-      return await getUser(userId);
-    } catch (err: any) {
-      return rejectWithValue(err.message);
-    }
-  }
+  (userId: string) => getUser(userId)
 );
 
 const userProfileSlice = createSlice({

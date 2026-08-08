@@ -10,8 +10,6 @@ const {
 
 const router = express.Router();
 
-// POST /auth/signup
-// creates a new user account and logs them in immediately
 router.post('/signup', async (req, res, next) => {
   try {
     const { username, name, email, password } = req.body;
@@ -73,8 +71,6 @@ router.post('/signup', async (req, res, next) => {
   }
 });
 
-// POST /auth/login
-// authenticates credentials and starts a session
 router.post('/login', (req, res, next) => {
   passport.authenticate('local', (err, user, info) => {
     if (err) return next(err);
@@ -93,8 +89,6 @@ router.post('/login', (req, res, next) => {
   })(req, res, next);
 });
 
-// POST /auth/logout
-// destroys the session
 router.post('/logout', requireAuth, (req, res) => {
   req.logout((err) => {
     if (err) return next(err);
@@ -106,8 +100,6 @@ router.post('/logout', requireAuth, (req, res) => {
   });
 });
 
-// GET /auth/me
-// returns the currently authenticated user, 401 if no session
 router.get('/me', requireAuth, (req, res) => {
   res.json(req.user); // TODO: match return style above?
 });

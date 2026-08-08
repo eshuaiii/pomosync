@@ -1,56 +1,60 @@
-import { BASE_API_URL } from "@/shared/utils/apiUtils";
-
-const API_URL = BASE_API_URL + "/spotify";
+import { apiFetch, ApiError } from "@/shared/utils/apiFetch";
 
 export interface SpotifyTokenResponse {
   accessToken: string;
   expiresIn: number;
 }
 
-export async function getSpotifyLoginUrl(): Promise<string> {
-  const response = await fetch(`${API_URL}/login`, {
-    credentials: "include",
-  });
+export async function getSpotifyLoginUrl(returnTo?: string): Promise<string> {
+  const params = new URLSearchParams();
+  if (returnTo) params.set("returnTo", returnTo);
 
-  if (!response.ok) {
-    throw new Error("Failed to get Spotify login URL");
-  }
-
-  const data = await response.json();
+  const query = params.toString() ? `?${params}` : "";
+  const data = await apiFetch<{ redirectUrl: string }>(
+    `/spotify/login${query}`
+  );
   return data.redirectUrl;
 }
 
+let cachedToken: { accessToken: string; expiresAt: number } | null = null;
+let refreshInFlight: Promise<SpotifyTokenResponse> | null = null;
+
 export async function refreshSpotifyToken(): Promise<SpotifyTokenResponse> {
-  const response = await fetch(`${API_URL}/refresh`, {
-    method: "POST",
-    credentials: "include",
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to refresh Spotify token");
+  if (cachedToken && Date.now() < cachedToken.expiresAt - 60_000) {
+    return {
+      accessToken: cachedToken.accessToken,
+      expiresIn: Math.floor((cachedToken.expiresAt - Date.now()) / 1000),
+    };
   }
-
-  return response.json() as Promise<SpotifyTokenResponse>;
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = apiFetch<SpotifyTokenResponse>("/spotify/refresh", {
+    method: "POST",
+  })
+    .then((data) => {
+      cachedToken = {
+        accessToken: data.accessToken,
+        expiresAt: Date.now() + data.expiresIn * 1000,
+      };
+      return data;
+    })
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
 }
 
 export async function checkSpotifyLinked(): Promise<boolean> {
-  const response = await fetch(`${API_URL}/refresh`, {
-    method: "POST",
-    credentials: "include",
-  });
-
-  if (response.ok) {
+  try {
+    await apiFetch<SpotifyTokenResponse>("/spotify/refresh", {
+      method: "POST",
+    });
     return true;
-  }
-
-  if (response.status === 401) {
-    const data = await response.json().catch(() => null);
-    if (data?.error?.code === "SPOTIFY_NOT_LINKED") {
+  } catch (err) {
+    if (err instanceof ApiError && err.code === "SPOTIFY_NOT_LINKED") {
       return false;
     }
+    throw err;
   }
-
-  throw new Error("Failed to check Spotify link status");
 }
 
 export interface SearchResult {
@@ -63,16 +67,48 @@ export interface SearchResult {
 }
 
 export async function searchTracks(query: string): Promise<SearchResult[]> {
-  const res = await fetch(
-    `${API_URL}/search?q=${encodeURIComponent(query)}`,
-    { credentials: 'include' }
+  const data = await apiFetch<{ results: SearchResult[] }>(
+    `/spotify/search?q=${encodeURIComponent(query)}`
   );
+  return data.results;
+}
+export interface PlaylistResult {
+  playlistId: string;
+  name: string;
+  owner: string;
+  image: string | null;
+  uri: string;
+}
 
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error?.message ?? 'Search failed');
-  }
+export async function searchPlaylists(query: string): Promise<PlaylistResult[]> {
+  const data = await apiFetch<{ results: PlaylistResult[] }>(
+    `/spotify/playlists?q=${encodeURIComponent(query)}`
+  );
+  return data.results;
+}
 
-  const data = await res.json();
-  return data.results as SearchResult[];
+
+
+
+
+export async function fetchPlaylistCovers(
+  playlistIds: string[]
+): Promise<Record<string, string | null>> {
+  const { accessToken } = await refreshSpotifyToken();
+  const entries = await Promise.all(
+    playlistIds.map(async (id) => {
+      try {
+        const res = await fetch(
+          `https://api.spotify.com/v1/playlists/${id}?fields=images`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        if (!res.ok) return [id, null] as const;
+        const data = await res.json();
+        return [id, data.images?.[0]?.url ?? null] as const;
+      } catch {
+        return [id, null] as const;
+      }
+    })
+  );
+  return Object.fromEntries(entries);
 }

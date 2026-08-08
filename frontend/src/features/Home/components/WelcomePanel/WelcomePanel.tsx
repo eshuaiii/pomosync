@@ -7,7 +7,11 @@ import {
   createStudyRoom,
   joinStudyRoom,
   fetchRooms,
-} from "@/features/StudyRoom/stores/studyRoomSlice";
+} from "@/features/studyRoom/stores/studyRoomSlice";
+import {
+  thunkErrorCode,
+  thunkErrorMessage,
+} from "@/app/store/createAppThunk";
 import Button from "@/shared/components/buttons/Button";
 import "./WelcomePanel.css";
 
@@ -17,8 +21,13 @@ export default function WelcomePanel() {
   const previousRoom = useAppSelector((state) => state.studyRoom.previousRoom);
 
   const [code, setCode] = useState("");
+  const [roomName, setRoomName] = useState("");
   const [showCreateRoomCard, setShowCreateRoomCard] = useState(false);
   const [showJoinRoomCard, setShowJoinRoomCard] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [joinPending, setJoinPending] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [createPending, setCreatePending] = useState(false);
 
   useEffect(() => {
     dispatch(fetchRooms());
@@ -30,17 +39,51 @@ export default function WelcomePanel() {
     }
   };
 
-  // NOTE: right now join/create gets a code, sends it to the API, directs to the room page, which will then update Redux and populate the room.
   const handleJoin = async () => {
-    if (!code.trim()) return;
+    if (!code.trim() || joinPending) return;
 
-    const room = await dispatch(joinStudyRoom(code)).unwrap(); // unwrap allows us to handle errors
-    navigate(`/room/${room._id}`);
+    setJoinPending(true);
+    setJoinError(null);
+    try {
+      const room = await dispatch(joinStudyRoom(code)).unwrap();
+      navigate(`/room/${room._id}`);
+    } catch (err) {
+      setJoinError(
+        thunkErrorCode(err) === "ROOM_NOT_FOUND"
+          ? "Room not found. Double-check the code."
+          : thunkErrorMessage(err)
+      );
+    } finally {
+      setJoinPending(false);
+    }
   };
 
   const handleCreate = async () => {
-    const room = await dispatch(createStudyRoom()).unwrap();
-    navigate(`/room/${room._id}`);
+    if (createPending) return;
+
+    setCreatePending(true);
+    setCreateError(null);
+    try {
+      const room = await dispatch(
+        createStudyRoom(roomName.trim() || undefined)
+      ).unwrap();
+      navigate(`/room/${room._id}`);
+    } catch (err) {
+      setCreateError(thunkErrorMessage(err));
+    } finally {
+      setCreatePending(false);
+    }
+  };
+
+  const closeJoinCard = () => {
+    setShowJoinRoomCard(false);
+    setJoinError(null);
+  };
+
+  const closeCreateCard = () => {
+    setShowCreateRoomCard(false);
+    setCreateError(null);
+    setRoomName("");
   };
 
   return (
@@ -80,25 +123,15 @@ export default function WelcomePanel() {
             </div>
           </div>
         </div>
-        {showCreateRoomCard && (
-          <CreateRoomCard
-            onCreate={handleCreate}
-            onCancel={() => setShowCreateRoomCard(false)}
-          />
-        )}
-        {showJoinRoomCard && (
-          <JoinRoomCard
-            roomCode={code}
-            onRoomCodeChange={setCode}
-            onJoin={handleJoin}
-            onCancel={() => setShowJoinRoomCard(false)}
-          />
-        )}
       </div>
       {showCreateRoomCard && (
         <CreateRoomCard
+          roomName={roomName}
+          onRoomNameChange={setRoomName}
           onCreate={handleCreate}
-          onCancel={() => setShowCreateRoomCard(false)}
+          onCancel={closeCreateCard}
+          pending={createPending}
+          error={createError}
         />
       )}
       {showJoinRoomCard && (
@@ -106,7 +139,9 @@ export default function WelcomePanel() {
           roomCode={code}
           onRoomCodeChange={setCode}
           onJoin={handleJoin}
-          onCancel={() => setShowJoinRoomCard(false)}
+          onCancel={closeJoinCard}
+          pending={joinPending}
+          error={joinError}
         />
       )}
     </>

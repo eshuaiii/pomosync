@@ -1,32 +1,34 @@
-import {
-  createAsyncThunk,
-  createSlice,
-  type PayloadAction,
-} from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 import type { TimerConfigurePayload, TimerMode, TimerState } from "@/types/Timer";
 import { requireRoomId } from "@/shared/utils/apiUtils";
+import { createAppThunk } from "@/app/store/createAppThunk";
 import { configureTimer, getTimer, updateTimer } from "./PomoTimerApi";
 
 type PomoTimerState = {
   timer: TimerState | null;
   timerExpired: boolean;
+  loadStatus: "idle" | "loading" | "error";
+  focusMode: boolean;
 };
 
 const initialState: PomoTimerState = {
   timer: null,
   timerExpired: false,
+  loadStatus: "idle",
+  focusMode: false,
 };
 
-export const loadTimer = createAsyncThunk(
+export const loadTimer = createAppThunk(
   "pomoTimer/loadTimer",
   async (_, { getState }) => {
     const roomId = requireRoomId(getState);
     return await getTimer(roomId);
-  }
+  },
+  { silent: true }
 );
 
-export const startTimer = createAsyncThunk(
+export const startTimer = createAppThunk(
   "pomoTimer/startTimer",
   async (mode: TimerMode | undefined, { getState }) => {
     const roomId = requireRoomId(getState);
@@ -34,7 +36,7 @@ export const startTimer = createAsyncThunk(
   }
 );
 
-export const pauseTimer = createAsyncThunk(
+export const pauseTimer = createAppThunk(
   "pomoTimer/pauseTimer",
   async (_, { getState }) => {
     const roomId = requireRoomId(getState);
@@ -42,7 +44,7 @@ export const pauseTimer = createAsyncThunk(
   }
 );
 
-export const resetTimer = createAsyncThunk(
+export const resetTimer = createAppThunk(
   "pomoTimer/resetTimer",
   async (_, { getState }) => {
     const roomId = requireRoomId(getState);
@@ -50,27 +52,30 @@ export const resetTimer = createAsyncThunk(
   }
 );
 
-export const switchTimerMode = createAsyncThunk(
+export const switchTimerMode = createAppThunk(
   "pomoTimer/switchTimerMode",
   async (mode: TimerMode, { getState }) => {
     const roomId = requireRoomId(getState);
-    await updateTimer(roomId, "start", mode);
-    return await updateTimer(roomId, "pause");
+    return await updateTimer(roomId, "mode", mode);
   }
 );
 
-export const setTimerDurations = createAsyncThunk(
+export const setTimerDurations = createAppThunk(
   "pomoTimer/setTimerDurations",
   async (durations: TimerConfigurePayload, { getState }) => {
     const roomId = requireRoomId(getState);
     return await configureTimer(roomId, durations);
-  }
+  },
+  { silent: true }
 );
 
 const pomoTimerSlice = createSlice({
   name: "pomoTimer",
   initialState,
   reducers: {
+    setFocusMode(state, action: PayloadAction<boolean>) {
+      state.focusMode = action.payload;
+    },
     clearTimerExpired(state) {
       state.timerExpired = false;
     },
@@ -88,9 +93,16 @@ const pomoTimerSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(loadTimer.pending, (state) => {
+        state.loadStatus = "loading";
+      })
       .addCase(loadTimer.fulfilled, (state, action) => {
+        state.loadStatus = "idle";
         state.timer = action.payload;
         state.timerExpired = false;
+      })
+      .addCase(loadTimer.rejected, (state) => {
+        state.loadStatus = "error";
       })
       .addCase(startTimer.fulfilled, (state, action) => {
         state.timer = action.payload;
@@ -115,6 +127,7 @@ const pomoTimerSlice = createSlice({
 });
 
 export const {
+  setFocusMode,
   clearTimerExpired,
   socketTimerState,
   socketTimerExpired,

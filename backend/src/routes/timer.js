@@ -33,7 +33,6 @@ async function requireTimerControl(req, res, next) {
   }
 }
 
-// GET /rooms/:roomId/timer
 // Initial sync on reconnect — not for polling
 router.get('/', async (req, res, next) => {
   try {
@@ -44,7 +43,6 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// PATCH /rooms/:roomId/timer
 router.patch('/', requireTimerControl, async (req, res, next) => {
   try {
     const {
@@ -55,11 +53,14 @@ router.patch('/', requireTimerControl, async (req, res, next) => {
       longBreakDurationSeconds,
     } = req.body;
 
-    if (!action || !['start', 'pause', 'reset', 'configure'].includes(action)) {
+    if (
+      !action ||
+      !['start', 'pause', 'reset', 'mode', 'configure'].includes(action)
+    ) {
       return res.status(400).json({
         error: {
           code: 'INVALID_ACTION',
-          message: 'Action must be start, pause, reset, or configure',
+          message: 'Action must be start, pause, reset, mode, or configure',
         },
       });
     }
@@ -94,27 +95,33 @@ router.patch('/', requireTimerControl, async (req, res, next) => {
       return res.json(state);
     }
 
+    if (action === 'mode') {
+      if (!mode || !['focus', 'break', 'longBreak'].includes(mode)) {
+        return res.status(400).json({
+          error: {
+            code: 'INVALID_MODE',
+            message: 'Mode must be focus, break, or longBreak',
+          },
+        });
+      }
+      const state = await timerService.switchMode(req.params.roomId, mode);
+      return res.json(state);
+    }
+
     if (action === 'reset') {
       const state = await timerService.reset(req.params.roomId);
       return res.json(state);
     }
 
     if (action === 'configure') {
-      try {
-        const state = await timerService.configure(req.params.roomId, {
-          focusDurationSeconds,
-          breakDurationSeconds,
-          longBreakDurationSeconds,
-        });
-        return res.json(state);
-      } catch (err) {
-        if (err.code === 'TIMER_RUNNING' || err.code === 'INVALID_DURATION') {
-          return res.status(400).json({
-            error: { code: err.code, message: err.message },
-          });
-        }
-        throw err;
-      }
+      const state = await timerService.configure(req.params.roomId, {
+        focusDurationSeconds,
+        breakDurationSeconds,
+        longBreakDurationSeconds,
+        longBreakInterval: req.body.longBreakInterval,
+        autoAdvance: req.body.autoAdvance,
+      });
+      return res.json(state);
     }
   } catch (err) {
     next(err);

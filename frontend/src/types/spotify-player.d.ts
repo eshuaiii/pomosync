@@ -1,5 +1,7 @@
 declare namespace Spotify {
   interface WebPlaybackTrack {
+    id: string | null;
+    uri: string;
     name: string;
     artists: { name: string }[];
     album: { images: { url: string }[] };
@@ -7,8 +9,10 @@ declare namespace Spotify {
 
   interface WebPlaybackState {
     paused: boolean;
+    position: number;
     track_window: {
       current_track: WebPlaybackTrack | null;
+      previous_tracks: WebPlaybackTrack[];
     };
   }
 
@@ -49,6 +53,10 @@ declare namespace Spotify {
     ): boolean;
     addListener(event: string, cb: (...args: never[]) => void): boolean;
 
+    removeListener(
+      event: "ready",
+      cb?: (data: { device_id: string }) => void
+    ): boolean;
     removeListener(event: string, cb?: (...args: never[]) => void): boolean;
   }
 }

@@ -4,8 +4,8 @@
     justify-content: center;
 
     border-radius: 50%;
-    background: #d4e7d3;
-    color: #2f5d3f;
+    background: var(--color-accent-soft);
+    color: var(--color-accent-strong);
     font-weight: 700;
     line-height: 1;
 

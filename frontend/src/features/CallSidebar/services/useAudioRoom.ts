@@ -7,6 +7,8 @@ import {
   type RemoteParticipant,
 } from "livekit-client";
 import { useCallback, useRef, useEffect } from "react";
+import { showToast } from "@/app/store/toastSlice";
+import { getSocket } from "@/app/socket";
 import {
   fetchToken,
   setInCall,
@@ -61,112 +63,134 @@ export function useAudioRoom() {
 
   const joinCall = useCallback(async () => {
     dispatch(setIsConnecting(true));
-    const result = await dispatch(fetchToken());
-    if (fetchToken.rejected.match(result)) return;
-
-    const { token: newToken, livekitUrl: url } = result.payload as {
-      token: string;
-      livekitUrl: string;
-    };
-
-    const room = new Room({
-      adaptiveStream: true,
-      dynacast: true,
-    });
-    roomRef.current = room;
-
-    room.on(
-      RoomEvent.ParticipantConnected,
-      (participant: RemoteParticipant) => {
-        dispatch(addParticipant(participantToState(participant, false)));
+    try {
+      const result = await dispatch(fetchToken());
+      if (fetchToken.rejected.match(result)) {
+        return;
       }
-    );
 
-    room.on(
-      RoomEvent.ParticipantDisconnected,
-      (participant: RemoteParticipant) => {
-        dispatch(removeParticipant(participant.identity));
-      }
-    );
+      const { token: newToken, livekitUrl: url } = result.payload as {
+        token: string;
+        livekitUrl: string;
+      };
 
-    room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
-      if (track.kind === Track.Kind.Audio) {
-        const audioEl = track.attach();
-        audioEl.setAttribute("data-participant", participant.identity);
-        document.body.appendChild(audioEl);
-      }
-    });
+      const room = new Room({
+        adaptiveStream: true,
+        dynacast: true,
+      });
+      roomRef.current = room;
 
-    room.on(RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
-      if (track.kind === Track.Kind.Audio) {
-        track.detach().forEach((el) => el.remove());
-      }
-    });
+      room.on(
+        RoomEvent.ParticipantConnected,
+        (participant: RemoteParticipant) => {
+          dispatch(addParticipant(participantToState(participant, false)));
+        }
+      );
 
-    room.on(RoomEvent.TrackMuted, (publication, participant) => {
-      if (publication.kind === Track.Kind.Audio) {
+      room.on(
+        RoomEvent.ParticipantDisconnected,
+        (participant: RemoteParticipant) => {
+          dispatch(removeParticipant(participant.identity));
+        }
+      );
+
+      room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
+        if (track.kind === Track.Kind.Audio) {
+          const audioEl = track.attach();
+          audioEl.setAttribute("data-participant", participant.identity);
+          document.body.appendChild(audioEl);
+        }
+      });
+
+      room.on(RoomEvent.TrackUnsubscribed, (track) => {
+        if (track.kind === Track.Kind.Audio) {
+          track.detach().forEach((el) => el.remove());
+        }
+      });
+
+      room.on(RoomEvent.TrackMuted, (publication, participant) => {
+        if (publication.kind === Track.Kind.Audio) {
+          dispatch(
+            updateParticipant({
+              userId: participant.identity,
+              isMuted: publication.isMuted,
+            })
+          );
+        }
+      });
+
+      room.on(RoomEvent.TrackUnmuted, (publication, participant) => {
+        if (publication.kind === Track.Kind.Audio) {
+          dispatch(
+            updateParticipant({
+              userId: participant.identity,
+              isMuted: publication.isMuted,
+            })
+          );
+        }
+      });
+
+      room.on(RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
+        const speakerIds = new Set(speakers.map((s) => s.identity));
+        Array.from(room.remoteParticipants.values()).forEach((p) => {
+          dispatch(
+            updateParticipant({
+              userId: p.identity,
+              isSpeaking: speakerIds.has(p.identity),
+            })
+          );
+        });
         dispatch(
           updateParticipant({
-            userId: participant.identity,
-            isMuted: publication.isMuted,
-          })
-        );
-      }
-    });
-
-    room.on(RoomEvent.TrackUnmuted, (publication, participant) => {
-      if (publication.kind === Track.Kind.Audio) {
-        dispatch(
-          updateParticipant({
-            userId: participant.identity,
-            isMuted: publication.isMuted,
-          })
-        );
-      }
-    });
-
-    room.on(RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
-      const speakerIds = new Set(speakers.map((s) => s.identity));
-      Array.from(room.remoteParticipants.values()).forEach((p) => {
-        dispatch(
-          updateParticipant({
-            userId: p.identity,
-            isSpeaking: speakerIds.has(p.identity),
+            userId: room.localParticipant.identity,
+            isSpeaking: speakerIds.has(room.localParticipant.identity),
           })
         );
       });
-      dispatch(
-        updateParticipant({
-          userId: room.localParticipant.identity,
-          isSpeaking: speakerIds.has(room.localParticipant.identity),
-        })
-      );
-    });
 
-    room.on(RoomEvent.Disconnected, () => {
-      dispatch(resetAudio());
+      room.on(RoomEvent.Disconnected, () => {
+        getSocket()?.emit("call:leave");
+        dispatch(resetAudio());
+        roomRef.current = null;
+      });
+
+      await room.connect(url, newToken);
+      await room.localParticipant.setMicrophoneEnabled(true);
+
+      syncAllParticipants(room);
+      getSocket()?.emit("call:join");
+      dispatch(setInCall(true));
+      dispatch(setMuted(false));
+    } catch (err) {
+      console.error("Failed to join call:", err);
+      roomRef.current?.disconnect().catch(() => {});
       roomRef.current = null;
-    });
-
-    await room.connect(url, newToken);
-    await room.localParticipant.setMicrophoneEnabled(true);
-
-    syncAllParticipants(room);
-    dispatch(setInCall(true));
-    dispatch(setIsConnecting(false));
-    dispatch(setMuted(false));
+      dispatch(
+        showToast(
+          "Couldn't join the call. Check your microphone permissions and try again."
+        )
+      );
+    } finally {
+      dispatch(setIsConnecting(false));
+    }
   }, [dispatch, syncAllParticipants]);
 
   const leaveCall = useCallback(async () => {
     if (roomRef.current) {
-      roomRef.current.remoteParticipants.forEach((participant) => {
-        participant.audioTrackPublications.forEach((publication) => {
-          publication.track?.detach().forEach((el) => el.remove());
+      try {
+        roomRef.current.remoteParticipants.forEach((participant) => {
+          participant.audioTrackPublications.forEach((publication) => {
+            publication.track?.detach().forEach((el) => el.remove());
+          });
         });
-      });
-      await roomRef.current.disconnect();
-      roomRef.current = null;
+        await roomRef.current.disconnect();
+      } catch (err) {
+        console.error("Failed to disconnect cleanly:", err);
+      } finally {
+        roomRef.current = null;
+      }
     }
+    getSocket()?.emit("call:leave");
     dispatch(resetAudio());
   }, [dispatch]);
 
@@ -175,7 +199,13 @@ export function useAudioRoom() {
     if (!room) return;
 
     const newMuted = !isMuted;
-    await room.localParticipant.setMicrophoneEnabled(!newMuted);
+    try {
+      await room.localParticipant.setMicrophoneEnabled(!newMuted);
+    } catch (err) {
+      console.error("Failed to toggle microphone:", err);
+      dispatch(showToast("Couldn't change your microphone state."));
+      return;
+    }
     dispatch(setMuted(newMuted));
     dispatch(
       updateParticipant({
@@ -187,7 +217,7 @@ export function useAudioRoom() {
 
   useEffect(() => {
     return () => {
-      roomRef.current?.disconnect();
+      roomRef.current?.disconnect().catch(() => {});
     };
   }, []);
 

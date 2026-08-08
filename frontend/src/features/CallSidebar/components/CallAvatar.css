@@ -37,7 +37,7 @@
   border: 2px solid var(--color-surface);
   border-radius: 50%;
   box-shadow: var(--shadow-sm);
-  color: #ef4444;
+  color: var(--color-error);
 }
 
 

@@ -218,12 +218,178 @@ describe('Presence broadcasts', () => {
       socketA.on('user:left', resolve);
     });
 
-    forceClose(socketB);
+    socketB.disconnect();
 
     const leftEvent = await leftPromise;
     expect(leftEvent.userId).toBe(userBData._id);
 
     forceClose(socketA);
+  });
+
+  it('suppresses joined/left flapping when a user reconnects quickly', async () => {
+    process.env.PRESENCE_GRACE_MS = '800';
+    try {
+      const {
+        socket: socketA,
+        agent: agentA,
+        roomId,
+      } = await createRoomAndConnect(userA);
+
+      const roomRes = await agentA.get(`/rooms/${roomId}`);
+      const code = roomRes.body.room.code;
+
+      const { socket: socketB, agent: agentB } = await joinRoomAndConnect(
+        userB,
+        code,
+        roomId
+      );
+
+      // Let B's initial user:joined broadcast land before counting events
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      const events = [];
+      socketA.on('user:left', () => events.push('left'));
+      socketA.on('user:joined', () => events.push('joined'));
+
+      forceClose(socketB);
+
+      const cookieB = (await agentB.post('/rooms/join').send({ code }))
+        .headers['set-cookie']?.[0];
+      const socketB2 = ioClient(`http://localhost:${port}`, {
+        extraHeaders: {
+          Cookie:
+            cookieB ??
+            socketB.io.opts.extraHeaders.Cookie,
+        },
+        query: { roomId },
+        transports: ['websocket'],
+      });
+      await new Promise((resolve, reject) => {
+        socketB2.on('connect', resolve);
+        socketB2.on('connect_error', reject);
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      expect(events).toEqual([]);
+
+      forceClose(socketA);
+      forceClose(socketB2);
+    } finally {
+      process.env.PRESENCE_GRACE_MS = '100';
+    }
+  });
+
+  it('auto-transfers host to the longest-standing member when the host goes offline', async () => {
+    const {
+      socket: hostSocket,
+      agent: hostAgent,
+      roomId,
+    } = await createRoomAndConnect(userA);
+
+    const roomRes = await hostAgent.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    const {
+      socket: memberSocket,
+      agent: memberAgent,
+      user: memberUser,
+    } = await joinRoomAndConnect(userB, code, roomId);
+
+    const transferredPromise = new Promise((resolve) => {
+      memberSocket.on('room:host_transferred', resolve);
+    });
+
+    forceClose(hostSocket);
+
+    const event = await transferredPromise;
+    expect(event.newHostId).toBe(memberUser._id);
+
+    const after = await memberAgent.get(`/rooms/${roomId}`);
+    expect(after.body.role).toBe('host');
+    expect(String(after.body.room.hostId._id ?? after.body.room.hostId)).toBe(
+      memberUser._id
+    );
+
+    forceClose(memberSocket);
+  });
+
+  it('makes the first user entering a hostless room the new host', async () => {
+    const {
+      socket: hostSocket,
+      agent: hostAgent,
+      roomId,
+    } = await createRoomAndConnect(userA);
+
+    const roomRes = await hostAgent.get(`/rooms/${roomId}`);
+    const code = roomRes.body.room.code;
+
+    hostSocket.disconnect();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const {
+      socket: memberSocket,
+      agent: memberAgent,
+      user: memberUser,
+    } = await joinRoomAndConnect(userB, code, roomId);
+
+    let takeover = null;
+    for (let i = 0; i < 20 && !takeover; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const res = await memberAgent.get(`/rooms/${roomId}`);
+      if (res.body.role === 'host') takeover = res;
+    }
+
+    expect(takeover).not.toBeNull();
+    expect(
+      String(takeover.body.room.hostId._id ?? takeover.body.room.hostId)
+    ).toBe(memberUser._id);
+
+    forceClose(memberSocket);
+  });
+
+  it('does not steal host from a host who is mid-refresh', async () => {
+    process.env.PRESENCE_GRACE_MS = '1000';
+    try {
+      const {
+        socket: hostSocket,
+        agent: hostAgent,
+        roomId,
+        user: hostUser,
+      } = await createRoomAndConnect(userA);
+
+      const roomRes = await hostAgent.get(`/rooms/${roomId}`);
+      const code = roomRes.body.room.code;
+
+      hostSocket.disconnect();
+
+      const { socket: memberSocket, agent: memberAgent } =
+        await joinRoomAndConnect(userB, code, roomId);
+
+      const cookieA = hostSocket.io.opts.extraHeaders.Cookie;
+      const hostSocket2 = ioClient(`http://localhost:${port}`, {
+        extraHeaders: { Cookie: cookieA },
+        query: { roomId },
+        transports: ['websocket'],
+      });
+      await new Promise((resolve, reject) => {
+        hostSocket2.on('connect', resolve);
+        hostSocket2.on('connect_error', reject);
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 1300));
+
+      const after = await hostAgent.get(`/rooms/${roomId}`);
+      expect(after.body.role).toBe('host');
+      expect(String(after.body.room.hostId._id ?? after.body.room.hostId)).toBe(
+        hostUser._id
+      );
+
+      forceClose(hostSocket2);
+      forceClose(memberSocket);
+      void memberAgent;
+    } finally {
+      process.env.PRESENCE_GRACE_MS = '100';
+    }
   });
 });
 

@@ -40,9 +40,7 @@
 .input__field:focus {
     border-color: var(--color-primary);
     background-color: var(--bg);
-    box-shadow:
-        0 0 0 3px
-        rgba(0, 0, 0, 0.08);
+    box-shadow: 0 0 0 3px var(--color-accent-ring);
 }
 
 
@@ -53,7 +51,7 @@
 }
 
 .input__field--error {
-    border-color: #ef4444;
+    border-color: var(--color-error);
 }
 
 
@@ -73,5 +71,5 @@
 
 
 .input__message--error {
-    color: #ef4444;
+    color: var(--color-error);
 }

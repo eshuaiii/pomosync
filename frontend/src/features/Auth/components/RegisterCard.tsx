@@ -1,6 +1,6 @@
 import { useState } from "react";
-
 import { useAppDispatch } from "@/app/store/hooks";
+import { thunkErrorMessage } from "@/app/store/createAppThunk";
 import "../Auth.css";
 import { signupUser } from "../services/authSlice";
 import Input from "@/shared/components/input/Input";
@@ -36,11 +36,21 @@ export default function RegisterCard({
   switchToLogin,
 }: Props) {
   const dispatch = useAppDispatch();
-
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleRegister = () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    if (!name.trim() || !email.trim() || !username.trim() || !password) {
+      setError("Please fill in every field.");
+      return;
+    }
+
     let valid = true;
 
     if (!isValidEmail(email)) {
@@ -58,13 +68,36 @@ export default function RegisterCard({
       setPasswordError("");
     }
 
-    if (!valid) return;
+    if (!valid) {
+      setError(null);
+      return;
+    }
 
-    dispatch(signupUser({ name, email, username, password }));
+    if (password !== confirmPassword) {
+      setError("Passwords don't match.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      await dispatch(
+        signupUser({
+          name: name.trim(),
+          email: email.trim(),
+          username: username.trim(),
+          password,
+        })
+      ).unwrap();
+    } catch (err) {
+      setError(thunkErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="auth-card">
+    <form className="auth-card" onSubmit={handleSubmit}>
       <h2>Register</h2>
 
       <Input
@@ -102,12 +135,26 @@ export default function RegisterCard({
         helperText={PASSWORD_REQUIREMENTS}
       />
 
-      {/* no callback is needed, App.tsx will handle state if user gets added into Redux */}
-      <Button onClick={handleRegister}>Register</Button>
+      <Input
+        placeholder="Confirm Password"
+        type="password"
+        value={confirmPassword}
+        onChange={(e) => setConfirmPassword(e.target.value)}
+      />
+
+      {error && (
+        <p className="auth-card__error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <Button type="submit" disabled={submitting}>
+        {submitting ? "Creating account..." : "Register"}
+      </Button>
 
       <p className="auth-card__account-exist">
         Already have an account? <span className="link" onClick={switchToLogin}>Login</span>
       </p>
-    </div>
+    </form>
   );
 }

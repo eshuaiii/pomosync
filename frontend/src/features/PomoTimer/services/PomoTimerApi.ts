@@ -4,20 +4,11 @@ import type {
   TimerMode,
   TimerState,
 } from "@/types/Timer";
-import { parseError, roomBaseUrl } from "@/shared/utils/apiUtils";
+import { apiFetch } from "@/shared/utils/apiFetch";
+import { roomBasePath } from "@/shared/utils/apiUtils";
 
 export async function getTimer(roomId: string): Promise<TimerState> {
-  const response = await fetch(`${roomBaseUrl(roomId)}/timer`, {
-    method: "GET",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-  });
-
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-
-  return (await response.json()) as TimerState;
+  return apiFetch<TimerState>(`${roomBasePath(roomId)}/timer`);
 }
 
 export async function updateTimer(
@@ -28,34 +19,18 @@ export async function updateTimer(
   const body: { action: TimerAction; mode?: TimerMode } = { action };
   if (mode) body.mode = mode;
 
-  const response = await fetch(`${roomBaseUrl(roomId)}/timer`, {
+  return apiFetch<TimerState>(`${roomBasePath(roomId)}/timer`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify(body),
   });
-
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-
-  return (await response.json()) as TimerState;
 }
 
 export async function configureTimer(
   roomId: string,
   durations: TimerConfigurePayload
 ): Promise<TimerState> {
-  const response = await fetch(`${roomBaseUrl(roomId)}/timer`, {
+  return apiFetch<TimerState>(`${roomBasePath(roomId)}/timer`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
     body: JSON.stringify({ action: "configure", ...durations }),
   });
-
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-
-  return (await response.json()) as TimerState;
 }

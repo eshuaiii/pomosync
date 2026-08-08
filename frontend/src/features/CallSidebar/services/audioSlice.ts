@@ -1,6 +1,7 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
 import { fetchAudioToken } from "./audioApi";
 import { requireRoomId } from "@/shared/utils/apiUtils";
+import { createAppThunk } from "@/app/store/createAppThunk";
 
 export interface AudioParticipantState {
   userId: string;
@@ -10,10 +11,17 @@ export interface AudioParticipantState {
   isLocal: boolean;
 }
 
+export interface CallRosterEntry {
+  userId: string;
+  name: string;
+  profilePhoto?: string | null;
+}
+
 interface AudioState {
   isInCall: boolean;
   isMuted: boolean;
   participants: AudioParticipantState[];
+  callRoster: CallRosterEntry[];
   token: string | null;
   livekitUrl: string | null;
   error: string | null;
@@ -24,21 +32,18 @@ const initialState: AudioState = {
   isInCall: false,
   isMuted: false,
   participants: [],
+  callRoster: [],
   token: null,
   livekitUrl: null,
   error: null,
   isConnecting: false,
 };
 
-export const fetchToken = createAsyncThunk(
+export const fetchToken = createAppThunk(
   "audio/fetchToken",
-  async (_, { getState, rejectWithValue }) => {
-    try {
-      const roomId = requireRoomId(getState);
-      return await fetchAudioToken(roomId);
-    } catch (error: any) {
-      return rejectWithValue(error.message);
-    }
+  async (_, { getState }) => {
+    const roomId = requireRoomId(getState);
+    return await fetchAudioToken(roomId);
   }
 );
 
@@ -79,8 +84,11 @@ const audioSlice = createSlice({
         (p) => p.userId !== action.payload
       );
     },
-    resetAudio() {
-      return initialState;
+    resetAudio(state) {
+      return { ...initialState, callRoster: state.callRoster };
+    },
+    socketCallRoster(state, action) {
+      state.callRoster = action.payload;
     },
     setIsConnecting(state, action) {
       state.isConnecting = action.payload;
@@ -93,7 +101,8 @@ const audioSlice = createSlice({
       state.error = null;
     });
     builder.addCase(fetchToken.rejected, (state, action) => {
-      state.error = action.payload as string;
+      state.error = action.payload?.message ?? "Failed to join the call";
+      state.isConnecting = false;
     });
   },
 });
@@ -106,6 +115,7 @@ export const {
   addParticipant,
   removeParticipant,
   resetAudio,
+  socketCallRoster,
   setIsConnecting,
 } = audioSlice.actions;
 

@@ -1,10 +1,11 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
+import { createAppThunk } from "@/app/store/createAppThunk";
 import { type LeaderboardEntry } from "@/types/Leaderboard";
 import { getLeaderboard } from "./leaderboardApi";
 
 interface LeaderboardState {
   entries: LeaderboardEntry[];
-  status: "idle" | "loading" | "succeeded" | "failed"; // so we can action on depending on the status
+  status: "idle" | "loading" | "succeeded" | "failed";
 }
 
 const initialState: LeaderboardState = {
@@ -12,15 +13,9 @@ const initialState: LeaderboardState = {
   status: "idle",
 };
 
-export const fetchLeaderboard = createAsyncThunk(
+export const fetchLeaderboard = createAppThunk(
   "leaderboard/fetchLeaderboard",
-  async (_, { rejectWithValue }) => {
-    try {
-      return await getLeaderboard();
-    } catch (err: any) {
-      return rejectWithValue(err.message);
-    }
-  }
+  () => getLeaderboard()
 );
 
 const leaderboardSlice = createSlice({

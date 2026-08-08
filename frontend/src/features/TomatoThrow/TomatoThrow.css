@@ -1,0 +1,93 @@
+.tomato-throw-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  overflow: hidden;
+}
+
+.tomato-throw__projectile {
+  position: absolute;
+  top: var(--target-y);
+  left: var(--target-x);
+  width: 56px;
+  height: 56px;
+  animation: tomato-fly 0.5s cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}
+
+.tomato-throw__projectile--left {
+  --start-x: -70vw;
+  --start-y: -8vh;
+}
+.tomato-throw__projectile--right {
+  --start-x: 70vw;
+  --start-y: -8vh;
+}
+.tomato-throw__projectile--top-left {
+  --start-x: -45vw;
+  --start-y: -55vh;
+}
+.tomato-throw__projectile--top-right {
+  --start-x: 45vw;
+  --start-y: -55vh;
+}
+
+.tomato-throw__tomato-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+@keyframes tomato-fly {
+  0% {
+    transform: translate(calc(-50% + var(--start-x)), calc(-50% + var(--start-y)))
+      rotate(0deg) scale(0.55);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(calc(var(--spins) * 360deg)) scale(1.15);
+  }
+}
+
+.tomato-throw__splat {
+  position: absolute;
+  top: var(--target-y);
+  left: var(--target-x);
+  width: 220px;
+  height: 220px;
+  transform: translate(-50%, -50%);
+  animation: tomato-splat 0.65s ease-out forwards;
+}
+
+.tomato-throw__splat-svg {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes tomato-splat {
+  0% {
+    transform: translate(-50%, -50%) scale(0.1) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(-50%, -50%) scale(1.08) rotate(-4deg);
+    opacity: 1;
+  }
+  30% {
+    transform: translate(-50%, -50%) scale(0.94) rotate(2deg);
+  }
+  45% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tomato-throw__projectile,
+  .tomato-throw__splat {
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,3 +1,4 @@
+process.env.PRESENCE_GRACE_MS = '100';
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const request = require('supertest');

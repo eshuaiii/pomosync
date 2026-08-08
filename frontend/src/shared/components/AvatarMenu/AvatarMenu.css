@@ -2,6 +2,9 @@
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
+}
+
+img.avatar-menu__image {
   object-fit: cover;
   display: block;
 }

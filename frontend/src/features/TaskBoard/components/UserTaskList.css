@@ -1,18 +1,17 @@
 .user-task-list {
-  width: 320px;
-  height: 350px;
+  box-sizing: border-box;
+  width: min(320px, 100%);
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--surface, #fff);
   border: 1px solid var(--border, #e5e7eb);
   border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
-.user-task-list__current {
-  height: 425px;
-}
+
 
 .user-task-list__header {
   display: flex;
@@ -20,6 +19,10 @@
   gap: 0.9rem;
   padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--border, #ececec);
+}
+
+.user-task-list__header .menu {
+  margin-left: auto;
 }
 
 .user-task-list__profile-picture {
@@ -76,11 +79,12 @@
 .user-task-list__input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(79, 124, 255, 0.12);
+  box-shadow: 0 0 0 3px var(--color-accent-ring);
 }
 
 .user-task-list__task-list {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -92,6 +96,12 @@
   display: flex;
   justify-content: center;
   padding: 1rem;
+}
+
+@media (max-width: 1024px) {
+  .user-task-list {
+    max-height: 420px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -108,4 +118,25 @@
   .user-task-list__task-list {
     padding: 0.5rem 0.75rem 0.75rem;
   }
+}
+
+.user-task-list__add-error {
+  color: var(--color-error);
+  font-size: 0.75rem;
+  margin: 0.25rem 0 0;
+}
+
+.user-task-list__tags {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.user-task-list__host-tag {
+  padding: 2px 0.6rem;
+  border-radius: 0.75rem;
+  background: var(--color-warm-soft);
+  color: var(--color-warm);
+  border: 1px solid var(--color-warm);
+  font-size: 0.75rem;
+  font-weight: 600;
 }

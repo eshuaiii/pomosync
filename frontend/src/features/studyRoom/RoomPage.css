@@ -4,14 +4,16 @@
   background: var(--bg);
   display: flex;
   flex-direction: column;
-  overflow-y: scroll;
+  overflow: hidden;
 }
 
 .room-page__header {
-  padding: 0.5rem;
+  padding: 0.5rem 1rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .room-page__header-left,
@@ -27,11 +29,48 @@
   border-radius: var(--radius-md);
   font-size: var(--font-lg);
   padding: 0.2rem 1.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 45vw;
+}
+
+.room-page__header-left {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .room-page__room-name {
+    font-size: var(--font-md);
+    padding: 0.2rem 0.75rem;
+  }
+
+  .room-layout {
+    padding: 0 0.5rem 0.75rem;
+  }
+
+  .room-page__header {
+    padding: 0.5rem;
+  }
 }
 
 .room-layout {
   flex: 1;
   gap: 1rem;
+  display: flex;
+  align-items: stretch;
+  padding: 0 1rem 1rem;
+  min-height: 0;
+}
+
+.room-sidebar:empty,
+.room-right:empty {
+  display: none;
+}
+
+.room-sidebar:has(.call-sidebar) {
+  width: 5.5rem;
+  flex-shrink: 0;
 }
 
 .room-sidebar,
@@ -41,14 +80,91 @@
 }
 
 .room-center {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1rem;
+  min-height: 0;
+}
+
+.room-right {
+  width: 340px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+}
+
+@media (max-width: 1024px) {
+  .room-page {
+    overflow-y: auto;
+  }
+
+  .room-layout {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: auto;
+  }
+
+  .room-center {
+    flex: none;
+    min-height: auto;
+  }
+
+  .room-right {
+    width: 100%;
+    min-height: auto;
+  }
 }
 
 .flip-icon {
   transform: rotate(180deg);
 }
 
-/* Add responsiveness */
+.room-page__reconnecting {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #f59e0b;
+  color: white;
+  padding: 0.4rem 1rem;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  z-index: 1000;
+  box-shadow: var(--shadow);
+}
+
+.room-page__chat-toggle {
+  position: relative;
+}
+
+.room-page__chat-badge {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.2rem;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.25rem;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--color-warm);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sans);
+}
+
+.leave-button {
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.leave-button:hover {
+  background: var(--color-danger-hover);
+}

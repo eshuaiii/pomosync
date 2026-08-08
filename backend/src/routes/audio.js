@@ -5,8 +5,6 @@ const { requireRoomMember } = require('../middleware/room');
 
 const router = express.Router({ mergeParams: true }); // mergeParams to access :roomId
 
-// GET /audio/token
-// generates a LiveKit access token for the current user
 router.get('/token', requireAuth, requireRoomMember, async (req, res, next) => {
   try {
     const apiKey = process.env.LIVEKIT_API_KEY;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import CloseIcon from "@mui/icons-material/Close";
 
@@ -12,16 +12,20 @@ import {
   passwordErrorMessage,
   PASSWORD_REQUIREMENTS,
 } from "@/shared/utils/validation";
+import { thunkErrorMessage } from "@/app/store/createAppThunk";
 import {
   changeUserPassword,
   deleteUserAccount,
+  removeUserPhoto,
   updateUserProfile,
+  uploadUserPhoto,
 } from "../../services/authSlice";
 import "./EditProfile.css";
 import Input from "@/shared/components/input/Input";
 import IconButton from "@/shared/components/buttons/IconButton";
 
 const DELETE_CONFIRM_PHRASE = "DELETE";
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 interface EditProfileProps {
   onClose: () => void;
@@ -51,7 +55,46 @@ export default function EditProfile({ onClose }: EditProfileProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [photoSaving, setPhotoSaving] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+
   if (!user) return null;
+
+  const handlePhotoSelect = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow re-selecting the same file
+    if (!file) return;
+
+    if (file.size > MAX_PHOTO_BYTES) {
+      setPhotoError("Image must be 5MB or smaller");
+      return;
+    }
+
+    setPhotoSaving(true);
+    setPhotoError(null);
+    try {
+      await dispatch(uploadUserPhoto(file)).unwrap();
+    } catch (err) {
+      setPhotoError(thunkErrorMessage(err));
+    } finally {
+      setPhotoSaving(false);
+    }
+  };
+
+  const handlePhotoRemove = async () => {
+    setPhotoSaving(true);
+    setPhotoError(null);
+    try {
+      await dispatch(removeUserPhoto()).unwrap();
+    } catch (err) {
+      setPhotoError(thunkErrorMessage(err));
+    } finally {
+      setPhotoSaving(false);
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -87,10 +130,8 @@ export default function EditProfile({ onClose }: EditProfileProps) {
       }
 
       onClose();
-    } catch (err: any) {
-      setError(
-        typeof err === "string" ? err : err?.message ?? "Failed to update profile"
-      );
+    } catch (err) {
+      setError(thunkErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -120,10 +161,8 @@ export default function EditProfile({ onClose }: EditProfileProps) {
       setCurrentPassword("");
       setNewPassword("");
       setPasswordOpen(false);
-    } catch (err: any) {
-      setPasswordError(
-        typeof err === "string" ? err : err?.message ?? "Failed to change password"
-      );
+    } catch (err) {
+      setPasswordError(thunkErrorMessage(err));
     } finally {
       setPasswordSaving(false);
     }
@@ -138,10 +177,8 @@ export default function EditProfile({ onClose }: EditProfileProps) {
       await dispatch(deleteUserAccount()).unwrap();
       disconnectSocket();
       navigate("/");
-    } catch (err: any) {
-      setError(
-        typeof err === "string" ? err : err?.message ?? "Failed to delete account"
-      );
+    } catch (err) {
+      setError(thunkErrorMessage(err));
       setDeleting(false);
     }
   };
@@ -168,7 +205,47 @@ export default function EditProfile({ onClose }: EditProfileProps) {
         <h1 className="edit-profile__title">Edit Profile</h1>
 
         <div className="edit-profile__avatar-block">
-          <InitialsAvatar name={name || user.name} size={96} />
+          {user.profilePhoto ? (
+            <img
+              className="edit-profile__avatar-image"
+              src={user.profilePhoto}
+              alt={`${user.name}'s profile photo`}
+            />
+          ) : (
+            <InitialsAvatar name={name || user.name} size={96} />
+          )}
+          <div className="edit-profile__avatar-actions">
+            <button
+              type="button"
+              className="edit-profile__change"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={photoSaving}
+            >
+              {photoSaving
+                ? "Saving..."
+                : user.profilePhoto
+                  ? "Change photo"
+                  : "Upload photo"}
+            </button>
+            {user.profilePhoto && (
+              <button
+                type="button"
+                className="edit-profile__change edit-profile__photo-remove"
+                onClick={handlePhotoRemove}
+                disabled={photoSaving}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={handlePhotoSelect}
+          />
+          {photoError && <p className="edit-profile__error">{photoError}</p>}
         </div>
 
         <label className="edit-profile__field">
